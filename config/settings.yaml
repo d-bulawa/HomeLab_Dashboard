@@ -1,0 +1,47 @@
+# ─── NAS-Portal · Settings ───────────────────────────────────────────────────
+# Doku: https://gethomepage.dev/configs/settings/
+
+title: Mace · Home
+description: HA, Netzwerk, NAS & Docker auf einen Blick
+language: de
+target: _blank
+
+# Look: Farben kommen aus custom.css (Styleguide-Tokens, Light + Dark),
+# die Palette "slate" wird dort überschrieben.
+# "theme" bewusst NICHT setzen: sonst ist das Theme fix und der Header-Switch
+# (custom.js) wirkungslos. Standard = dark, Wahl wird pro Browser gespeichert.
+color: slate
+headerStyle: clean
+cardStyle: hairline
+blockStyle: refined
+statusStyle: dot
+useEqualHeights: true
+hideVersion: true
+disableIndexing: true
+
+# Container-Stats nicht standardmäßig aufklappen (mobil zu unruhig)
+showStats: false
+
+quicklaunch:
+  searchDescriptions: true
+  hideInternetSearch: false
+  provider: duckduckgo
+
+# Reihenfolge = Reihenfolge der Gruppen in services.yaml (danach bookmarks.yaml).
+# 3 Spalten passen zu den Bild-Cards. columns gilt ab Desktop-Breite; mobil stapelt Homepage automatisch.
+layout:
+  Smart Home:
+    style: row
+    columns: 3
+  Netzwerk:
+    style: row
+    columns: 3
+  NAS & Docker:
+    style: row
+    columns: 3
+  Dashboards:
+    style: row
+    columns: 3
+  Admin:
+    style: row
+    columns: 4

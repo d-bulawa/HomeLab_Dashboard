@@ -1,0 +1,55 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  NAS-Portal · Homepage (gethomepage.dev)
+#  Ein Compose-File für beide Umgebungen:
+#    • Staging: Windows-PC mit Docker Desktop  → .env = Staging-Werte
+#    • Live:    Synology DS225+ Container Manager → .env = NAS-Werte
+#  Unterschiede stecken ausschließlich in .env – dieses File bleibt identisch.
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # Read-only Docker-API für Homepage (statt docker.sock direkt zu mounten)
+  dockerproxy:
+    image: ghcr.io/tecnativa/docker-socket-proxy:latest
+    container_name: homepage-dockerproxy
+    environment:
+      - CONTAINERS=1   # Container lesen (Status, Stats)
+      - POST=0         # keine schreibenden Aufrufe
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+    # kein Port nach außen – nur im internen Compose-Netz erreichbar
+
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    depends_on:
+      - dockerproxy
+    env_file:
+      - .env
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+    ports:
+      - "${HOMEPAGE_PORT:-3000}:3000"
+    volumes:
+      - ./config:/app/config        # YAML + custom.css
+      - ./images:/app/public/images # eigene Hintergründe/Logos
+      - ./icons:/app/public/icons   # eigene Icons (z. B. Dashboard-Icons)
+    restart: unless-stopped
+
+  # ── Phase 2 (nur NAS): Uptime Kuma für Verlauf + Alerts ────────────────────
+  # uptime-kuma:
+  #   image: louislam/uptime-kuma:2
+  #   container_name: uptime-kuma
+  #   ports:
+  #     - "3001:3001"
+  #   volumes:
+  #     - ./uptime-kuma:/app/data
+  #   restart: unless-stopped
+  #   labels:
+  #     - homepage.group=NAS & Docker
+  #     - homepage.name=Uptime Kuma
+  #     - homepage.icon=uptime-kuma.png
+  #     - homepage.href={{HOMEPAGE_VAR_NAS_URL_BASE}}:3001
+  #     - homepage.description=Verfügbarkeit & Alerts

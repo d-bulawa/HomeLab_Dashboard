@@ -1,0 +1,149 @@
+# HomeLab Dashboard · Homepage
+
+Zentrales Portal für Home Assistant, Netzwerk, NAS und Docker. Läuft mit [Homepage](https://gethomepage.dev) (v2.x).
+![Vorschau Dark](docs/preview/desktop-dark.png)
+
+Ein Compose-File, zwei Umgebungen: **Staging** (Windows-PC) und **Live** (DS225+). Die Unterschiede stehen nur in `.env`.
+
+```
+HomeLab_Dashboard/
+├── docker-compose.yml     Homepage + read-only Docker-Socket-Proxy
+├── .env.example           Vorlage → als .env kopieren (Secrets, URLs)
+├── config/
+│   ├── settings.yaml      Layout, Theme, Sprache
+│   ├── services.yaml      Karten + Live-Widgets (HA, FRITZ!Box, NAS)
+│   ├── widgets.yaml       Kopfzeile: Uhrzeit, Wetter, Suche
+│   ├── bookmarks.yaml     Links zu den eigenen HA-Dashboards
+│   ├── docker.yaml        Docker-Host "nas" → Socket-Proxy
+│   ├── custom.css         Look: Gunmetal-Dark + Gold-Orange, Card-Layout, Header, Favoriten
+│   └── custom.js          Header, Menü, Theme-Switch, Favoriten, Card-Bilder
+├── images/
+│   └── tiles/             Bilder der Service-Cards (.svg-Platzhalter, eigene Screenshots als .png)
+└── icons/                 eigene Icons (optional)
+```
+
+---
+
+## Phase 1 · Jetzt: Staging auf dem Windows-PC
+
+1. **Docker Desktop** installieren (WSL2-Backend) und starten.
+2. Den Ordner `nas-portal` z. B. nach `C:\docker\nas-portal` legen.
+3. `.env.example` → `.env` kopieren und ausfüllen:
+   - `HOMEPAGE_VAR_HA_TOKEN`: In HA unter Profil → Sicherheit → *Langlebiges Zugriffstoken* einen eigenen Token „homepage“ erstellen.
+   - Wetter: `LAT`/`LON` auf deinen Wohnort setzen.
+   - `HOMEPAGE_ALLOWED_HOSTS=localhost:3000` reicht für den Test am PC selbst. Für den Test vom Handy zusätzlich `<PC-IP>:3000` eintragen.
+4. FRITZ!Box: Heimnetz → Netzwerk → Netzwerkeinstellungen → **„Zugriff für Anwendungen zulassen“** und **„Statusinformationen über UPnP übertragen“** aktivieren. Ohne diese beiden Häkchen bleibt das FRITZ!Box-Widget leer.
+5. Im Ordner starten:
+   ```powershell
+   docker compose up -d
+   docker compose logs -f homepage
+   ```
+6. http://localhost:3000 öffnen. Änderungen an YAML/CSS werden nach einem Reload übernommen (Refresh-Icon unten rechts). Ein Container-Neustart ist nicht nötig.
+
+**Iterieren:** Gruppen, Karten und Look in `config/` anpassen. Den Ordner am besten als Git-Repo führen. `.env` gehört in `.gitignore`.
+
+---
+
+## Phase 2 · NAS vorbereiten (sobald die DS225+ da ist)
+
+1. **Feste IP** in der FRITZ!Box für das NAS vergeben (z. B. `192.168.178.20`).
+2. DSM: **Container Manager** aus dem Paket-Zentrum installieren.
+3. Gemeinsamen Ordner `docker` anlegen und darin `docker/nas-portal/` erstellen.
+4. **Stats-User für das DSM-Widget** (das Widget verträgt kein 2FA):
+   - Neuen User anlegen, z. B. `homepage_stats`, mit starkem Passwort.
+   - Gruppe: **Administrators**. Die Synology-API gibt CPU/RAM nur an Admins heraus.
+   - Berechtigungen: alle gemeinsamen Ordner auf **Kein Zugriff**.
+   - Anwendungen: alle **Verweigern**, nur **DSM** auf Erlauben (optional „Nach IP“ auf die NAS-IP beschränken).
+   - Einmal mit diesem User einloggen und die Nutzungsbedingungen bestätigen.
+5. Per SSH `id <dein-user>` ausführen und dir UID/GID für `PUID`/`PGID` notieren (typisch `1026`/`100`).
+
+---
+
+## Phase 3 · Go-live
+
+1. Den Ordner `nas-portal` per SMB nach `/volume1/docker/nas-portal/` kopieren, inklusive `.env`.
+2. In `.env` die NAS-Werte setzen:
+   ```env
+   PUID=1026
+   PGID=100
+   HOMEPAGE_ALLOWED_HOSTS=192.168.178.20:3000
+   HOMEPAGE_AUTH_ENABLED=true
+   HOMEPAGE_AUTH_SECRET=<openssl rand -base64 32>
+   HOMEPAGE_AUTH_PASSWORD=<starkes Passwort>
+   HOMEPAGE_EXTERNAL_URL=http://192.168.178.20:3000
+   HOMEPAGE_VAR_NAS_URL_BASE=http://192.168.178.20
+   HOMEPAGE_VAR_DSM_URL=http://192.168.178.20:5000
+   HOMEPAGE_VAR_DSM_USER=homepage_stats
+   HOMEPAGE_VAR_DSM_PASS=<…>
+   ```
+3. In `config/services.yaml` den Block **`GO-LIVE`** (NAS & Docker) einkommentieren.
+4. Container Manager → **Projekt → Erstellen** → Pfad `/docker/nas-portal` → „vorhandene docker-compose.yml verwenden“ → Erstellen.
+5. Prüfen: `http://<NAS-IP>:3000` öffnen und einloggen. Alle Karten sollten einen grünen bzw. teal Status-Dot zeigen.
+6. Den Container auf dem Windows-PC stoppen: `docker compose down`.
+
+---
+
+## NAS-Container automatisch einbinden (Labels)
+
+Jeder Container auf dem NAS kann seine Karte selbst mitbringen. Dafür ergänzt du die Labels in seinem eigenen Compose-File:
+
+```yaml
+labels:
+  - homepage.group=NAS & Docker
+  - homepage.name=Immich
+  - homepage.icon=immich.png
+  - homepage.href={{HOMEPAGE_VAR_NAS_URL_BASE}}:2283
+  - homepage.description=Fotos sichern, sortieren und teilen.   # One-Liner der Card
+  - homepage.server=nas
+  - homepage.container=immich_server
+  # optional Live-Widget:
+  # - homepage.widget.type=immich
+  # - homepage.widget.url=http://192.168.178.20:2283
+  # - homepage.widget.key=<api-key>
+```
+
+Container starten, Homepage neu laden, und die Karte erscheint. Das Bild dazu legst du als `images/tiles/immich.png` ab (Slug = Name in Kleinbuchstaben), sonst erscheint der neutrale Platzhalter. Status (running/stopped) und CPU/RAM kommen über den Socket-Proxy.
+
+---
+
+## Look und Cards
+
+- **Farben:** Dark ist Standard mit Gunmetal `#2A3439` als Hintergrund und Gold-Orange `#FF9F1C` als Akzent. Beide Werte stehen ganz oben in `custom.css` (`html.dark` bzw. `--accent`) und lassen sich dort ändern. Light bleibt als Alternative über den Header-Switch erhalten.
+- **Aufbau einer Service-Card:** oben das Bild mit dem Titel als Overlay (Klick öffnet das Tool), darunter ein Satz zum Zweck, darunter die KPI-Reihe.
+  - **Titel** = `name`, **One-Liner** = `description`, **KPIs** = `widget` in `services.yaml` (bei Home-Assistant-Karten bis zu 4 Werte über `custom`).
+  - **Bild:** Screenshot als `images/tiles/<slug>.png` ablegen (auch `.jpg` oder `.webp`). Der Slug ist der Name in Kleinbuchstaben mit `-` statt Sonderzeichen, z. B. `FRITZ!Box 7690` → `fritz-box-7690.png`. Ideal sind 1280×640 px (Seitenverhältnis 2:1). Ohne Screenshot erscheint der mitgelieferte `.svg`-Platzhalter. Abweichende Dateinamen trägst du in `custom.js` unter `tileImages` ein.
+  - Karten ohne Widget (Repeater, Tailscale) zeigen keine KPI-Reihe.
+- **Bookmarks** (Gruppe Admin) bleiben kompakte Link-Zeilen ohne Bild.
+- **KPI-Entitäten prüfen:** Die Templates in `services.yaml` verwenden Entitäten aus deiner `configuration.yaml` (`sensor.games_summary`, `sensor.free_games_tracker`) und Standardnamen für die Add-on-Updates (`update.studio_code_server_update`). Gib die IDs einmal unter Entwicklerwerkzeuge → Zustände ein. Passt eine ID nicht, zeigt die Karte „0“, „Nein“ oder „–“.
+
+---
+
+## Header, Menü und Favoriten (`custom.js`)
+
+Homepage hat diese Funktionen nicht eingebaut. `custom.js` ergänzt sie, ohne Homepage selbst zu verändern:
+
+- **Header:** fest oben, mit Titel, Hamburger-Menü und Light/Dark-Switch. Dark ist Standard, deine Wahl wird pro Browser gespeichert. Der Switch steuert Homepages eigenes Theme. Dafür darf in `settings.yaml` **kein** `theme:` gesetzt sein.
+- **Menü:** springt zu Favoriten und zu jeder Gruppe aus `services.yaml` und `bookmarks.yaml`. Die Einträge werden automatisch erzeugt. „Favoriten bearbeiten“ steht im Menü.
+- **Favoriten:** kleine Karten mit Icon und Titel ganz oben. Unter **Bearbeiten** erscheint ein Stern auf jeder Karte. Antippen fügt die Karte hinzu oder entfernt sie, das ✕ entfernt sie direkt. Die Reihenfolge entspricht der Reihenfolge, in der du sie hinzufügst.
+- **Startauswahl** und Titel stehen im `CONFIG`-Block am Anfang von `custom.js` (`defaultFavorites`, exakte Namen aus den YAML-Dateien).
+
+---
+
+## Grenzen & Fallstricke
+
+| Thema | Verhalten | Workaround |
+|---|---|---|
+| Login | Eingebauter Passwortschutz, **ohne Rate-Limit** | Nur im LAN bzw. über VPN nutzen. Kein Port-Forwarding und kein Tailscale Funnel auf Port 3000 |
+| Fernzugriff | Funnel macht Dienste öffentlich | Für das Portal lieber FRITZ!Box-WireGuard nutzen oder Tailscale auf dem NAS (ohne Funnel) |
+| `custom.css` | ist auch ohne Login öffentlich lesbar | keine URLs oder Secrets in die CSS-Datei |
+| Fehlende `.env`-Variable | `{{HOMEPAGE_VAR_…}}` bleibt stehen und führt zu YAML-Fehlern (v. a. `widgets.yaml`) | Alle Variablen aus `.env.example` setzen, auch Dummy-Werte |
+| DSM mit HTTPS (5001) | selbstsigniertes Zertifikat → Widget-Fehler | intern `http://…:5000` verwenden |
+| DSM-Update | kann die Rechte auf `docker.sock` zurücksetzen | Wenn Container-Status leer ist, `docker compose logs dockerproxy` prüfen |
+| HA-Ingress-Links | Add-on-Slugs können abweichen | HA → Add-ons → Add-on öffnen → Slug aus der URL übernehmen |
+| HAOS | Homepage gehört **nicht** auf den Beelink | Supervisor verwaltet den Docker-Host, deshalb läuft Homepage auf dem NAS |
+| Card-Bilder | `custom.js` fügt das Bild in jede Karte ein und liest dafür Homepages Seitenstruktur. Eigene Screenshots mit Zugangsdaten oder Tokens gehören nicht in `images/` (statische Dateien werden von Homepage vermutlich auch ohne Login ausgeliefert) | Screenshots vorher unkenntlich machen |
+| Favoriten | werden pro Browser/Gerät gespeichert (localStorage), nicht zwischen iPhone, iPad und PC synchronisiert | `defaultFavorites` in `custom.js` als gemeinsame Startauswahl pflegen |
+| Umbenannter Service | Ein Favorit mit altem Namen verschwindet still aus der Leiste | Neu markieren oder `defaultFavorites` anpassen |
+| Homepage-Updates | `custom.js` nutzt Homepage-Klassen/IDs (`li.service[data-name]`, `#information-widgets`, `#theme`) | Nach großen Updates kurz prüfen. Wenn etwas fehlt, ist der Rest von Homepage davon nicht betroffen |
+| Theme vorher fix | Wer das alte Staging schon mit `theme: light` geöffnet hatte, hat „light“ gespeichert | `custom.js` stellt beim ersten Laden einmalig auf dark um, danach gilt der Switch |
+| Allowed Hosts | Aufruf über eine andere IP/einen anderen Hostnamen → „Host validation failed“ | Exakten Host aus den Logs in `HOMEPAGE_ALLOWED_HOSTS` übernehmen |

@@ -1,0 +1,7 @@
+# ─── NAS-Portal · Docker-Hosts ───────────────────────────────────────────────
+# "nas" zeigt auf den read-only Socket-Proxy aus docker-compose.yml.
+# Im Staging ist das der Docker Desktop des PCs, live die DS225+.
+
+nas:
+  host: dockerproxy
+  port: 2375

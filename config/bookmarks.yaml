@@ -1,0 +1,16 @@
+# ─── NAS-Portal · Bookmarks ──────────────────────────────────────────────────
+# Doku: https://gethomepage.dev/configs/bookmarks/
+# Bookmarks sind kompakte Link-Zeilen ohne Bild und KPIs.
+# Eigene HA-Dashboards mit KPIs stehen als Karten in services.yaml (Gruppe "Dashboards").
+
+- Admin:
+    - HA Entwicklerwerkzeuge:
+        - icon: mdi-code-braces
+          href: "{{HOMEPAGE_VAR_HA_URL}}/developer-tools/state"
+          description: Entitäten prüfen
+    - HA Add-ons:
+        - icon: mdi-puzzle-outline
+          href: "{{HOMEPAGE_VAR_HA_URL}}/hassio/dashboard"
+    - Homepage Doku:
+        - icon: mdi-book-open-variant
+          href: https://gethomepage.dev/
