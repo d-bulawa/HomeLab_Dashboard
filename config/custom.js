@@ -14,9 +14,10 @@
   // ═══ CONFIG ════════════════════════════════════════════════════════════════
   const CONFIG = {
     title: "Mace · Home",
-    greeting: "Willkommen zurück",   // große Überschrift; "" = ausblenden
+    showGreeting: true,              // große Überschrift (Text je Sprache in STR.welcome)
     greetingName: "Dennis",          // "" = ohne Namen
-    favoritesTitle: "Favoriten",
+    defaultLang: "en",               // Standardsprache: "en" | "de" (Umschalter im Menü, pro Browser gespeichert)
+    langKey: "np-lang",
     // Startauswahl, solange im Browser noch nichts gespeichert ist.
     // Exakte Namen aus services.yaml / bookmarks.yaml.
     defaultFavorites: ["Home Assistant", "FRITZ!Box 7690", "Music Assistant", "Games"],
@@ -44,9 +45,9 @@
       "Games":                 ["#FFA21F", "#D9480F"],
       "Synology DS225+":       ["#3B82F6", "#1E3A8A"],
       "Paperless-ngx":         ["#3FA34D", "#1B5E2B"],
-      "HA Entwicklerwerkzeuge": ["#1AA7E0", "#0B5C94"],
+      "HA Developer Tools":    ["#1AA7E0", "#0B5C94"],
       "HA Add-ons":            ["#22B7D6", "#0B6E8A"],
-      "Homepage Doku":         ["#7C5CF0", "#3B2A99"],
+      "Homepage Docs":         ["#7C5CF0", "#3B2A99"],
     },
 
     // Bilder der Service-Cards. Datei-Konvention (Ordner ./images/tiles):
@@ -56,10 +57,9 @@
     imageBase: "/images/tiles/",
     imageExts: ["png", "jpg", "webp", "svg"],
     fallbackImage: "_placeholder.svg",
-    // Optional: abweichender Dateiname (ohne Endung) je Service
     // Tool-Icons für die Favoriten-Kacheln (weiße Silhouette im Verlauf, siehe custom.css).
     // Datei liegt in ./images/fav-icons/<datei>.png (Alpha-Kanal = Form); Tools ohne Eintrag bleiben ohne Icon.
-    favIconBase: "/images/fav-icons/",
+    favIconBase: window.NP_FAV_ICON_BASE || "/images/fav-icons/",
     favIcons: {
       "Home Assistant":     "home-assistant",
       "Music Assistant":    "music-assistant",
@@ -67,8 +67,59 @@
       "Games":              "games",
     },
 
+    // Optional: abweichender Dateiname (ohne Endung) je Service
     tileImages: {
       // "FRITZ!Box 7690": "fritzbox",
+    },
+  };
+  // ═══ SPRACHE ═══════════════════════════════════════════════════════════════
+  // Quelle der Wahrheit ist Englisch: services.yaml / bookmarks.yaml / settings.yaml sind englisch.
+  // I18N.de übersetzt exakt passende Texte aus Homepage (Gruppen, Beschreibungen, KPI-Labels,
+  // Bookmark-Namen). Neuer Text in den YAML-Dateien? Hier den deutschen Eintrag ergänzen;
+  // fehlt er, bleibt der englische Text stehen.
+  const I18N = {
+    de: {
+      "Media": "Medien", "Network": "Netzwerk",
+      "Central control for lights, scenes and automations.": "Zentrale Steuerung für Licht, Szenen und Automationen.",
+      "Central control for lights, scenes and automations": "Zentrale Steuerung für Licht, Szenen und Automationen.",
+      "Music from every source on any speaker.": "Musik aus allen Quellen auf jedem Lautsprecher.",
+      "Edit your HA configuration and dashboards right in the browser.": "HA-Konfiguration und Dashboards direkt im Browser bearbeiten.",
+      "Stream movies, shows and videos on any device.": "Filme, Serien und Videos auf jedem Gerät streamen.",
+      "Back up, sort and share photos and videos.": "Fotos und Videos sichern, sortieren und teilen.",
+      "Read and manage comics, manga and e-books.": "Comics, Manga und E-Books lesen und verwalten.",
+      "Merge, split, rotate and edit PDFs.": "PDFs zusammenfügen, teilen, drehen und bearbeiten.",
+      "Router, Wi-Fi and internet connection at a glance.": "Router, WLAN und Internetanschluss im Blick.",
+      "Mesh repeater for Wi-Fi coverage around the house.": "Mesh-Repeater für die WLAN-Abdeckung im Haus.",
+      "Secure remote access to your home network.": "Sicherer Fernzugriff auf das Heimnetz.",
+      "Game library with playtime, genres and free games.": "Spielebibliothek mit Playtime, Genres und Gratis-Spielen.",
+      "Storage, backups and Docker containers on your home network.": "Speicher, Backups und Docker-Container im Heimnetz.",
+      "Scan, tag and archive documents.": "Dokumente scannen, verschlagworten und archivieren.",
+      "Home": "Zuhause", "Lights on": "Lichter an", "Playing": "Spielt", "Players": "Player",
+      "Titles": "Spiele", "Hours": "Stunden", "Free new": "Gratis neu",
+      "Yes": "Ja", "No": "Nein",
+      "HA Developer Tools": "HA Entwicklerwerkzeuge", "Check entities": "Entitäten prüfen",
+      "Homepage Docs": "Homepage Doku",
+    },
+  };
+  // Texte der eigenen Oberfläche (Header, Menü, Favoriten)
+  const STR = {
+    en: {
+      welcome: "Welcome back", favorites: "Favorites", edit: "Edit", done: "Done",
+      hint: "Drag the tiles to reorder them (keyboard: Alt + arrow keys). Tap the star on a card to add or remove it.",
+      empty: "No favorites yet. Use “Edit” to pick some.", emptyEditing: "Tap the stars below to add favorites.",
+      menuOpen: "Open menu", menuClose: "Close menu", sections: "Sections",
+      editFavs: "Edit favorites", editFavsDone: "Finish editing favorites",
+      darkMode: "Dark mode", language: "Language",
+      removeFav: (n) => `Remove ${n} from favorites`, search: "Search...",
+    },
+    de: {
+      welcome: "Willkommen zurück", favorites: "Favoriten", edit: "Bearbeiten", done: "Fertig",
+      hint: "Kacheln ziehen, um sie zu sortieren (Tastatur: Alt + Pfeiltasten). Stern an einer Karte antippen, um sie hinzuzufügen oder zu entfernen.",
+      empty: "Noch keine Favoriten – über „Bearbeiten“ auswählen.", emptyEditing: "Tippe unten auf die Sterne, um Favoriten hinzuzufügen.",
+      menuOpen: "Menü öffnen", menuClose: "Menü schließen", sections: "Sektionen",
+      editFavs: "Favoriten bearbeiten", editFavsDone: "Favoriten fertig",
+      darkMode: "Dark Mode", language: "Sprache",
+      removeFav: (n) => `${n} aus Favoriten entfernen`, search: "Suchen...",
     },
   };
   // ═══════════════════════════════════════════════════════════════════════════
@@ -101,6 +152,77 @@
     moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>',
     star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
   };
+
+  // ── Sprache ────────────────────────────────────────────────────────────────
+  const loadLang = () => {
+    try {
+      const v = localStorage.getItem(CONFIG.langKey);
+      return v === "de" || v === "en" ? v : CONFIG.defaultLang;
+    } catch { return CONFIG.defaultLang; }
+  };
+  let lang = loadLang();
+  document.documentElement.lang = lang;
+  const S = (key, ...args) => {
+    const v = (STR[lang] && STR[lang][key]) ?? STR.en[key];
+    return typeof v === "function" ? v(...args) : v;
+  };
+  const dict = () => (lang === "en" ? null : I18N[lang] || null);
+  const tr = (text) => { const d = dict(); return d && d[text] ? d[text] : text; };
+  const setText = (n, t) => { if (n && n.textContent !== t) n.textContent = t; };
+  const greetingText = () => (CONFIG.greetingName ? `${S("welcome")}, ${CONFIG.greetingName}` : S("welcome"));
+
+  // Texte aus Homepages React-DOM übersetzen: nur den Text-Knoten selbst (nodeValue) ändern,
+  // nie Elemente umbauen. Merkt sich den Originaltext; ändert React den Wert, gilt der neue als Original.
+  const TRANSLATE_SEL = ".service-group-name, .bookmark-group-name, .service-description, .service-block-label, .service-block-value, .bookmark-name, .bookmark-description, .information-widget-openmeteo";
+  const textRecords = new WeakMap();
+  function translateNode(node) {
+    const rec = textRecords.get(node);
+    const orig = rec && node.data === rec.shown ? rec.orig : node.data;
+    const trimmed = orig.trim();
+    const d = dict();
+    const shown = d && trimmed && d[trimmed] ? orig.replace(trimmed, () => d[trimmed]) : orig;
+    if (node.data !== shown) node.data = shown;
+    textRecords.set(node, { orig, shown });
+  }
+  function translateDom() {
+    $$(TRANSLATE_SEL).forEach((root) => {
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = w.nextNode())) translateNode(n);
+    });
+    const search = $(".information-widget-search input");
+    if (search) {
+      if (search.dataset.npPh === undefined) search.dataset.npPh = search.getAttribute("placeholder") || "";
+      search.setAttribute("placeholder", lang === "de" ? S("search") : search.dataset.npPh);
+    }
+  }
+
+  // Eigene Uhr (Homepages Datetime-Widget ist fest auf eine Sprache gestellt)
+  function updateClock() {
+    const c = $("#np-clock");
+    if (!c) return;
+    const fmt = new Intl.DateTimeFormat(lang === "de" ? "de-DE" : "en-GB", {
+      weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    });
+    setText(c, fmt.format(new Date()).replace(/ (um|at) /, " · "));
+  }
+  function ensureClock() {
+    const dt = $(".information-widget-datetime");
+    if (!dt || !dt.parentNode) return;
+    let c = $("#np-clock");
+    if (!c) c = el("div", { id: "np-clock" });
+    if (c.nextSibling !== dt) dt.parentNode.insertBefore(c, dt);   // gleicher Platz, Original wird per CSS ausgeblendet
+    updateClock();
+  }
+  setInterval(updateClock, 20000);
+
+  function setLang(next) {
+    if (next === lang) return;
+    lang = next;
+    try { localStorage.setItem(CONFIG.langKey, lang); } catch { /* privater Modus */ }
+    document.documentElement.lang = lang;
+    refresh(true);
+  }
 
   // ── Verlaufsfarben je Tool ─────────────────────────────────────────────────
   // Bekannte Tools: CONFIG.toolColors. Alle anderen: stabiler Orange-/Bernstein-Verlauf
@@ -156,7 +278,7 @@
 
   // Sektionen für das Menü: Favoriten + alle Service-/Bookmark-Gruppen
   function collectSections() {
-    const sections = [{ label: CONFIG.favoritesTitle, target: $("#np-favorites") }];
+    const sections = [{ label: S("favorites"), target: $("#np-favorites") }];
     $$(".services-group:not(.subgroup), .bookmark-group").forEach((g) => {
       const h = g.querySelector(".service-group-name, .bookmark-group-name");
       if (h && h.textContent.trim()) sections.push({ label: h.textContent.trim(), target: g });
@@ -246,35 +368,28 @@
 
     const menuBtn = el("button", {
       id: "np-menu-btn", class: "np-icon-btn", type: "button",
-      "aria-label": "Menü öffnen", "aria-expanded": "false", "aria-controls": "np-menu",
+      "aria-label": S("menuOpen"), "aria-expanded": "false", "aria-controls": "np-menu",
     });
     menuBtn.innerHTML = ICON.menu;
     menuBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleMenu(); });
-
-    const themeBtn = el("button", {
-      id: "np-theme-btn", class: "np-switch", type: "button", role: "switch",
-      "aria-label": "Dark Mode",
-    });
-    themeBtn.innerHTML = `<span class="np-switch-icon np-sun">${ICON.sun}</span><span class="np-switch-track"><span class="np-switch-thumb"></span></span><span class="np-switch-icon np-moon">${ICON.moon}</span>`;
-    themeBtn.addEventListener("click", () => setTheme(isDark() ? "light" : "dark"));
 
     const header = el("header", { id: "np-header" }, [
       el("span", { class: "np-logo", "aria-hidden": "true" }),
       menuBtn,
       el("div", { class: "np-title", text: CONFIG.title }),
       el("div", { class: "np-spacer" }),
-      themeBtn,
     ]);
 
     // Menü liegt direkt in <body> – nie in overflow:hidden-Containern (Styleguide-Regel 3)
-    const menu = el("nav", { id: "np-menu", "aria-label": "Sektionen", hidden: "" });
+    const menu = el("nav", { id: "np-menu", "aria-label": S("sections"), hidden: "" });
     menu.addEventListener("click", (e) => e.stopPropagation());
 
     document.body.appendChild(header);
     document.body.appendChild(menu);
     document.body.classList.add("np-has-header");
 
-    document.addEventListener("click", () => toggleMenu(false));
+    // Nur echte Klicks schließen das Menü (setTheme löst einen synthetischen Klick auf Homepages Toggle aus)
+    document.addEventListener("click", (e) => { if (e.isTrusted) toggleMenu(false); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") { toggleMenu(false); setEditing(false); } });
   }
 
@@ -291,13 +406,35 @@
     menu.appendChild(el("div", { class: "np-menu-sep" }));
     menu.appendChild(el("button", {
       type: "button", class: "np-menu-item np-menu-action",
-      text: editing ? "Favoriten fertig" : "Favoriten bearbeiten",
+      text: editing ? S("editFavsDone") : S("editFavs"),
       onclick: () => {
         toggleMenu(false);
         setEditing(!editing);
         $("#np-favorites")?.scrollIntoView({ behavior: "smooth", block: "start" });
       },
     }));
+
+    // Darstellung: Dark Mode + Sprache (Menü bleibt beim Umschalten offen)
+    menu.appendChild(el("div", { class: "np-menu-sep" }));
+    const themeSwitch = el("button", {
+      type: "button", id: "np-theme-switch", class: "np-switch", role: "switch",
+      "aria-checked": String(isDark()), "aria-label": S("darkMode"),
+    }, [el("span", { class: "np-switch-thumb" })]);
+    themeSwitch.addEventListener("click", () => setTheme(isDark() ? "light" : "dark"));
+    menu.appendChild(el("div", { class: "np-menu-row" }, [
+      el("span", { class: "np-menu-label", text: S("darkMode") }),
+      themeSwitch,
+    ]));
+
+    const seg = el("div", { class: "np-seg", role: "group", "aria-label": S("language") },
+      ["en", "de"].map((code) => el("button", {
+        type: "button", lang: code, "aria-pressed": String(lang === code), text: code.toUpperCase(),
+        onclick: () => setLang(code),
+      })));
+    menu.appendChild(el("div", { class: "np-menu-row" }, [
+      el("span", { class: "np-menu-label", text: S("language") }),
+      seg,
+    ]));
   }
 
   function toggleMenu(force) {
@@ -307,7 +444,7 @@
     const open = force ?? menu.hasAttribute("hidden");
     if (open) { renderMenu(); menu.removeAttribute("hidden"); } else menu.setAttribute("hidden", "");
     btn.setAttribute("aria-expanded", String(open));
-    btn.setAttribute("aria-label", open ? "Menü schließen" : "Menü öffnen");
+    btn.setAttribute("aria-label", open ? S("menuClose") : S("menuOpen"));
     btn.innerHTML = open ? ICON.close : ICON.menu;
   }
 
@@ -321,12 +458,12 @@
         type: "button", id: "np-fav-edit", class: "np-pill",
         onclick: (e) => { e.stopPropagation(); setEditing(!editing); },
       });
-      sec = el("section", { id: "np-favorites", "aria-label": CONFIG.favoritesTitle }, [
+      sec = el("section", { id: "np-favorites", "aria-label": S("favorites") }, [
         el("div", { class: "np-fav-head" }, [
-          el("h2", { class: "np-fav-title", text: CONFIG.favoritesTitle }),
+          el("h2", { class: "np-fav-title", text: S("favorites") }),
           editBtn,
         ]),
-        el("div", { class: "np-fav-hint", text: "Karten ziehen, um sie zu sortieren (Tastatur: Alt + Pfeiltasten). Stern an einer Karte antippen, um sie hinzuzufügen oder zu entfernen." }),
+        el("div", { class: "np-fav-hint", text: S("hint") }),
         el("ul", { class: "np-fav-grid" }),
       ]);
       initDragAndDrop(sec.querySelector(".np-fav-grid"));
@@ -338,13 +475,12 @@
 
   // Große Begrüßung ganz oben (über den Info-Widgets)
   function ensureGreeting() {
-    if (!CONFIG.greeting) return;
+    if (!CONFIG.showGreeting) return;
     const anchor = $("#information-widgets");
     if (!anchor || !anchor.parentNode) return;
     let g = $("#np-greeting");
     if (!g) {
-      const text = CONFIG.greetingName ? `${CONFIG.greeting}, ${CONFIG.greetingName}` : CONFIG.greeting;
-      g = el("h1", { id: "np-greeting", text });
+      g = el("h1", { id: "np-greeting", text: greetingText() });
     }
     if (anchor.previousSibling !== g) anchor.parentNode.insertBefore(g, anchor);
   }
@@ -362,9 +498,9 @@
       const it = byName.get(name);
       // Ganze Karte = Verlauf in der Tool-Farbe, Titel unten mittig, optional Tool-Icon als Wasserzeichen (favIcons)
       const card = el(it.href ? "a" : "div", {
-        class: "np-fav-card", title: `${name} – ziehen zum Sortieren`, draggable: "false",
+        class: "np-fav-card", title: tr(name), draggable: "false",
       }, [
-        el("span", { class: "np-fav-name", text: name }),
+        el("span", { class: "np-fav-name", text: tr(name) }),
       ]);
       applyGradient(card, name);
       const favIcon = CONFIG.favIcons[name];
@@ -375,7 +511,7 @@
       if (it.href) { card.setAttribute("href", it.href); card.setAttribute("target", it.target); card.setAttribute("rel", "noreferrer"); }
 
       const remove = el("button", {
-        type: "button", class: "np-fav-remove", "aria-label": `${name} aus Favoriten entfernen`, text: "×",
+        type: "button", class: "np-fav-remove", "aria-label": S("removeFav", tr(name)), text: "×",
         onclick: (e) => { e.preventDefault(); e.stopPropagation(); toggleFavorite(name); },
       });
       grid.appendChild(el("li", { class: "np-fav-item", "data-name": name }, [card, remove]));
@@ -383,8 +519,8 @@
 
     if (!shown.length) {
       grid.appendChild(el("li", { class: "np-fav-empty", text: editing
-        ? "Tippe unten auf die Sterne, um Favoriten hinzuzufügen."
-        : "Noch keine Favoriten – über „Bearbeiten“ auswählen." }));
+        ? S("emptyEditing")
+        : S("empty") }));
     }
 
     // Stern-Markierung an den Original-Karten (nur data-Attribut, kein DOM-Umbau)
@@ -393,14 +529,28 @@
       else it.li.removeAttribute("data-np-fav");
     });
 
-    const editBtn = $("#np-fav-edit");
-    if (editBtn) editBtn.textContent = editing ? "Fertig" : "Bearbeiten";
+    applyStaticLabels();
+  }
+
+  // Beschriftungen der eigenen Elemente passend zur Sprache/zum Modus setzen
+  function applyStaticLabels() {
+    const btn = $("#np-menu-btn");
+    if (btn) btn.setAttribute("aria-label", btn.getAttribute("aria-expanded") === "true" ? S("menuClose") : S("menuOpen"));
+    $("#np-menu")?.setAttribute("aria-label", S("sections"));
+    const sec = $("#np-favorites");
+    if (sec) {
+      sec.setAttribute("aria-label", S("favorites"));
+      setText(sec.querySelector(".np-fav-title"), S("favorites"));
+      setText(sec.querySelector(".np-fav-hint"), S("hint"));
+      setText($("#np-fav-edit"), editing ? S("done") : S("edit"));
+    }
+    setText($("#np-greeting"), greetingText());
   }
 
   // ── Favoriten sortieren per Drag & Drop (Pointer Events: Maus + Touch) ──────
-  // Maus: immer (ab 6 px Bewegung, ein einfacher Klick öffnet weiterhin das Tool).
-  // Touch: nur im Bearbeiten-Modus (sonst bleibt Scrollen möglich).
-  // Tastatur: Alt + Pfeiltasten auf einer fokussierten Karte.
+  // Nur nach Klick auf „Bearbeiten“ (Maus und Touch, ab 6 px Bewegung). Außerhalb des
+  // Bearbeiten-Modus öffnet ein Klick die Kachel und Touch-Scrollen bleibt ungestört.
+  // Tastatur: Alt + Pfeiltasten auf einer fokussierten Kachel.
   let suppressClick = false;
 
   function commitOrder(grid) {
@@ -472,12 +622,13 @@
   function initDragAndDrop(grid) {
     grid.addEventListener("dragstart", (e) => e.preventDefault());       // native Link-Drags aus
     grid.addEventListener("click", (e) => {
-      if (suppressClick) { e.preventDefault(); e.stopPropagation(); suppressClick = false; }
+      // Im Bearbeiten-Modus öffnet eine Kachel nichts; direkt nach dem Ziehen ebenfalls nicht
+      if (suppressClick || (editing && e.target.closest(".np-fav-card"))) { e.preventDefault(); e.stopPropagation(); suppressClick = false; }
     }, true);
 
     grid.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || drag) return;
-      if (e.pointerType !== "mouse" && !editing) return;
+      if (!editing) return;
       if (e.target.closest(".np-fav-remove")) return;
       const item = e.target.closest(".np-fav-item");
       if (!item) return;
@@ -544,7 +695,10 @@
     if (!items.length) return;
     ensureHeroes(items);   // läuft bei jedem Durchgang: React kann Cards neu erzeugen
     ensureGreeting();
-    const sig = items.map((i) => i.name).join("|") + "#" + favorites.join("|") + "#" + editing + "#" + !!$("#np-favorites");
+    ensureClock();
+    translateDom();        // vor Favoriten/Menü: beide lesen Gruppennamen aus dem DOM
+    applyStaticLabels();
+    const sig = items.map((i) => i.name).join("|") + "#" + favorites.join("|") + "#" + editing + "#" + lang + "#" + !!$("#np-favorites");
     if (!force && sig === lastSignature) return;
     lastSignature = sig;
     renderFavorites(items);
@@ -566,14 +720,22 @@
   const observer = new MutationObserver((mutations) => {
     // Eigene Änderungen ignorieren → keine Endlosschleife
     const foreign = mutations.some((m) => {
+      if (m.type === "characterData") {
+        const rec = textRecords.get(m.target);
+        if (rec && rec.shown === m.target.data) return false;      // unsere eigene Übersetzung
+      }
       const t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
-      return t && !t.closest("#np-header, #np-menu, #np-favorites, #np-greeting");
+      return t && !t.closest("#np-header, #np-menu, #np-favorites, #np-greeting, #np-clock");
     });
     if (foreign) schedule();
   });
 
   const start = () => {
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    // Schalter im Menü folgt dem Theme (Homepage setzt die Klasse "dark" am <html>)
+    new MutationObserver(() => {
+      $("#np-theme-switch")?.setAttribute("aria-checked", String(isDark()));
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     schedule();
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);

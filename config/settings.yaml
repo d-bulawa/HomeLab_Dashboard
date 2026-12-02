@@ -2,8 +2,8 @@
 # Doku: https://gethomepage.dev/configs/settings/
 
 title: Mace · Home
-description: HA, Netzwerk, NAS & Docker auf einen Blick
-language: de
+description: HA, network, NAS & Docker at a glance
+language: en
 target: _blank
 
 # Look: Farben kommen aus custom.css (heller Standard + Dark-Variante, Orange-Akzent),
@@ -33,10 +33,10 @@ layout:
   Smart Home:
     style: row
     columns: 3
-  Medien:
+  Media:
     style: row
     columns: 3
-  Netzwerk:
+  Network:
     style: row
     columns: 3
   NAS & Docker:

@@ -5,7 +5,7 @@
 
 - datetime:
     text_size: md
-    locale: de
+    locale: en
     format:
       weekday: long
       day: numeric

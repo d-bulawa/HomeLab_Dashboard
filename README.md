@@ -16,7 +16,7 @@ HomeLab_Dashboard/
 │   ├── bookmarks.yaml     Links zu den eigenen HA-Dashboards
 │   ├── docker.yaml        Docker-Host "nas" → Socket-Proxy
 │   ├── custom.css         Look: heller Standard + Orange-Verläufe, Card-Layout, Header, Favoriten
-│   └── custom.js          Header, Begrüßung, Menü, Theme-Switch, Favoriten (Drag & Drop), Card-Bilder
+│   └── custom.js          Header, Begrüßung, Menü (Dark Mode, Sprache), Favoriten (Drag & Drop), Card-Bilder
 ├── images/
 │   └── tiles/             Bilder der Service-Cards (.svg-Platzhalter, eigene Screenshots als .png)
 └── icons/                 eigene Icons (optional)
@@ -108,7 +108,7 @@ Container starten, Homepage neu laden, und die Karte erscheint. Das Bild dazu le
 
 ## Look und Cards
 
-- **Farben:** Light ist Standard: heller Hintergrund `#F3F3F6`, weiße Cards mit großen Radien, schwarze Pille für den Titel (Layout nach deiner Vorlage). Als Akzent dient eine Orange-Familie (`--accent` `#FF8A1F`, `--accent-2` `#FFB547`, `--accent-grad` für Verläufe). Dark bleibt über den Header-Switch erhalten (Gunmetal `#2A3439`, Akzent `#FF9F1C`). Alle Werte stehen ganz oben in `custom.css` (`:root` bzw. `html.dark`).
+- **Farben:** Light ist Standard: grauer Hintergrund `#E6E6EA`, weiße Cards mit großen Radien, schwarze Pille für den Titel (Layout nach deiner Vorlage). Als Akzent dient eine Orange-Familie (`--accent` `#FF8A1F`, `--accent-2` `#FFB547`, `--accent-grad` für Verläufe). Dark bleibt über den Schalter im Hamburger-Menü erhalten (Gunmetal `#2A3439`, Akzent `#FF9F1C`). Alle Werte stehen ganz oben in `custom.css` (`:root` bzw. `html.dark`).
 - **Aufbau einer Service-Card:** oben das Bild mit dem Titel als Overlay (Klick öffnet das Tool), darunter ein Satz zum Zweck, darunter die KPI-Reihe.
   - **Titel** = `name`, **One-Liner** = `description`, **KPIs** = `widget` in `services.yaml` (bei Home-Assistant-Karten bis zu 4 Werte über `custom`).
   - **Bild:** Screenshot als `images/tiles/<slug>.png` ablegen (auch `.jpg` oder `.webp`). Der Slug ist der Name in Kleinbuchstaben mit `-` statt Sonderzeichen, z. B. `FRITZ!Box 7690` → `fritz-box-7690.png`. Ideal sind 1280×640 px (Seitenverhältnis 2:1). Ohne Screenshot erscheint der mitgelieferte `.svg`-Platzhalter. Abweichende Dateinamen trägst du in `custom.js` unter `tileImages` ein.
@@ -123,11 +123,12 @@ Container starten, Homepage neu laden, und die Karte erscheint. Das Bild dazu le
 
 Homepage hat diese Funktionen nicht eingebaut. `custom.js` ergänzt sie, ohne Homepage selbst zu verändern:
 
-- **Header:** fest oben als Pille, mit Logo, Hamburger-Menü, Titel und Light/Dark-Switch. Light ist Standard (`defaultTheme` im `CONFIG`-Block), deine Wahl wird pro Browser gespeichert. Der Switch steuert Homepages eigenes Theme. Dafür darf in `settings.yaml` **kein** `theme:` gesetzt sein.
-- **Menü:** springt zu Favoriten und zu jeder Gruppe aus `services.yaml` und `bookmarks.yaml`. Die Einträge werden automatisch erzeugt. „Favoriten bearbeiten“ steht im Menü.
+- **Header:** fest oben als Pille, mit Logo, Hamburger-Menü und Titel. Light ist Standard (`defaultTheme` im `CONFIG`-Block), deine Wahl wird pro Browser gespeichert. Der Dark-Mode-Schalter im Menü steuert Homepages eigenes Theme. Dafür darf in `settings.yaml` **kein** `theme:` gesetzt sein.
+- **Menü:** springt zu Favoriten und zu jeder Gruppe aus `services.yaml` und `bookmarks.yaml`. Die Einträge werden automatisch erzeugt. „Favoriten bearbeiten“ steht im Menü, darunter der Schalter für **Dark Mode** und die **Sprache** (EN/DE).
+- **Sprache:** Standard ist Englisch (`defaultLang` im `CONFIG`-Block), die Wahl wird pro Browser gespeichert. Die YAML-Dateien sind englisch. `custom.js` übersetzt Gruppen, Beschreibungen, KPI-Labels, Bookmark-Namen und die eigene Oberfläche per Wörterbuch (`I18N.de`, `STR`); eigene Uhr statt Homepages Datetime-Widget. Neuer Text in den YAML-Dateien: deutschen Eintrag in `I18N.de` ergänzen, sonst bleibt er englisch. Eingebaute Homepage-Labels (z. B. FRITZ!Box-Widget) bleiben englisch.
 - **Begrüßung:** große Überschrift ganz oben. Text und Name stehen in `greeting` und `greetingName` (leer lassen blendet sie aus).
 - **Favoriten:** farbige Kacheln, die ganze Fläche in der Verlaufsfarbe des Tools, Titel unten mittig. Unter **Bearbeiten** erscheint ein Stern auf jeder Karte. Antippen fügt die Karte hinzu oder entfernt sie, das ✕ entfernt sie direkt. Neue Favoriten landen am Ende der Leiste.
-- **Sortieren per Drag & Drop:** Kachel mit der Maus anfassen und an die gewünschte Stelle ziehen. Ein einfacher Klick öffnet weiterhin das Tool. Auf Touch-Geräten (iPhone, iPad) zuerst **Bearbeiten** antippen, dann ziehen, damit das Scrollen nicht stört. Per Tastatur verschiebt **Alt + Pfeiltaste** die fokussierte Kachel. Die Reihenfolge wird pro Browser gespeichert.
+- **Sortieren per Drag & Drop:** Erst **Bearbeiten** klicken, dann die Kachel mit Maus oder Finger an die gewünschte Stelle ziehen (außerhalb des Bearbeiten-Modus öffnet ein Klick das Tool und Scrollen bleibt ungestört). Per Tastatur verschiebt **Alt + Pfeiltaste** die fokussierte Kachel. Die Reihenfolge wird pro Browser gespeichert.
 - **Icons in den Kacheln:** Die Kacheln sind quadratisch. Ein Icon erscheint als halbtransparente weiße Silhouette (30° gedreht, oben rechts angeschnitten). Die Zuordnung steht in `custom.js` unter `favIcons` (Name → Dateiname), die Dateien liegen als PNG mit Alpha-Kanal in `images/fav-icons/`. Tools ohne Eintrag (z. B. FRITZ!Box) bleiben ohne Icon.
 - **Startauswahl** und Titel stehen im `CONFIG`-Block am Anfang von `custom.js` (`defaultFavorites`, exakte Namen aus den YAML-Dateien).
 
@@ -149,6 +150,6 @@ Homepage hat diese Funktionen nicht eingebaut. `custom.js` ergänzt sie, ohne Ho
 | Favoriten | Auswahl und Reihenfolge werden pro Browser/Gerät gespeichert (localStorage), nicht zwischen iPhone, iPad und PC synchronisiert | `defaultFavorites` in `custom.js` als gemeinsame Startauswahl pflegen |
 | Umbenannter Service | Ein Favorit mit altem Namen verschwindet still aus der Leiste | Neu markieren oder `defaultFavorites` anpassen |
 | Homepage-Updates | `custom.js` nutzt Homepage-Klassen/IDs (`li.service[data-name]`, `#information-widgets`, `#theme`) | Nach großen Updates kurz prüfen. Wenn etwas fehlt, ist der Rest von Homepage davon nicht betroffen |
-| Standard-Theme | `custom.js` stellt beim ersten Laden einmalig auf den Standard (`defaultTheme`, aktuell hell) um, danach gilt dein Switch. Ein Browser, der zuvor auf dark stand, wird dadurch einmal zurückgesetzt | Danach wieder auf dark schalten, die Wahl bleibt erhalten. Anderen Standard: `defaultTheme` ändern und `themeInitKey` hochzählen |
+| Standard-Theme | `custom.js` stellt beim ersten Laden einmalig auf den Standard (`defaultTheme`, aktuell hell) um, danach gilt dein Schalter im Menü. Ein Browser, der zuvor auf dark stand, wird dadurch einmal zurückgesetzt | Danach wieder auf dark schalten, die Wahl bleibt erhalten. Anderen Standard: `defaultTheme` ändern und `themeInitKey` hochzählen |
 | Drag & Drop | Touch zieht nur im Bearbeiten-Modus, ein Auto-Scroll am Bildschirmrand fehlt | Bei vielen Favoriten Karten in zwei Schritten verschieben oder Alt + Pfeiltasten nutzen |
 | Allowed Hosts | Aufruf über eine andere IP/einen anderen Hostnamen → „Host validation failed“ | Exakten Host aus den Logs in `HOMEPAGE_ALLOWED_HOSTS` übernehmen |
