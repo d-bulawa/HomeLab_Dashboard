@@ -1,0 +1,39 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A configuration-only repo (no build, lint or test tooling) for a [Homepage](https://gethomepage.dev) v2.x dashboard (`ghcr.io/gethomepage/homepage`) running in Docker. All user-facing text (YAML comments, README, descriptions) is in German; keep that convention. `README.md` has the full setup/go-live runbook.
+
+## Commands
+
+```bash
+cp .env.example .env          # then fill in secrets/URLs (.env is gitignored)
+docker compose up -d
+docker compose logs -f homepage
+docker compose logs dockerproxy   # when container status is empty
+docker compose down
+```
+
+Dashboard at http://localhost:3000. Edits to `config/*.yaml`, `custom.css` and `custom.js` are picked up by reloading the page (refresh icon bottom right); no container restart needed. Changes to `docker-compose.yml` or `.env` need `docker compose up -d`.
+
+## Architecture
+
+- **One compose file, two environments.** Staging (Windows Docker Desktop) and live (Synology DS225+) differ *only* in `.env`; never fork `docker-compose.yml` per environment. Compose runs `homepage` plus a read-only `dockerproxy` (tecnativa socket proxy, `CONTAINERS=1`, `POST=0`); `config/docker.yaml` points the docker host `nas` at `dockerproxy:2375`.
+- **Secrets/URLs only via `.env`.** YAML files reference `{{HOMEPAGE_VAR_*}}`; never hard-code URLs or tokens. A variable missing from `.env` stays as literal `{{...}}` and breaks YAML parsing (especially `widgets.yaml`), so every variable in `.env.example` must be set, even with dummy values. When adding a new variable, add it to `.env.example` too.
+- **Service cards** live in `config/services.yaml` (groups → cards with `widget`), compact link rows in `config/bookmarks.yaml` (group `Admin`). Group order and columns are defined in `config/settings.yaml` `layout:` and must use the same group names as the YAML files. The `GO-LIVE` block in `services.yaml` (NAS & Docker) is commented out until the NAS exists. NAS containers register their own cards via `homepage.*` labels in their own compose files (see README).
+- **`settings.yaml` must not set `theme:`**, otherwise the header light/dark switch in `custom.js` stops working.
+- **Look and extra UI are injected, not built in.**
+  - `config/custom.css` overrides Homepage's `theme-slate` palette via RGB tokens per mode (`:root` = light, `html.dark` = dark), then adds card/header/favorites styling. Accent/background tokens are at the top of the file. It is publicly readable without login: no URLs or secrets in it.
+  - `config/custom.js` (single IIFE with a `CONFIG` block at the top) scrapes Homepage's rendered React DOM (`li.service[data-name]`, `#information-widgets`, `#theme`) and adds the fixed header, hamburger menu, theme switch, favorites bar and card images in its own `#np-*` nodes. It only reads/marks Homepage's DOM and never restructures it. It uses a `MutationObserver` to re-apply after React re-renders; Homepage upgrades can break these selectors.
+  - Favorites are stored per browser in `localStorage` (`np-favorites`), matched by exact service name; renaming a service in the YAML silently drops it from favorites. `CONFIG.defaultFavorites` is the shared starting set.
+- **Card images:** `images/tiles/<slug>.{png,jpg,webp,svg}` where slug = lowercase name with special chars → `-` (`FRITZ!Box 7690` → `fritz-box-7690`). Screenshots take precedence over the `.svg` placeholders; `_placeholder.svg` is the fallback; exceptions go in `CONFIG.tileImages`. Static files in `images/` are likely served without login, so no screenshots containing credentials.
+- **Docker-mounted dirs:** `./config` → `/app/config`, `./images` → `/app/public/images`, `./icons` → `/app/public/icons`.
+
+## Gotchas
+
+- `HOMEPAGE_ALLOWED_HOSTS` must contain the exact host:port used to open the dashboard, otherwise "Host validation failed".
+- Home Assistant widget templates in `services.yaml` depend on entity IDs from the user's HA instance (`sensor.games_summary`, `update.studio_code_server_update`, ...); wrong IDs render as 0/"Nein"/"–" rather than erroring.
+- The built-in login has no rate limit: the dashboard is meant for LAN/VPN only, never port-forwarded or exposed via Tailscale Funnel.
+- DSM widget must use `http://…:5000` (self-signed HTTPS on 5001 fails).
