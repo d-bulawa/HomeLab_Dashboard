@@ -211,10 +211,12 @@
   function updateClock() {
     const c = $("#np-clock");
     if (!c) return;
-    const fmt = new Intl.DateTimeFormat(lang === "de" ? "de-DE" : "en-GB", {
-      weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-    });
-    setText(c, fmt.format(new Date()).replace(/ (um|at) /, " · "));
+    const loc = lang === "de" ? "de-DE" : "en-GB";
+    const now = new Date();
+    const weekday = new Intl.DateTimeFormat(loc, { weekday: "long" }).format(now);
+    const date = new Intl.DateTimeFormat(loc, { day: "numeric", month: "long" }).format(now);
+    const time = new Intl.DateTimeFormat(loc, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+    setText(c, `${weekday} · ${date} · ${time}`);
   }
   function ensureClock() {
     const dt = $(".information-widget-datetime");
