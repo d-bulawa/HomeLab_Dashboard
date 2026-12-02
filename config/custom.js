@@ -86,7 +86,6 @@
     sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>',
     star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
-    arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>',
   };
 
   // ── Verlaufsfarben je Tool ─────────────────────────────────────────────────
@@ -183,17 +182,9 @@
         const img = el("img", { class: "np-hero-img", alt: "", loading: "lazy", decoding: "async", draggable: "false" });
         loadHeroImage(img, it.name);
 
-        const icon = el("span", { class: "np-hero-icon", "aria-hidden": "true" });
-        if (it.iconNode) icon.appendChild(it.iconNode.cloneNode(true));
-        else icon.style.display = "none";
-
-        const go = el("span", { class: "np-hero-go", "aria-hidden": "true" });
-        go.innerHTML = ICON.arrow;
-
         hero = el(it.href && it.href !== "#" ? "a" : "div", { class: "np-hero", "aria-hidden": "true", tabindex: "-1" }, [
           img,
-          el("span", { class: "np-hero-title" }, [icon, el("span", { class: "np-hero-name", text: it.name })]),
-          go,
+          el("span", { class: "np-hero-title" }, [el("span", { class: "np-hero-name", text: it.name })]),
         ]);
         applyGradient(hero, it.name);          // Hintergrund, solange/falls kein Bild lädt
         card.insertBefore(hero, card.firstChild);

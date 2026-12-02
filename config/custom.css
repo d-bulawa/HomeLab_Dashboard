@@ -178,35 +178,11 @@ html, body {
   letter-spacing: -0.015em;
   text-shadow: 0 1px 6px rgba(0, 0, 0, .5);
 }
-.np-hero-icon {
-  flex: none;
-  width: 28px; height: 28px;
-  display: grid; place-items: center;
-  padding: 4px;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, .2);
-  backdrop-filter: blur(3px);
-}
-.np-hero-icon > * { width: 100% !important; height: 100% !important; object-fit: contain; }
 .np-hero-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* Runder "↗"-Button oben rechts im Bild (nur Zierde – das ganze Bild ist der Link) */
-.np-hero-go {
-  position: absolute; z-index: 3;
-  top: 10px; right: 10px;
-  width: 36px; height: 36px;
-  display: grid; place-items: center;
-  border-radius: 50%;
-  background: #fff; color: #111114;
-  transition: background .15s ease, transform .15s ease;
-  pointer-events: none;
-}
-.np-hero-go svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.service-card:hover .np-hero-go { background: var(--accent-grad); transform: rotate(8deg); }
 
 /* 4b. Original-Titelzeile → nur noch One-Liner (Name steckt im Hero) */
 .service-card .service-title { order: 2; padding: 12px 8px 4px; }
-.service-card .service-icon { display: none !important; }      /* Icon sitzt im Hero */
+.service-card .service-icon { display: none !important; }      /* Icon entfällt */
 .service-card .service-title-text { padding: 0; background: transparent !important; }
 .service-card .service-name {
   font-size: 0 !important; line-height: 0 !important;         /* Name-Text ausblenden, p bleibt */
@@ -496,7 +472,6 @@ body.np-drag-active * { cursor: grabbing !important; }
 .np-editing li.bookmark[data-name] { position: relative; cursor: copy; }
 .np-editing li.service[data-name] .service-card,
 .np-editing li.bookmark[data-name] > a { outline: 2px dashed var(--border); outline-offset: -2px; }
-.np-editing .np-hero-go { display: none; }
 .np-editing li.service[data-name]::after,
 .np-editing li.bookmark[data-name]::after {
   content: "";
