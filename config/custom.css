@@ -316,26 +316,38 @@ html, body {
 .np-actions { grid-area: actions; }
 
 /* Marke: Logo, "Mace" fett + "Dashboard" normal, Begrüßung darunter */
-.np-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.np-logo {
-  flex: none; position: relative;
-  width: 52px; height: 52px; border-radius: 16px;
-  background: var(--accent-grad);
-  box-shadow: 0 8px 18px rgba(255, 138, 31, 0.28);
+/* Schriftgrößen als Variablen: der Logo-Kreis ist exakt so hoch wie Titel + Begrüßung zusammen */
+.np-brand {
+  --np-t: 22px; --np-s: 13px; --np-gap: 3px;
+  display: flex; align-items: center; gap: 14px; min-width: 0;
 }
-.np-logo::after {
-  content: ""; position: absolute; inset: 14px;
-  border-radius: 5px; background: #fff; border: 3.5px solid #111114;
+.np-logo {
+  --d: calc(var(--np-t) * 1.15 + var(--np-gap) + var(--np-s) * 1.3);   /* Höhe der beiden Textzeilen */
+  flex: none; position: relative; width: var(--d); height: var(--d);
+}
+/* logo.png ist ein Quadrat um den Kreismittelpunkt (Kantenlänge = 1,2065 × Kreisdurchmesser);
+   Streitkolben-Kopf und -Griff ragen über den Kreis hinaus und bleiben sichtbar. */
+.np-logo img {
+  position: absolute; width: 120.65%; height: 120.65%; left: -10.325%; top: -10.325%;
+  max-width: none; pointer-events: none; -webkit-user-select: none; user-select: none;
+  filter: drop-shadow(0 6px 9px rgba(255, 138, 31, 0.32));        /* leichter oranger Schein */
+}
+/* Ersatz, falls images/logo.png fehlt: orange Kachel */
+.np-logo-fallback { border-radius: 30%; background: var(--accent-grad); box-shadow: 0 8px 18px rgba(255, 138, 31, 0.28); }
+.np-logo-fallback::after {
+  content: ""; position: absolute; inset: 27%;
+  border-radius: 10%; background: #fff; border: 3px solid #111114;
 }
 .np-brand-text { min-width: 0; }
 .np-title {
-  font: 400 22px/1.15 "Inter", sans-serif; letter-spacing: -0.02em;
+  font-size: var(--np-t); font-weight: 400; line-height: 1.15; letter-spacing: -0.02em;
+  font-family: "Inter", sans-serif;
   color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .np-title b { font-weight: 800; }
 .np-subtitle {
-  margin-top: 3px;
-  font: 400 13px/1.3 "Inter", sans-serif; color: var(--muted);
+  margin-top: var(--np-gap);
+  font-size: var(--np-s); font-weight: 400; line-height: 1.3; font-family: "Inter", sans-serif; color: var(--muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
@@ -654,11 +666,7 @@ body.np-drag-active * { cursor: grabbing !important; }
 @media (max-width: 640px) {
   :root { --r-card: 24px; --r-inner: 18px; }
   .np-header-inner { padding: 10px 12px; min-height: 0; }
-  .np-brand { gap: 10px; }
-  .np-logo { width: 40px; height: 40px; border-radius: 12px; }
-  .np-logo::after { inset: 11px; border-width: 3px; border-radius: 4px; }
-  .np-title { font-size: 17px; }
-  .np-subtitle { font-size: 12px; }
+  .np-brand { gap: 10px; --np-t: 17px; --np-s: 12px; }
   .np-actions { gap: 8px; }
   .np-circle, .np-avatar { width: 40px; height: 40px; }
   .np-search:not(.open) { width: 40px; }
@@ -692,11 +700,7 @@ body.np-drag-active * { cursor: grabbing !important; }
 /* Kleine Handys: alles etwas kompakter, damit Marke + Begrüßung neben den Aktionen Platz haben */
 @media (max-width: 480px) {
   .np-header-inner { padding-inline: 10px; }
-  .np-brand { gap: 8px; }
-  .np-logo { width: 36px; height: 36px; border-radius: 11px; }
-  .np-logo::after { inset: 10px; border-width: 2.5px; }
-  .np-title { font-size: 16px; }
-  .np-subtitle { font-size: 11.5px; margin-top: 1px; }
+  .np-brand { gap: 8px; --np-t: 16px; --np-s: 11.5px; --np-gap: 1px; }
   .np-actions { gap: 6px; }
   .np-circle, .np-avatar { width: 36px; height: 36px; }
   .np-search:not(.open) { width: 36px; }
@@ -710,9 +714,8 @@ body.np-drag-active * { cursor: grabbing !important; }
 }
 @media (max-width: 420px) {
   .np-header-inner { padding-inline: 8px; column-gap: 6px; grid-template-columns: minmax(0, auto) minmax(34px, 1fr) auto; }
-  .np-brand { gap: 7px; }
-  .np-title { font-size: 15px; letter-spacing: -0.03em; }
-  .np-subtitle { font-size: 11px; }
+  .np-brand { gap: 7px; --np-t: 15px; --np-s: 11px; }
+  .np-title { letter-spacing: -0.03em; }
   .np-actions { gap: 5px; }
   .np-circle, .np-avatar { width: 34px; height: 34px; }
   .np-search:not(.open) { width: 34px; }

@@ -19,6 +19,7 @@
     defaultLang: "en",               // Standardsprache: "en" | "de" (Umschalter im Profil-Menü, pro Browser gespeichert)
     langKey: "np-lang",
     searchUrl: "https://duckduckgo.com/?q=",   // Web-Suche (letzte Zeile der Suchergebnisse)
+    logo: window.NP_LOGO || "/images/logo.png",   // Header-Logo (quadratisch, Kreis zentriert, siehe README); fehlt die Datei, erscheint die Orange-Kachel
     minTabs: 3,                      // weniger als so viele Tabs passen nicht → ganze Leiste wird zum Hamburger-Button
     // KPI-Boxen, die sich bei Bedarf orange färben: { "Karte": { "Box": "Flag-Box" } }.
     // Die Box "Free now" der Karte "Games" wird orange gefüllt, sobald die (versteckte) Box "New" > 0 zeigt.
@@ -386,6 +387,15 @@
   let tabTargets = [];
   let activeTab = -1;
 
+  // Logo: Bild, dessen Kreis genau so hoch ist wie die beiden Textzeilen (Größe kommt aus CSS, .np-logo).
+  function buildLogo() {
+    const box = el("span", { class: "np-logo", "aria-hidden": "true" });
+    const img = el("img", { src: CONFIG.logo, alt: "", draggable: "false", decoding: "async" });
+    img.addEventListener("error", () => { img.remove(); box.classList.add("np-logo-fallback"); });
+    box.appendChild(img);
+    return box;
+  }
+
   function buildHeader() {
     if ($("#np-header")) return;
     const circle = (id, label, svg) => {
@@ -395,7 +405,7 @@
     };
 
     const brand = el("div", { class: "np-brand" }, [
-      el("span", { class: "np-logo", "aria-hidden": "true" }),
+      buildLogo(),
       el("div", { class: "np-brand-text" }, [
         el("div", { class: "np-title" }, [el("b", { text: CONFIG.brandBold }), document.createTextNode(` ${CONFIG.brandLight}`)]),
         el("div", { id: "np-greeting", class: "np-subtitle", text: greetingText() }),
