@@ -30,6 +30,7 @@ Dashboard at http://localhost:3000. Edits to `config/*.yaml`, `custom.css` and `
   - Favorites are stored per browser in `localStorage` (`np-favorites`), matched by exact service name; renaming a service in the YAML silently drops it from favorites. `CONFIG.defaultFavorites` is the shared starting set. The order is the array order and is changed by drag and drop (Pointer Events; mouse always, touch only in edit mode, Alt+arrows on the keyboard). Favorite tiles and hero backgrounds take their gradient from `CONFIG.toolColors` (fallback: orange/amber derived from the name).
   - Default theme is `CONFIG.defaultTheme` (light), applied once per browser; bump `CONFIG.themeInitKey` to force it again.
 - **Card images:** `images/tiles/<slug>.{png,jpg,webp,svg}` where slug = lowercase name with special chars → `-` (`FRITZ!Box 7690` → `fritz-box-7690`). Screenshots take precedence over the `.svg` placeholders; `_placeholder.svg` is the fallback; exceptions go in `CONFIG.tileImages`. Static files in `images/` are likely served without login, so no screenshots containing credentials.
+- **Favorite tile icons:** tiles are square; `CONFIG.favIcons` (name → file) maps to white-on-alpha PNGs in `images/fav-icons/`, drawn as a CSS mask (`.np-fav-card.np-has-icon::after`, 30° rotated, cropped top right). Keep this folder separate from `images/tiles/`, whose files are picked up as card hero images by slug.
 - **Docker-mounted dirs:** `./config` → `/app/config`, `./images` → `/app/public/images`, `./icons` → `/app/public/icons`.
 
 ## Gotchas

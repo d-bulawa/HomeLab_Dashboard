@@ -128,6 +128,7 @@ Homepage hat diese Funktionen nicht eingebaut. `custom.js` ergänzt sie, ohne Ho
 - **Begrüßung:** große Überschrift ganz oben. Text und Name stehen in `greeting` und `greetingName` (leer lassen blendet sie aus).
 - **Favoriten:** farbige Kacheln, die ganze Fläche in der Verlaufsfarbe des Tools, Titel unten mittig. Unter **Bearbeiten** erscheint ein Stern auf jeder Karte. Antippen fügt die Karte hinzu oder entfernt sie, das ✕ entfernt sie direkt. Neue Favoriten landen am Ende der Leiste.
 - **Sortieren per Drag & Drop:** Kachel mit der Maus anfassen und an die gewünschte Stelle ziehen. Ein einfacher Klick öffnet weiterhin das Tool. Auf Touch-Geräten (iPhone, iPad) zuerst **Bearbeiten** antippen, dann ziehen, damit das Scrollen nicht stört. Per Tastatur verschiebt **Alt + Pfeiltaste** die fokussierte Kachel. Die Reihenfolge wird pro Browser gespeichert.
+- **Icons in den Kacheln:** Die Kacheln sind quadratisch. Ein Icon erscheint als halbtransparente weiße Silhouette (30° gedreht, oben rechts angeschnitten). Die Zuordnung steht in `custom.js` unter `favIcons` (Name → Dateiname), die Dateien liegen als PNG mit Alpha-Kanal in `images/fav-icons/`. Tools ohne Eintrag (z. B. FRITZ!Box) bleiben ohne Icon.
 - **Startauswahl** und Titel stehen im `CONFIG`-Block am Anfang von `custom.js` (`defaultFavorites`, exakte Namen aus den YAML-Dateien).
 
 ---

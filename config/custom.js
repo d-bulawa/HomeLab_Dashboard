@@ -57,6 +57,16 @@
     imageExts: ["png", "jpg", "webp", "svg"],
     fallbackImage: "_placeholder.svg",
     // Optional: abweichender Dateiname (ohne Endung) je Service
+    // Tool-Icons für die Favoriten-Kacheln (weiße Silhouette im Verlauf, siehe custom.css).
+    // Datei liegt in ./images/fav-icons/<datei>.png (Alpha-Kanal = Form); Tools ohne Eintrag bleiben ohne Icon.
+    favIconBase: "/images/fav-icons/",
+    favIcons: {
+      "Home Assistant":     "home-assistant",
+      "Music Assistant":    "music-assistant",
+      "Studio Code Server": "studio-code-server",
+      "Games":              "games",
+    },
+
     tileImages: {
       // "FRITZ!Box 7690": "fritzbox",
     },
@@ -350,13 +360,18 @@
     const shown = favorites.filter((n) => byName.has(n));
     shown.forEach((name) => {
       const it = byName.get(name);
-      // Ganze Karte = Verlauf in der Tool-Farbe, nur der Titel (unten mittig) – kein Icon/Initial
+      // Ganze Karte = Verlauf in der Tool-Farbe, Titel unten mittig, optional Tool-Icon als Wasserzeichen (favIcons)
       const card = el(it.href ? "a" : "div", {
         class: "np-fav-card", title: `${name} – ziehen zum Sortieren`, draggable: "false",
       }, [
         el("span", { class: "np-fav-name", text: name }),
       ]);
       applyGradient(card, name);
+      const favIcon = CONFIG.favIcons[name];
+      if (favIcon) {
+        card.classList.add("np-has-icon");
+        card.style.setProperty("--np-icon", `url("${CONFIG.favIconBase}${favIcon}.png")`);
+      }
       if (it.href) { card.setAttribute("href", it.href); card.setAttribute("target", it.target); card.setAttribute("rel", "noreferrer"); }
 
       const remove = el("button", {
