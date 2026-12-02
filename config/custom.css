@@ -513,7 +513,8 @@ body.np-has-weather .information-widget-weather { display: none !important; }
 .bookmark-group { scroll-margin-top: calc(var(--header-h) + 16px); }
 
 /* ── 8. Favoriten (custom.js) ─────────────────────────────────────────────── */
-#np-favorites { margin: 16px 16px 0; padding: 4px; }
+/* Seitenabstand = Grundwert + Korrektur aus custom.js (alignFavorites): Favoriten fluchten mit den Gruppen darunter */
+#np-favorites { margin: 16px calc(16px + var(--np-fav-dr, 0px)) 0 calc(16px + var(--np-fav-dl, 0px)); padding: 4px; }
 .np-fav-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .np-fav-title {
   display: flex; align-items: center; gap: 10px;
@@ -643,7 +644,7 @@ body.np-drag-active * { cursor: grabbing !important; }
 
 /* ── 10. Responsive ───────────────────────────────────────────────────────── */
 @media (min-width: 640px) {
-  #np-favorites { margin: 20px 32px 0; }
+  #np-favorites { margin: 20px calc(32px + var(--np-fav-dr, 0px)) 0 calc(32px + var(--np-fav-dl, 0px)); }
 }
 @media (max-width: 640px) {
   :root { --r-card: 24px; --r-inner: 18px; }

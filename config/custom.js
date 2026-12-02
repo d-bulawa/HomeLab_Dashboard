@@ -488,7 +488,7 @@
 
     // Tabs neu verteilen, sobald sich der Platz in der Mitte ändert (Fenster, Such-Feld, Schrift geladen)
     if (window.ResizeObserver) new ResizeObserver(() => layoutTabs()).observe(tabsWrap);
-    window.addEventListener("resize", () => { layoutTabs(); placeFixedPops(); });
+    window.addEventListener("resize", () => { layoutTabs(); placeFixedPops(); requestAnimationFrame(alignFavorites); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutTabs());
 
     // Nur echte Klicks schließen Popover (setTheme löst einen synthetischen Klick auf Homepages Toggle aus)
@@ -921,6 +921,29 @@
     applyStaticLabels();
   }
 
+  // Favoriten bündig mit den Gruppen: Überschrift links und Inhaltskante rechts an der ersten Gruppe messen
+  // und den Seitenabstand der Favoriten-Sektion um die Differenz korrigieren (CSS-Variablen --np-fav-dl/-dr).
+  let favDl = 0, favDr = 0;
+  function alignFavorites() {
+    const sec = $("#np-favorites");
+    const head = $(".services-group .service-group-name") || $(".bookmark-group .bookmark-group-name");
+    const group = head && head.closest(".services-group, .bookmark-group");
+    const title = sec && sec.querySelector(".np-fav-title");
+    if (!sec || !group || !title) return;
+    const gcs = getComputedStyle(group), scs = getComputedStyle(sec);
+    const gr = group.getBoundingClientRect(), sr = sec.getBoundingClientRect();
+    const targetRight = gr.right - (parseFloat(gcs.paddingRight) || 0) - (parseFloat(gcs.borderRightWidth) || 0);
+    const currentRight = sr.right - (parseFloat(scs.paddingRight) || 0);
+    const dl = head.getBoundingClientRect().left - title.getBoundingClientRect().left;
+    const dr = currentRight - targetRight;
+    if (!Number.isFinite(dl) || !Number.isFinite(dr)) return;
+    if (Math.abs(dl) < 0.5 && Math.abs(dr) < 0.5) return;
+    favDl += dl;
+    favDr += dr;
+    sec.style.setProperty("--np-fav-dl", `${favDl}px`);
+    sec.style.setProperty("--np-fav-dr", `${favDr}px`);
+  }
+
   // Beschriftungen der eigenen Elemente passend zur Sprache/zum Modus setzen
   function applyStaticLabels() {
     $("#np-tabs")?.setAttribute("aria-label", S("sections"));
@@ -1093,10 +1116,12 @@
     updateBell();
     renderTabs();
     applyStaticLabels();
+    alignFavorites();
     const sig = items.map((i) => i.name).join("|") + "#" + favorites.join("|") + "#" + editing + "#" + lang + "#" + !!$("#np-favorites");
     if (!force && sig === lastSignature) return;
     lastSignature = sig;
     renderFavorites(items);
+    alignFavorites();
     if (force) POPS.forEach(([, pop]) => { if (!$(`#${pop}`)?.hasAttribute("hidden")) renderPop(pop); });
   }
 
