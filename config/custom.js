@@ -1,10 +1,10 @@
 /* ─────────────────────────────────────────────────────────────────────────────
    NAS-Portal · custom.js
    Erweitert Homepage um:
-     1. Abgesetzten Header (fixed) mit Titel, Hamburger-Menü und Light/Dark-Switch
-     2. Große Begrüßung ganz oben
-     3. Sektion "Favoriten" – Verlaufs-Kacheln (Tool-Farbe, Titel unten mittig),
-        frei wählbar und per Drag & Drop sortierbar
+     1. Header (fixed): Marke + Begrüßung · Sektions-Tabs · Wetter-Pille, Suche, Hinweise, Profil
+        (Profil-Menü: Dark Mode + Sprache EN/DE)
+     2. Sektion "Favoriten" – quadratische Verlaufs-Kacheln (Tool-Farbe, Icon, Titel unten mittig),
+        frei wählbar und im Bearbeiten-Modus per Drag & Drop sortierbar
    Prinzip: Homepage-React-DOM wird nur GELESEN (Services/Bookmarks scrapen) und
    per data-Attribut markiert – nie umgebaut. Eigene UI liegt in #np-* Knoten.
    Favoriten werden pro Browser in localStorage gespeichert.
@@ -13,10 +13,10 @@
 (() => {
   // ═══ CONFIG ════════════════════════════════════════════════════════════════
   const CONFIG = {
-    title: "Mace · Home",
-    showGreeting: true,              // große Überschrift (Text je Sprache in STR.welcome)
-    greetingName: "Dennis",          // "" = ohne Namen
-    defaultLang: "en",               // Standardsprache: "en" | "de" (Umschalter im Menü, pro Browser gespeichert)
+    brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Dashboard")
+    brandLight: "Dashboard",
+    greetingName: "Dennis",          // Begrüßung unter dem Titel + Initiale im Profil-Button ("" = ohne Namen)
+    defaultLang: "en",               // Standardsprache: "en" | "de" (Umschalter im Profil-Menü, pro Browser gespeichert)
     langKey: "np-lang",
     // Startauswahl, solange im Browser noch nichts gespeichert ist.
     // Exakte Namen aus services.yaml / bookmarks.yaml.
@@ -26,20 +26,19 @@
     // Versionsnummer erhöhen = Standard-Theme wird einmalig neu angewendet
     // (auch in Browsern, die vorher schon auf "dark" gestellt waren).
     themeInitKey: "np-theme-init-v2",
-    headerOffset: 76,            // px Abstand für Sprungziele unter dem Header
 
     // Verlaufsfarben je Tool (Favoriten-Karten + Hintergrund der Service-Bilder):
     // [Start, Ende] – Name exakt wie in services.yaml / bookmarks.yaml.
     // Nicht aufgeführte Tools bekommen automatisch einen Orange-/Bernstein-Verlauf.
     toolColors: {
       "Home Assistant":        ["#1AA7E0", "#0B5C94"],
-      "FRITZ!Box 7690":        ["#EE4056", "#A3001B"],
-      "FRITZ!Repeater 3000 AX": ["#F2606E", "#B3202E"],
+      "FRITZ!Box 7690":        ["#2FB8C9", "#0B6475"],
+      "FRITZ!Repeater 3000 AX": ["#5CCFB0", "#14735B"],
       "Music Assistant":       ["#7B6CFF", "#33288F"],
       "Plex":                  ["#F0B21A", "#9A5B00"],
       "Immich":                ["#5B6BE0", "#262F8A"],
-      "Komga":                 ["#2DB8A5", "#0F6B5E"],
-      "PDF Editor":            ["#EF5A5F", "#8F1F23"],
+      "Komga":                 ["#8CC63F", "#3F6B12"],
+      "PDF Editor":            ["#B56BE0", "#5A2A85"],
       "Studio Code Server":    ["#2F8FF2", "#0F4C99"],
       "Tailscale":             ["#46557A", "#1A2238"],
       "Games":                 ["#FFA21F", "#D9480F"],
@@ -117,8 +116,8 @@
       welcome: "Welcome back", favorites: "Favorites", edit: "Edit", done: "Done",
       hint: "Drag the tiles to reorder them (keyboard: Alt + arrow keys). Tap the star on a card to add or remove it.",
       empty: "No favorites yet. Use “Edit” to pick some.", emptyEditing: "Tap the stars below to add favorites.",
-      menuOpen: "Open menu", menuClose: "Close menu", sections: "Sections",
-      editFavs: "Edit favorites", editFavsDone: "Finish editing favorites",
+      sections: "Sections", searchLabel: "Search", alerts: "Alerts", profile: "Profile",
+      noAlerts: "All systems running.", offline: "Offline", slow: "Slow",
       darkMode: "Dark mode", language: "Language",
       removeFav: (n) => `Remove ${n} from favorites`, search: "Search...",
     },
@@ -126,8 +125,8 @@
       welcome: "Willkommen zurück", favorites: "Favoriten", edit: "Bearbeiten", done: "Fertig",
       hint: "Kacheln ziehen, um sie zu sortieren (Tastatur: Alt + Pfeiltasten). Stern an einer Karte antippen, um sie hinzuzufügen oder zu entfernen.",
       empty: "Noch keine Favoriten – über „Bearbeiten“ auswählen.", emptyEditing: "Tippe unten auf die Sterne, um Favoriten hinzuzufügen.",
-      menuOpen: "Menü öffnen", menuClose: "Menü schließen", sections: "Sektionen",
-      editFavs: "Favoriten bearbeiten", editFavsDone: "Favoriten fertig",
+      sections: "Sektionen", searchLabel: "Suche", alerts: "Hinweise", profile: "Profil",
+      noAlerts: "Alles läuft.", offline: "Offline", slow: "Langsam",
       darkMode: "Dark Mode", language: "Sprache",
       removeFav: (n) => `${n} aus Favoriten entfernen`, search: "Suchen...",
     },
@@ -160,6 +159,8 @@
     close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>',
+    search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
     star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
   };
 
@@ -374,66 +375,225 @@
     }
   }
 
-  // ── Header + Menü ──────────────────────────────────────────────────────────
+  // ── Header ─────────────────────────────────────────────────────────────────
+  // Links: Logo, Titel, Begrüßung · Mitte: Sektions-Tabs (Scrollspy) ·
+  // Rechts: Wetter-Pille, Suche, Hinweise (Glocke), Profil (Dark Mode + Sprache).
+  const POPS = [["np-bell-btn", "np-bell-pop"], ["np-avatar-btn", "np-profile-pop"]];
+  const initials = (name) => (name || "").trim().split(/\s+/).slice(0, 2).map((w) => (w[0] || "").toUpperCase()).join("") || "•";
+  let tabTargets = [];
+  let activeTab = -1;
+
   function buildHeader() {
     if ($("#np-header")) return;
+    const circle = (id, label, svg) => {
+      const b = el("button", { id, class: "np-circle", type: "button", "aria-label": label, title: label });
+      b.innerHTML = svg;
+      return b;
+    };
 
-    const menuBtn = el("button", {
-      id: "np-menu-btn", class: "np-icon-btn", type: "button",
-      "aria-label": S("menuOpen"), "aria-expanded": "false", "aria-controls": "np-menu",
-    });
-    menuBtn.innerHTML = ICON.menu;
-    menuBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleMenu(); });
-
-    const header = el("header", { id: "np-header" }, [
+    const brand = el("div", { class: "np-brand" }, [
       el("span", { class: "np-logo", "aria-hidden": "true" }),
-      menuBtn,
-      el("div", { class: "np-title", text: CONFIG.title }),
-      el("div", { class: "np-spacer" }),
+      el("div", { class: "np-brand-text" }, [
+        el("div", { class: "np-title" }, [el("b", { text: CONFIG.brandBold }), document.createTextNode(` ${CONFIG.brandLight}`)]),
+        el("div", { id: "np-greeting", class: "np-subtitle", text: greetingText() }),
+      ]),
     ]);
 
-    // Menü liegt direkt in <body> – nie in overflow:hidden-Containern (Styleguide-Regel 3)
-    const menu = el("nav", { id: "np-menu", "aria-label": S("sections"), hidden: "" });
-    menu.addEventListener("click", (e) => e.stopPropagation());
+    const tabs = el("nav", { id: "np-tabs", class: "np-tabs", "aria-label": S("sections") });
+    const weather = el("div", { id: "np-weather", class: "np-weather", hidden: "" });
 
+    const searchBtn = circle("np-search-btn", S("searchLabel"), ICON.search);
+    searchBtn.addEventListener("click", focusSearch);
+
+    const bellBtn = circle("np-bell-btn", S("alerts"), ICON.bell);
+    bellBtn.setAttribute("aria-haspopup", "true");
+    bellBtn.setAttribute("aria-expanded", "false");
+    bellBtn.appendChild(el("span", { id: "np-bell-dot", class: "np-bell-dot", hidden: "" }));
+    bellBtn.addEventListener("click", (e) => { e.stopPropagation(); togglePop("np-bell-pop"); });
+
+    const avatar = el("button", {
+      id: "np-avatar-btn", class: "np-avatar", type: "button", text: initials(CONFIG.greetingName),
+      "aria-label": S("profile"), title: S("profile"), "aria-haspopup": "true", "aria-expanded": "false",
+    });
+    avatar.addEventListener("click", (e) => { e.stopPropagation(); togglePop("np-profile-pop"); });
+
+    const pop = (id) => {
+      const n = el("div", { id, class: "np-popover", hidden: "" });
+      n.addEventListener("click", (e) => e.stopPropagation());
+      return n;
+    };
+    const header = el("header", { id: "np-header" }, [
+      el("div", { class: "np-header-inner" }, [
+        brand,
+        tabs,
+        el("div", { class: "np-actions" }, [
+          weather,
+          searchBtn,
+          el("div", { class: "np-pop-wrap" }, [bellBtn, pop("np-bell-pop")]),
+          el("div", { class: "np-pop-wrap" }, [avatar, pop("np-profile-pop")]),
+        ]),
+      ]),
+    ]);
     document.body.appendChild(header);
-    document.body.appendChild(menu);
     document.body.classList.add("np-has-header");
 
-    // Nur echte Klicks schließen das Menü (setTheme löst einen synthetischen Klick auf Homepages Toggle aus)
-    document.addEventListener("click", (e) => { if (e.isTrusted) toggleMenu(false); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { toggleMenu(false); setEditing(false); } });
+    // Höhe des Headers als CSS-Variable (Platzhalter oben, Sprungziele, Scrollspy)
+    const syncHeight = () => document.documentElement.style.setProperty("--header-h", `${header.offsetHeight}px`);
+    syncHeight();
+    if (window.ResizeObserver) new ResizeObserver(syncHeight).observe(header);
+    window.addEventListener("resize", syncHeight);
+
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => { ticking = false; updateActiveTab(); });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+
+    // Nur echte Klicks schließen Popover (setTheme löst einen synthetischen Klick auf Homepages Toggle aus)
+    document.addEventListener("click", (e) => { if (e.isTrusted) closePops(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePops(); setEditing(false); } });
   }
 
-  function renderMenu() {
-    const menu = $("#np-menu");
-    if (!menu) return;
-    menu.innerHTML = "";
-    collectSections().forEach((s) => {
-      menu.appendChild(el("button", {
-        type: "button", class: "np-menu-item", text: s.label,
-        onclick: () => { toggleMenu(false); s.target.scrollIntoView({ behavior: "smooth", block: "start" }); },
-      }));
-    });
-    menu.appendChild(el("div", { class: "np-menu-sep" }));
-    menu.appendChild(el("button", {
-      type: "button", class: "np-menu-item np-menu-action",
-      text: editing ? S("editFavsDone") : S("editFavs"),
-      onclick: () => {
-        toggleMenu(false);
-        setEditing(!editing);
-        $("#np-favorites")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      },
-    }));
+  // Sektions-Tabs: ein Tab je Gruppe (Favoriten + Gruppen aus services.yaml / bookmarks.yaml)
+  function renderTabs() {
+    const nav = $("#np-tabs");
+    if (!nav) return;
+    const secs = collectSections();
+    tabTargets = secs.map((s) => s.target);
+    const sig = secs.map((s) => s.label).join("|");
+    if (nav.dataset.sig !== sig) {
+      nav.dataset.sig = sig;
+      nav.innerHTML = "";
+      secs.forEach((s) => nav.appendChild(el("button", {
+        type: "button", class: "np-tab", text: s.label,
+        onclick: () => s.target.scrollIntoView({ behavior: "smooth", block: "start" }),
+      })));
+      activeTab = -1;
+    }
+    updateActiveTab();
+  }
 
-    // Darstellung: Dark Mode + Sprache (Menü bleibt beim Umschalten offen)
-    menu.appendChild(el("div", { class: "np-menu-sep" }));
+  function updateActiveTab() {
+    const nav = $("#np-tabs");
+    if (!nav || !tabTargets.length) return;
+    const line = ($("#np-header")?.offsetHeight || 0) + 48;
+    let active = 0;
+    tabTargets.forEach((t, i) => { if (t.getBoundingClientRect().top <= line) active = i; });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) active = tabTargets.length - 1;
+    if (active === activeTab) return;
+    activeTab = active;
+    $$(".np-tab", nav).forEach((b, i) => {
+      b.classList.toggle("np-tab-active", i === active);
+      if (i === active) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+    });
+    const cur = $$(".np-tab", nav)[active];
+    if (cur && nav.scrollWidth > nav.clientWidth) {
+      nav.scrollTo({ left: cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2, behavior: "smooth" });
+    }
+  }
+
+  // Wetter-Pille (Icon + Temperatur) aus Homepages Wetter-Widget; das Widget selbst wird per CSS ausgeblendet
+  function updateWeather() {
+    const pill = $("#np-weather");
+    if (!pill) return;
+    const w = $(".information-widget-openmeteo, .information-widget-weather");
+    const icon = w && w.querySelector("svg.information-widget-icon");
+    const m = w && (w.querySelector(".primary-text")?.textContent || "").match(/-?\d+(?:[.,]\d+)?/);
+    if (!icon || !m) {
+      pill.hidden = true;
+      document.body.classList.remove("np-has-weather");
+      return;
+    }
+    const cond = (w.querySelector(".secondary-text")?.textContent || "").trim();
+    const sig = `${icon.innerHTML}|${m[0]}|${cond}`;
+    if (pill.dataset.sig !== sig) {
+      pill.dataset.sig = sig;
+      const svg = icon.cloneNode(true);
+      svg.setAttribute("class", "np-weather-icon");
+      svg.removeAttribute("height");
+      svg.removeAttribute("width");
+      pill.replaceChildren(svg, el("span", { class: "np-weather-temp", text: `${m[0]}°` }));
+      pill.title = cond;
+      pill.setAttribute("aria-label", cond ? `${cond}, ${m[0]}°` : `${m[0]}°`);
+    }
+    pill.hidden = false;
+    document.body.classList.add("np-has-weather");
+  }
+
+  function focusSearch() {
+    const input = $(".information-widget-search input");
+    if (!input) return;
+    input.scrollIntoView({ behavior: "smooth", block: "center" });
+    input.focus({ preventScroll: true });
+  }
+
+  // Hinweise: Services mit Status-Punkt "offline" (rot) oder "langsam" (orange)
+  function collectAlerts() {
+    const out = [];
+    $$("li.service[data-name]").forEach((li) => {
+      if (li.closest("#np-favorites")) return;
+      const crit = li.querySelector(".service-tag .bg-rose-500");
+      const warn = li.querySelector(".service-tag .bg-orange-400");
+      if (crit || warn) out.push({ name: li.dataset.name, level: crit ? "critical" : "warning", li });
+    });
+    return out;
+  }
+
+  let alertSig = "";
+  function updateBell() {
+    const dot = $("#np-bell-dot");
+    if (!dot) return;
+    const alerts = collectAlerts();
+    dot.hidden = !alerts.length;
+    dot.dataset.level = alerts.some((a) => a.level === "critical") ? "critical" : "warning";
+    const sig = alerts.map((a) => `${a.name}:${a.level}`).join("|");
+    if (sig !== alertSig) {
+      alertSig = sig;
+      if (!$("#np-bell-pop")?.hasAttribute("hidden")) renderBellPop();
+    }
+  }
+
+  function renderBellPop() {
+    const pop = $("#np-bell-pop");
+    if (!pop) return;
+    pop.innerHTML = "";
+    pop.appendChild(el("div", { class: "np-pop-title", text: S("alerts") }));
+    const alerts = collectAlerts();
+    if (!alerts.length) {
+      pop.appendChild(el("div", { class: "np-pop-empty", text: S("noAlerts") }));
+      return;
+    }
+    alerts.forEach((a) => {
+      pop.appendChild(el("button", {
+        type: "button", class: "np-alert", "data-level": a.level,
+        onclick: () => { closePops(); a.li.scrollIntoView({ behavior: "smooth", block: "center" }); },
+      }, [
+        el("span", { class: "np-alert-dot" }),
+        el("span", { class: "np-alert-name", text: tr(a.name) }),
+        el("span", { class: "np-alert-state", text: a.level === "critical" ? S("offline") : S("slow") }),
+      ]));
+    });
+  }
+
+  function renderProfilePop() {
+    const pop = $("#np-profile-pop");
+    if (!pop) return;
+    pop.innerHTML = "";
+    pop.appendChild(el("div", { class: "np-pop-head" }, [
+      el("span", { class: "np-avatar np-avatar-sm", "aria-hidden": "true", text: initials(CONFIG.greetingName) }),
+      el("span", { class: "np-pop-name", text: CONFIG.greetingName || CONFIG.brandBold }),
+    ]));
+    pop.appendChild(el("div", { class: "np-menu-sep" }));
+
     const themeSwitch = el("button", {
       type: "button", id: "np-theme-switch", class: "np-switch", role: "switch",
       "aria-checked": String(isDark()), "aria-label": S("darkMode"),
     }, [el("span", { class: "np-switch-thumb" })]);
     themeSwitch.addEventListener("click", () => setTheme(isDark() ? "light" : "dark"));
-    menu.appendChild(el("div", { class: "np-menu-row" }, [
+    pop.appendChild(el("div", { class: "np-menu-row" }, [
       el("span", { class: "np-menu-label", text: S("darkMode") }),
       themeSwitch,
     ]));
@@ -443,21 +603,29 @@
         type: "button", lang: code, "aria-pressed": String(lang === code), text: code.toUpperCase(),
         onclick: () => setLang(code),
       })));
-    menu.appendChild(el("div", { class: "np-menu-row" }, [
+    pop.appendChild(el("div", { class: "np-menu-row" }, [
       el("span", { class: "np-menu-label", text: S("language") }),
       seg,
     ]));
   }
 
-  function toggleMenu(force) {
-    const menu = $("#np-menu");
-    const btn = $("#np-menu-btn");
-    if (!menu || !btn) return;
-    const open = force ?? menu.hasAttribute("hidden");
-    if (open) { renderMenu(); menu.removeAttribute("hidden"); } else menu.setAttribute("hidden", "");
-    btn.setAttribute("aria-expanded", String(open));
-    btn.setAttribute("aria-label", open ? S("menuClose") : S("menuOpen"));
-    btn.innerHTML = open ? ICON.close : ICON.menu;
+  function renderPop(id) { if (id === "np-bell-pop") renderBellPop(); else renderProfilePop(); }
+
+  function closePops(except) {
+    POPS.forEach(([btn, pop]) => {
+      if (pop === except) return;
+      $(`#${pop}`)?.setAttribute("hidden", "");
+      $(`#${btn}`)?.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  function togglePop(id) {
+    const pop = $(`#${id}`);
+    if (!pop) return;
+    const open = pop.hasAttribute("hidden");
+    closePops(open ? id : undefined);
+    if (open) { renderPop(id); pop.removeAttribute("hidden"); } else pop.setAttribute("hidden", "");
+    $(`#${POPS.find(([, p]) => p === id)[0]}`)?.setAttribute("aria-expanded", String(open));
   }
 
   // ── Favoriten ──────────────────────────────────────────────────────────────
@@ -483,18 +651,6 @@
     // Direkt unter den Info-Widgets halten (falls React neu rendert)
     if (anchor.nextSibling !== sec) anchor.parentNode.insertBefore(sec, anchor.nextSibling);
     return sec;
-  }
-
-  // Große Begrüßung ganz oben (über den Info-Widgets)
-  function ensureGreeting() {
-    if (!CONFIG.showGreeting) return;
-    const anchor = $("#information-widgets");
-    if (!anchor || !anchor.parentNode) return;
-    let g = $("#np-greeting");
-    if (!g) {
-      g = el("h1", { id: "np-greeting", text: greetingText() });
-    }
-    if (anchor.previousSibling !== g) anchor.parentNode.insertBefore(g, anchor);
   }
 
   function renderFavorites(items) {
@@ -546,9 +702,11 @@
 
   // Beschriftungen der eigenen Elemente passend zur Sprache/zum Modus setzen
   function applyStaticLabels() {
-    const btn = $("#np-menu-btn");
-    if (btn) btn.setAttribute("aria-label", btn.getAttribute("aria-expanded") === "true" ? S("menuClose") : S("menuOpen"));
-    $("#np-menu")?.setAttribute("aria-label", S("sections"));
+    $("#np-tabs")?.setAttribute("aria-label", S("sections"));
+    [["np-search-btn", "searchLabel"], ["np-bell-btn", "alerts"], ["np-avatar-btn", "profile"]].forEach(([id, key]) => {
+      const b = $(`#${id}`);
+      if (b) { b.setAttribute("aria-label", S(key)); b.title = S(key); }
+    });
     const sec = $("#np-favorites");
     if (sec) {
       sec.setAttribute("aria-label", S("favorites"));
@@ -706,15 +864,17 @@
     const items = collectItems();
     if (!items.length) return;
     ensureHeroes(items);   // läuft bei jedem Durchgang: React kann Cards neu erzeugen
-    ensureGreeting();
     ensureClock();
-    translateDom();        // vor Favoriten/Menü: beide lesen Gruppennamen aus dem DOM
+    translateDom();        // vor Tabs/Favoriten: beide lesen Gruppennamen aus dem DOM
+    updateWeather();
+    updateBell();
+    renderTabs();
     applyStaticLabels();
     const sig = items.map((i) => i.name).join("|") + "#" + favorites.join("|") + "#" + editing + "#" + lang + "#" + !!$("#np-favorites");
     if (!force && sig === lastSignature) return;
     lastSignature = sig;
     renderFavorites(items);
-    if (!$("#np-menu")?.hasAttribute("hidden")) renderMenu();
+    if (force) POPS.forEach(([, pop]) => { if (!$(`#${pop}`)?.hasAttribute("hidden")) renderPop(pop); });
   }
 
   let pending = null;
@@ -737,14 +897,14 @@
         if (rec && rec.shown === m.target.data) return false;      // unsere eigene Übersetzung
       }
       const t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
-      return t && !t.closest("#np-header, #np-menu, #np-favorites, #np-greeting, #np-clock");
+      return t && !t.closest("#np-header, #np-favorites, #np-clock");
     });
     if (foreign) schedule();
   });
 
   const start = () => {
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-    // Schalter im Menü folgt dem Theme (Homepage setzt die Klasse "dark" am <html>)
+    // Schalter im Profil-Menü folgt dem Theme (Homepage setzt die Klasse "dark" am <html>)
     new MutationObserver(() => {
       $("#np-theme-switch")?.setAttribute("aria-checked", String(isDark()));
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
