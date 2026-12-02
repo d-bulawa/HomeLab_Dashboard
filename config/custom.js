@@ -20,6 +20,10 @@
     langKey: "np-lang",
     searchUrl: "https://duckduckgo.com/?q=",   // Web-Suche (letzte Zeile der Suchergebnisse)
     minTabs: 3,                      // weniger als so viele Tabs passen nicht → ganze Leiste wird zum Hamburger-Button
+    // KPI-Boxen, die sich bei Bedarf orange färben: { "Karte": { "Box": "Flag-Box" } }.
+    // Die Box "Free now" der Karte "Games" wird orange gefüllt, sobald die (versteckte) Box "New" > 0 zeigt.
+    // Labels = englische Originaltexte aus services.yaml.
+    kpiFlags: { "Games": { "Free now": "New" } },
     // Startauswahl, solange im Browser noch nichts gespeichert ist.
     // Exakte Namen aus services.yaml / bookmarks.yaml.
     defaultFavorites: ["Home Assistant", "FRITZ!Box 7690", "Music Assistant", "Games"],
@@ -96,7 +100,7 @@
       "Storage, backups and Docker containers on your home network.": "Speicher, Backups und Docker-Container im Heimnetz.",
       "Scan, tag and archive documents.": "Dokumente scannen, verschlagworten und archivieren.",
       "Home": "Zuhause", "Lights on": "Lichter an", "Playing": "Spielt", "Players": "Player",
-      "Titles": "Spiele", "Hours": "Stunden", "Free new": "Gratis neu",
+      "Titles": "Spiele", "Hours": "Stunden", "Free now": "Gratis jetzt",
       "Yes": "Ja", "No": "Nein",
       "HA Developer Tools": "HA Entwicklerwerkzeuge", "Check entities": "Entitäten prüfen",
       "Homepage Docs": "Homepage Doku",
@@ -921,6 +925,29 @@
     applyStaticLabels();
   }
 
+  // KPI-Boxen einfärben (CONFIG.kpiFlags): Ziel-Box bekommt data-np-hot, die Flag-Box wird versteckt
+  function kpiLabel(block) {
+    const lab = block.querySelector(".service-block-label");
+    const n = lab && document.createTreeWalker(lab, NodeFilter.SHOW_TEXT).nextNode();
+    if (!n) return "";
+    const rec = textRecords.get(n);
+    return (rec && rec.shown === n.data ? rec.orig : n.data).trim();     // Original (EN), auch im DE-Modus
+  }
+  function applyKpiFlags() {
+    Object.entries(CONFIG.kpiFlags).forEach(([card, rules]) => {
+      const li = $$("li.service[data-name]").find((n) => n.dataset.name === card && !n.closest("#np-favorites"));
+      if (!li) return;
+      const byLabel = new Map($$(".service-block", li).map((b) => [kpiLabel(b), b]));
+      Object.entries(rules).forEach(([target, flag]) => {
+        const t = byLabel.get(target), f = byLabel.get(flag);
+        if (!t || !f) return;
+        const n = parseFloat((f.querySelector(".service-block-value")?.textContent || "").replace(",", "."));
+        f.setAttribute("data-np-flag", "");
+        if (n > 0) t.setAttribute("data-np-hot", ""); else t.removeAttribute("data-np-hot");
+      });
+    });
+  }
+
   // Favoriten bündig mit den Gruppen: Überschrift links und Inhaltskante rechts an der ersten Gruppe messen
   // und den Seitenabstand der Favoriten-Sektion um die Differenz korrigieren (CSS-Variablen --np-fav-dl/-dr).
   let favDl = 0, favDr = 0;
@@ -1112,6 +1139,7 @@
     ensureHeroes(items);   // läuft bei jedem Durchgang: React kann Cards neu erzeugen
     ensureClock();
     translateDom();        // vor Tabs/Favoriten: beide lesen Gruppennamen aus dem DOM
+    applyKpiFlags();
     updateWeather();
     updateBell();
     renderTabs();

@@ -247,6 +247,11 @@ html, body {
   text-transform: uppercase; letter-spacing: 0.07em;
   color: var(--muted) !important;
 }
+/* KPI-Box hervorgehoben (custom.js, CONFIG.kpiFlags): orange gefüllt; die Flag-Box selbst bleibt unsichtbar */
+.service-block[data-np-flag] { display: none !important; }
+.service-block[data-np-hot] { background: var(--accent-grad) !important; }
+.service-block[data-np-hot] .service-block-value { color: var(--accent-ink) !important; }
+.service-block[data-np-hot] .service-block-label { color: rgba(27, 18, 9, 0.72) !important; }
 /* Karten ohne KPIs: unten etwas Luft */
 .service-card:not(:has(.service-container)) .service-title { padding-bottom: 12px; }
 

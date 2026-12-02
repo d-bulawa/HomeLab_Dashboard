@@ -67,8 +67,13 @@
               label: Titles
             - template: "{{ state_attr('sensor.games_summary','total_hours') | float(0) | round(0) | int }}"
               label: Hours
+            # Free now = aktuell gratis verfügbare Spiele (Zustand des Sensors).
+            # New = new_count; die Box ist versteckt und färbt "Free now" orange, sobald > 0
+            # (siehe CONFIG.kpiFlags in custom.js). Muss deshalb als Label "New" stehen bleiben.
+            - template: "{{ states('sensor.free_games_tracker') | int(0) }}"
+              label: Free now
             - template: "{{ state_attr('sensor.free_games_tracker','new_count') | int(0) }}"
-              label: Free new
+              label: New
 
     - Immich:
         icon: immich.png
@@ -90,12 +95,11 @@
           url: "{{HOMEPAGE_VAR_HA_URL}}"
           key: "{{HOMEPAGE_VAR_HA_TOKEN}}"
           custom:
-            # Music Assistant legt Player als media_player.mass_* an
-            - template: >-
-                {% set ns = namespace(n=0) %}{% for s in states.media_player if s.entity_id.startswith('media_player.mass_') and s.state == 'playing' %}{% set ns.n = ns.n + 1 %}{% endfor %}{{ ns.n }}
+            # Player der Music-Assistant-Integration (heißen je nach Gerät living_room, homepod_office_2 …,
+            # also nicht per Namensmuster auffindbar). Schaltflächen (button.*) der Integration ausgenommen.
+            - template: "{{ integration_entities('music_assistant') | select('match', 'media_player') | select('is_state', 'playing') | list | length }}"
               label: Playing
-            - template: >-
-                {% set ns = namespace(n=0) %}{% for s in states.media_player if s.entity_id.startswith('media_player.mass_') %}{% set ns.n = ns.n + 1 %}{% endfor %}{{ ns.n }}
+            - template: "{{ integration_entities('music_assistant') | select('match', 'media_player') | list | length }}"
               label: Players
 
     - PDF Editor:
