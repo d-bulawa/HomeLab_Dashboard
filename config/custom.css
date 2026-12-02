@@ -14,7 +14,7 @@
 /* ── 1. Design Tokens ─────────────────────────────────────────────────────── */
 :root {
   /* Light (Standard) */
-  --bg:       #F3F3F6;
+  --bg:       #E6E6EA;   /* Grau wie in der Vorlage; weiße Cards heben sich ab */
   --surface:  #FFFFFF;
   --surface2: #F1F1F4;
   --border:   #CDCDD5;
