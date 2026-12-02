@@ -99,6 +99,16 @@
       "Yes": "Ja", "No": "Nein",
       "HA Developer Tools": "HA Entwicklerwerkzeuge", "Check entities": "Entitäten prüfen",
       "Homepage Docs": "Homepage Doku",
+      // Wetterlagen des Wetter-Widgets (Open-Meteo, Texte aus Homepages englischer Übersetzung)
+      "Clear": "Klar", "Mainly Clear": "Überwiegend klar", "Sunny": "Sonnig", "Mainly Sunny": "Überwiegend sonnig",
+      "Partly Cloudy": "Teils bewölkt", "Cloudy": "Bewölkt", "Foggy": "Neblig",
+      "Drizzle": "Nieselregen", "Light Drizzle": "Leichter Nieselregen", "Heavy Drizzle": "Starker Nieselregen",
+      "Freezing Drizzle": "Gefrierender Nieselregen", "Light Freezing Drizzle": "Leichter gefrierender Nieselregen",
+      "Rain": "Regen", "Light Rain": "Leichter Regen", "Heavy Rain": "Starker Regen", "Freezing Rain": "Gefrierender Regen",
+      "Showers": "Schauer", "Light Showers": "Leichte Schauer", "Heavy Showers": "Starke Schauer",
+      "Snow": "Schnee", "Light Snow": "Leichter Schneefall", "Heavy Snow": "Starker Schneefall",
+      "Snow Grains": "Schneegriesel", "Snow Showers": "Schneeschauer",
+      "Thunderstorm": "Gewitter", "Thunderstorm With Hail": "Gewitter mit Hagel",
     },
   };
   // Texte der eigenen Oberfläche (Header, Menü, Favoriten)

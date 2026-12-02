@@ -15,7 +15,8 @@
       hourCycle: h23
 
 - openmeteo:
-    label: "{{HOMEPAGE_VAR_WEATHER_LABEL}}"
+    # Kein label: Homepage zeigt links das Icon zur aktuellen Wetterlage (Sonne/Wolken, Gewitter, Schnee …)
+    # und daneben Temperatur + Wetterlage. Mit label stünde "Name, 4 °C" statt nur der Temperatur.
     latitude: {{HOMEPAGE_VAR_LAT}}
     longitude: {{HOMEPAGE_VAR_LON}}
     timezone: Europe/Berlin
