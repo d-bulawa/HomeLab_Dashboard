@@ -247,6 +247,17 @@ html, body {
   transition: border-color .15s ease;
 }
 .bookmark > a:hover { border-color: var(--accent); }
+/* Alle Bookmark-Karten gleich hoch – egal ob mit oder ohne Beschreibung (Höhe fix, Inhalt mittig) */
+.bookmark { display: flex; }
+.bookmark > a {
+  flex: 1 1 auto; min-width: 0;
+  box-sizing: border-box; height: 56px;
+  display: flex; align-items: center;
+}
+.bookmark > a > :only-child { flex: 1 1 auto; align-self: stretch; min-width: 0; }
+.bookmark > a > .bookmark-icon { align-self: stretch; }
+.bookmark-name,
+.bookmark-description { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bookmark-icon { background: var(--surface2) !important; border-radius: 0 !important; }
 .bookmark-name { font: 600 14px "Inter", sans-serif; color: var(--text); }
 .bookmark-description { font: 600 10px "Geist", sans-serif; color: var(--muted) !important; }
