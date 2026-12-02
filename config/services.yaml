@@ -34,6 +34,21 @@
               label: Core
               value: "{attributes.installed_version}"
 
+    - Studio Code Server:
+        icon: visual-studio-code.png
+        href: "{{HOMEPAGE_VAR_HA_URL}}/hassio/ingress/a0d7b954_vscode"
+        description: HA-Konfiguration und Dashboards direkt im Browser bearbeiten.
+        widget:
+          type: homeassistant
+          url: "{{HOMEPAGE_VAR_HA_URL}}"
+          key: "{{HOMEPAGE_VAR_HA_TOKEN}}"
+          custom:
+            - template: "{{ state_attr('update.studio_code_server_update','installed_version') | default('–', true) }}"
+              label: Version
+            - template: "{{ 'Ja' if is_state('update.studio_code_server_update','on') else 'Nein' }}"
+              label: Update
+
+- Medien:
     - Music Assistant:
         icon: music-assistant.png
         href: "{{HOMEPAGE_VAR_HA_URL}}/hassio/ingress/d5369777_music_assistant"
@@ -52,19 +67,27 @@
                 {% set ns = namespace(n=0) %}{% for s in states.media_player if s.entity_id.startswith('media_player.mass_') %}{% set ns.n = ns.n + 1 %}{% endfor %}{{ ns.n }}
               label: Player
 
-    - Studio Code Server:
-        icon: visual-studio-code.png
-        href: "{{HOMEPAGE_VAR_HA_URL}}/hassio/ingress/a0d7b954_vscode"
-        description: HA-Konfiguration und Dashboards direkt im Browser bearbeiten.
-        widget:
-          type: homeassistant
-          url: "{{HOMEPAGE_VAR_HA_URL}}"
-          key: "{{HOMEPAGE_VAR_HA_TOKEN}}"
-          custom:
-            - template: "{{ state_attr('update.studio_code_server_update','installed_version') | default('–', true) }}"
-              label: Version
-            - template: "{{ 'Ja' if is_state('update.studio_code_server_update','on') else 'Nein' }}"
-              label: Update
+    # Medien-Dienste laufen auf dem NAS (Ports = Standard, bei Bedarf anpassen).
+    # Für Live-KPIs (Plex, Immich, Komga) später ein "widget:" ergänzen, siehe README.
+    - Plex:
+        icon: plex.png
+        href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:32400/web"
+        description: Filme, Serien und Videos auf jedem Gerät streamen.
+
+    - Immich:
+        icon: immich.png
+        href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:2283"
+        description: Fotos und Videos sichern, sortieren und teilen.
+
+    - Komga:
+        icon: komga.png
+        href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:25600"
+        description: Comics, Manga und E-Books lesen und verwalten.
+
+    - PDF Editor:
+        icon: stirling-pdf.png
+        href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8080"
+        description: PDFs zusammenfügen, teilen, drehen und bearbeiten.
 
 - Netzwerk:
     - FRITZ!Box 7690:
