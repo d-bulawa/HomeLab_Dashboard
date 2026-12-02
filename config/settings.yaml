@@ -6,10 +6,10 @@ description: HA, Netzwerk, NAS & Docker auf einen Blick
 language: de
 target: _blank
 
-# Look: Farben kommen aus custom.css (Styleguide-Tokens, Light + Dark),
+# Look: Farben kommen aus custom.css (heller Standard + Dark-Variante, Orange-Akzent),
 # die Palette "slate" wird dort überschrieben.
 # "theme" bewusst NICHT setzen: sonst ist das Theme fix und der Header-Switch
-# (custom.js) wirkungslos. Standard = dark, Wahl wird pro Browser gespeichert.
+# (custom.js) wirkungslos. Standard = hell (CONFIG.defaultTheme in custom.js), Wahl wird pro Browser gespeichert.
 color: slate
 headerStyle: clean
 cardStyle: hairline

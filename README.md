@@ -1,7 +1,7 @@
 # HomeLab Dashboard · Homepage
 
 Zentrales Portal für Home Assistant, Netzwerk, NAS und Docker. Läuft mit [Homepage](https://gethomepage.dev) (v2.x).
-![Vorschau Dark](docs/preview/desktop-dark.png)
+![Vorschau Light](docs/preview/desktop-light.png)
 
 Ein Compose-File, zwei Umgebungen: **Staging** (Windows-PC) und **Live** (DS225+). Die Unterschiede stehen nur in `.env`.
 
@@ -15,8 +15,8 @@ HomeLab_Dashboard/
 │   ├── widgets.yaml       Kopfzeile: Uhrzeit, Wetter, Suche
 │   ├── bookmarks.yaml     Links zu den eigenen HA-Dashboards
 │   ├── docker.yaml        Docker-Host "nas" → Socket-Proxy
-│   ├── custom.css         Look: Gunmetal-Dark + Gold-Orange, Card-Layout, Header, Favoriten
-│   └── custom.js          Header, Menü, Theme-Switch, Favoriten, Card-Bilder
+│   ├── custom.css         Look: heller Standard + Orange-Verläufe, Card-Layout, Header, Favoriten
+│   └── custom.js          Header, Begrüßung, Menü, Theme-Switch, Favoriten (Drag & Drop), Card-Bilder
 ├── images/
 │   └── tiles/             Bilder der Service-Cards (.svg-Platzhalter, eigene Screenshots als .png)
 └── icons/                 eigene Icons (optional)
@@ -108,12 +108,13 @@ Container starten, Homepage neu laden, und die Karte erscheint. Das Bild dazu le
 
 ## Look und Cards
 
-- **Farben:** Dark ist Standard mit Gunmetal `#2A3439` als Hintergrund und Gold-Orange `#FF9F1C` als Akzent. Beide Werte stehen ganz oben in `custom.css` (`html.dark` bzw. `--accent`) und lassen sich dort ändern. Light bleibt als Alternative über den Header-Switch erhalten.
+- **Farben:** Light ist Standard: heller Hintergrund `#F3F3F6`, weiße Cards mit großen Radien, schwarze Pille für den Titel (Layout nach deiner Vorlage). Als Akzent dient eine Orange-Familie (`--accent` `#FF8A1F`, `--accent-2` `#FFB547`, `--accent-grad` für Verläufe). Dark bleibt über den Header-Switch erhalten (Gunmetal `#2A3439`, Akzent `#FF9F1C`). Alle Werte stehen ganz oben in `custom.css` (`:root` bzw. `html.dark`).
 - **Aufbau einer Service-Card:** oben das Bild mit dem Titel als Overlay (Klick öffnet das Tool), darunter ein Satz zum Zweck, darunter die KPI-Reihe.
   - **Titel** = `name`, **One-Liner** = `description`, **KPIs** = `widget` in `services.yaml` (bei Home-Assistant-Karten bis zu 4 Werte über `custom`).
   - **Bild:** Screenshot als `images/tiles/<slug>.png` ablegen (auch `.jpg` oder `.webp`). Der Slug ist der Name in Kleinbuchstaben mit `-` statt Sonderzeichen, z. B. `FRITZ!Box 7690` → `fritz-box-7690.png`. Ideal sind 1280×640 px (Seitenverhältnis 2:1). Ohne Screenshot erscheint der mitgelieferte `.svg`-Platzhalter. Abweichende Dateinamen trägst du in `custom.js` unter `tileImages` ein.
   - Karten ohne Widget (Repeater, Tailscale) zeigen keine KPI-Reihe.
-- **Bookmarks** (Gruppe Admin) bleiben kompakte Link-Zeilen ohne Bild.
+  - **Verlaufsfarbe:** Jedes Tool hat eine eigene Farbe (`toolColors` in `custom.js`). Sie färbt die Favoriten-Kacheln und dient als Hintergrund des Karten-Bilds. Tools ohne Eintrag bekommen automatisch einen Orange-/Bernstein-Verlauf, der aus dem Namen abgeleitet wird.
+- **Bookmarks** (Gruppe Admin) bleiben kompakte Link-Pillen ohne Bild.
 - **KPI-Entitäten prüfen:** Die Templates in `services.yaml` verwenden Entitäten aus deiner `configuration.yaml` (`sensor.games_summary`, `sensor.free_games_tracker`) und Standardnamen für die Add-on-Updates (`update.studio_code_server_update`). Gib die IDs einmal unter Entwicklerwerkzeuge → Zustände ein. Passt eine ID nicht, zeigt die Karte „0“, „Nein“ oder „–“.
 
 ---
@@ -122,9 +123,11 @@ Container starten, Homepage neu laden, und die Karte erscheint. Das Bild dazu le
 
 Homepage hat diese Funktionen nicht eingebaut. `custom.js` ergänzt sie, ohne Homepage selbst zu verändern:
 
-- **Header:** fest oben, mit Titel, Hamburger-Menü und Light/Dark-Switch. Dark ist Standard, deine Wahl wird pro Browser gespeichert. Der Switch steuert Homepages eigenes Theme. Dafür darf in `settings.yaml` **kein** `theme:` gesetzt sein.
+- **Header:** fest oben als Pille, mit Logo, Hamburger-Menü, Titel und Light/Dark-Switch. Light ist Standard (`defaultTheme` im `CONFIG`-Block), deine Wahl wird pro Browser gespeichert. Der Switch steuert Homepages eigenes Theme. Dafür darf in `settings.yaml` **kein** `theme:` gesetzt sein.
 - **Menü:** springt zu Favoriten und zu jeder Gruppe aus `services.yaml` und `bookmarks.yaml`. Die Einträge werden automatisch erzeugt. „Favoriten bearbeiten“ steht im Menü.
-- **Favoriten:** kleine Karten mit Icon und Titel ganz oben. Unter **Bearbeiten** erscheint ein Stern auf jeder Karte. Antippen fügt die Karte hinzu oder entfernt sie, das ✕ entfernt sie direkt. Die Reihenfolge entspricht der Reihenfolge, in der du sie hinzufügst.
+- **Begrüßung:** große Überschrift ganz oben. Text und Name stehen in `greeting` und `greetingName` (leer lassen blendet sie aus).
+- **Favoriten:** farbige Kacheln, die ganze Fläche in der Verlaufsfarbe des Tools, Titel unten mittig. Unter **Bearbeiten** erscheint ein Stern auf jeder Karte. Antippen fügt die Karte hinzu oder entfernt sie, das ✕ entfernt sie direkt. Neue Favoriten landen am Ende der Leiste.
+- **Sortieren per Drag & Drop:** Kachel mit der Maus anfassen und an die gewünschte Stelle ziehen. Ein einfacher Klick öffnet weiterhin das Tool. Auf Touch-Geräten (iPhone, iPad) zuerst **Bearbeiten** antippen, dann ziehen, damit das Scrollen nicht stört. Per Tastatur verschiebt **Alt + Pfeiltaste** die fokussierte Kachel. Die Reihenfolge wird pro Browser gespeichert.
 - **Startauswahl** und Titel stehen im `CONFIG`-Block am Anfang von `custom.js` (`defaultFavorites`, exakte Namen aus den YAML-Dateien).
 
 ---
@@ -142,8 +145,9 @@ Homepage hat diese Funktionen nicht eingebaut. `custom.js` ergänzt sie, ohne Ho
 | HA-Ingress-Links | Add-on-Slugs können abweichen | HA → Add-ons → Add-on öffnen → Slug aus der URL übernehmen |
 | HAOS | Homepage gehört **nicht** auf den Beelink | Supervisor verwaltet den Docker-Host, deshalb läuft Homepage auf dem NAS |
 | Card-Bilder | `custom.js` fügt das Bild in jede Karte ein und liest dafür Homepages Seitenstruktur. Eigene Screenshots mit Zugangsdaten oder Tokens gehören nicht in `images/` (statische Dateien werden von Homepage vermutlich auch ohne Login ausgeliefert) | Screenshots vorher unkenntlich machen |
-| Favoriten | werden pro Browser/Gerät gespeichert (localStorage), nicht zwischen iPhone, iPad und PC synchronisiert | `defaultFavorites` in `custom.js` als gemeinsame Startauswahl pflegen |
+| Favoriten | Auswahl und Reihenfolge werden pro Browser/Gerät gespeichert (localStorage), nicht zwischen iPhone, iPad und PC synchronisiert | `defaultFavorites` in `custom.js` als gemeinsame Startauswahl pflegen |
 | Umbenannter Service | Ein Favorit mit altem Namen verschwindet still aus der Leiste | Neu markieren oder `defaultFavorites` anpassen |
 | Homepage-Updates | `custom.js` nutzt Homepage-Klassen/IDs (`li.service[data-name]`, `#information-widgets`, `#theme`) | Nach großen Updates kurz prüfen. Wenn etwas fehlt, ist der Rest von Homepage davon nicht betroffen |
-| Theme vorher fix | Wer das alte Staging schon mit `theme: light` geöffnet hatte, hat „light“ gespeichert | `custom.js` stellt beim ersten Laden einmalig auf dark um, danach gilt der Switch |
+| Standard-Theme | `custom.js` stellt beim ersten Laden einmalig auf den Standard (`defaultTheme`, aktuell hell) um, danach gilt dein Switch. Ein Browser, der zuvor auf dark stand, wird dadurch einmal zurückgesetzt | Danach wieder auf dark schalten, die Wahl bleibt erhalten. Anderen Standard: `defaultTheme` ändern und `themeInitKey` hochzählen |
+| Drag & Drop | Touch zieht nur im Bearbeiten-Modus, ein Auto-Scroll am Bildschirmrand fehlt | Bei vielen Favoriten Karten in zwei Schritten verschieben oder Alt + Pfeiltasten nutzen |
 | Allowed Hosts | Aufruf über eine andere IP/einen anderen Hostnamen → „Host validation failed“ | Exakten Host aus den Logs in `HOMEPAGE_ALLOWED_HOSTS` übernehmen |

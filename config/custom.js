@@ -2,7 +2,9 @@
    NAS-Portal · custom.js
    Erweitert Homepage um:
      1. Abgesetzten Header (fixed) mit Titel, Hamburger-Menü und Light/Dark-Switch
-     2. Sektion "Favoriten" ganz oben – kleine Cards (Icon + Titel), frei wählbar
+     2. Große Begrüßung ganz oben
+     3. Sektion "Favoriten" – Verlaufs-Kacheln (Tool-Farbe, Titel unten mittig),
+        frei wählbar und per Drag & Drop sortierbar
    Prinzip: Homepage-React-DOM wird nur GELESEN (Services/Bookmarks scrapen) und
    per data-Attribut markiert – nie umgebaut. Eigene UI liegt in #np-* Knoten.
    Favoriten werden pro Browser in localStorage gespeichert.
@@ -12,14 +14,36 @@
   // ═══ CONFIG ════════════════════════════════════════════════════════════════
   const CONFIG = {
     title: "Mace · Home",
+    greeting: "Willkommen zurück",   // große Überschrift; "" = ausblenden
+    greetingName: "Dennis",          // "" = ohne Namen
     favoritesTitle: "Favoriten",
     // Startauswahl, solange im Browser noch nichts gespeichert ist.
     // Exakte Namen aus services.yaml / bookmarks.yaml.
     defaultFavorites: ["Home Assistant", "FRITZ!Box 7690", "Music Assistant", "Games"],
     storageKey: "np-favorites",
-    defaultTheme: "dark",        // erster Besuch → dark
-    themeInitKey: "np-theme-init",
+    defaultTheme: "light",       // erster Besuch → hell
+    // Versionsnummer erhöhen = Standard-Theme wird einmalig neu angewendet
+    // (auch in Browsern, die vorher schon auf "dark" gestellt waren).
+    themeInitKey: "np-theme-init-v2",
     headerOffset: 76,            // px Abstand für Sprungziele unter dem Header
+
+    // Verlaufsfarben je Tool (Favoriten-Karten + Hintergrund der Service-Bilder):
+    // [Start, Ende] – Name exakt wie in services.yaml / bookmarks.yaml.
+    // Nicht aufgeführte Tools bekommen automatisch einen Orange-/Bernstein-Verlauf.
+    toolColors: {
+      "Home Assistant":        ["#1AA7E0", "#0B5C94"],
+      "FRITZ!Box 7690":        ["#EE4056", "#A3001B"],
+      "FRITZ!Repeater 3000 AX": ["#F2606E", "#B3202E"],
+      "Music Assistant":       ["#7B6CFF", "#33288F"],
+      "Studio Code Server":    ["#2F8FF2", "#0F4C99"],
+      "Tailscale":             ["#46557A", "#1A2238"],
+      "Games":                 ["#FFA21F", "#D9480F"],
+      "Synology DS225+":       ["#3B82F6", "#1E3A8A"],
+      "Paperless-ngx":         ["#3FA34D", "#1B5E2B"],
+      "HA Entwicklerwerkzeuge": ["#1AA7E0", "#0B5C94"],
+      "HA Add-ons":            ["#22B7D6", "#0B6E8A"],
+      "Homepage Doku":         ["#7C5CF0", "#3B2A99"],
+    },
 
     // Bilder der Service-Cards. Datei-Konvention (Ordner ./images/tiles):
     //   <slug>.png | .jpg | .webp | .svg   → slug = Name in Kleinbuchstaben, Sonderzeichen → "-"
@@ -41,6 +65,7 @@
   // ── State ──────────────────────────────────────────────────────────────────
   let editing = false;
   let lastSignature = "";
+  let drag = null;           // laufender Drag (siehe "Favoriten sortieren")
 
   // ── Helpers ────────────────────────────────────────────────────────────────
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -61,6 +86,24 @@
     sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>',
     star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>',
+  };
+
+  // ── Verlaufsfarben je Tool ─────────────────────────────────────────────────
+  // Bekannte Tools: CONFIG.toolColors. Alle anderen: stabiler Orange-/Bernstein-Verlauf
+  // (Farbton aus dem Namen abgeleitet → gleicher Name = immer gleiche Farbe).
+  function gradientFor(name) {
+    const known = CONFIG.toolColors[name];
+    if (known) return known;
+    let h = 0;
+    for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const hue = 12 + (h % 30);                       // 12°–41° = Rot-Orange … Bernstein
+    return [`hsl(${hue} 92% 52%)`, `hsl(${hue - 8} 88% 36%)`];
+  }
+  const applyGradient = (node, name) => {
+    const [g1, g2] = gradientFor(name);
+    node.style.setProperty("--np-g1", g1);
+    node.style.setProperty("--np-g2", g2);
   };
 
   const loadFavs = () => {
@@ -144,10 +187,15 @@
         if (it.iconNode) icon.appendChild(it.iconNode.cloneNode(true));
         else icon.style.display = "none";
 
+        const go = el("span", { class: "np-hero-go", "aria-hidden": "true" });
+        go.innerHTML = ICON.arrow;
+
         hero = el(it.href && it.href !== "#" ? "a" : "div", { class: "np-hero", "aria-hidden": "true", tabindex: "-1" }, [
           img,
           el("span", { class: "np-hero-title" }, [icon, el("span", { class: "np-hero-name", text: it.name })]),
+          go,
         ]);
+        applyGradient(hero, it.name);          // Hintergrund, solange/falls kein Bild lädt
         card.insertBefore(hero, card.firstChild);
       }
       // Ziel immer aktuell halten (Homepage kann href nachträglich ändern)
@@ -206,6 +254,7 @@
     themeBtn.addEventListener("click", () => setTheme(isDark() ? "light" : "dark"));
 
     const header = el("header", { id: "np-header" }, [
+      el("span", { class: "np-logo", "aria-hidden": "true" }),
       menuBtn,
       el("div", { class: "np-title", text: CONFIG.title }),
       el("div", { class: "np-spacer" }),
@@ -272,18 +321,33 @@
           el("h2", { class: "np-fav-title", text: CONFIG.favoritesTitle }),
           editBtn,
         ]),
-        el("div", { class: "np-fav-hint", text: "Stern an einer Karte antippen, um sie hinzuzufügen oder zu entfernen." }),
+        el("div", { class: "np-fav-hint", text: "Karten ziehen, um sie zu sortieren (Tastatur: Alt + Pfeiltasten). Stern an einer Karte antippen, um sie hinzuzufügen oder zu entfernen." }),
         el("ul", { class: "np-fav-grid" }),
       ]);
+      initDragAndDrop(sec.querySelector(".np-fav-grid"));
     }
     // Direkt unter den Info-Widgets halten (falls React neu rendert)
     if (anchor.nextSibling !== sec) anchor.parentNode.insertBefore(sec, anchor.nextSibling);
     return sec;
   }
 
+  // Große Begrüßung ganz oben (über den Info-Widgets)
+  function ensureGreeting() {
+    if (!CONFIG.greeting) return;
+    const anchor = $("#information-widgets");
+    if (!anchor || !anchor.parentNode) return;
+    let g = $("#np-greeting");
+    if (!g) {
+      const text = CONFIG.greetingName ? `${CONFIG.greeting}, ${CONFIG.greetingName}` : CONFIG.greeting;
+      g = el("h1", { id: "np-greeting", text });
+    }
+    if (anchor.previousSibling !== g) anchor.parentNode.insertBefore(g, anchor);
+  }
+
   function renderFavorites(items) {
     const sec = ensureFavoritesSection();
     if (!sec) return;
+    if (drag) return;                       // nie mitten im Ziehen neu aufbauen
     const grid = sec.querySelector(".np-fav-grid");
     const byName = new Map(items.map((i) => [i.name, i]));
     grid.innerHTML = "";
@@ -291,14 +355,13 @@
     const shown = favorites.filter((n) => byName.has(n));
     shown.forEach((name) => {
       const it = byName.get(name);
-      const icon = el("span", { class: "np-fav-icon" });
-      if (it.iconNode) icon.appendChild(it.iconNode.cloneNode(true));
-      else icon.textContent = name.charAt(0);
-
-      const card = el(it.href ? "a" : "div", { class: "np-fav-card", title: name }, [
-        icon,
+      // Ganze Karte = Verlauf in der Tool-Farbe, nur der Titel (unten mittig) – kein Icon/Initial
+      const card = el(it.href ? "a" : "div", {
+        class: "np-fav-card", title: `${name} – ziehen zum Sortieren`, draggable: "false",
+      }, [
         el("span", { class: "np-fav-name", text: name }),
       ]);
+      applyGradient(card, name);
       if (it.href) { card.setAttribute("href", it.href); card.setAttribute("target", it.target); card.setAttribute("rel", "noreferrer"); }
 
       const remove = el("button", {
@@ -322,6 +385,124 @@
 
     const editBtn = $("#np-fav-edit");
     if (editBtn) editBtn.textContent = editing ? "Fertig" : "Bearbeiten";
+  }
+
+  // ── Favoriten sortieren per Drag & Drop (Pointer Events: Maus + Touch) ──────
+  // Maus: immer (ab 6 px Bewegung, ein einfacher Klick öffnet weiterhin das Tool).
+  // Touch: nur im Bearbeiten-Modus (sonst bleibt Scrollen möglich).
+  // Tastatur: Alt + Pfeiltasten auf einer fokussierten Karte.
+  let suppressClick = false;
+
+  function commitOrder(grid) {
+    const order = $$(".np-fav-item", grid).map((n) => n.dataset.name);
+    // Favoriten ohne aktuell vorhandene Karte (z. B. NAS offline) behalten ihren Platz am Ende
+    favorites = [...order, ...favorites.filter((n) => !order.includes(n))];
+    saveFavs(favorites);
+  }
+
+  // Layout-Position einer Karte (ignoriert laufende Transform-Animationen)
+  function slotRect(grid, gr, n) {
+    const left = gr.left + (n.offsetLeft - grid.offsetLeft);
+    const top = gr.top + (n.offsetTop - grid.offsetTop);
+    return { left, top, right: left + n.offsetWidth, bottom: top + n.offsetHeight };
+  }
+
+  function moveDragged(x, y) {
+    const { item, grid } = drag;
+    const others = $$(".np-fav-item", grid).filter((n) => n !== item);
+    const gr = grid.getBoundingClientRect();
+
+    const target = others.find((n) => {
+      const s = slotRect(grid, gr, n);
+      return x >= s.left && x <= s.right && y >= s.top && y <= s.bottom;
+    });
+
+    if (target) {
+      // FLIP: alte Positionen merken → DOM umsortieren → Karten sanft an den neuen Platz gleiten lassen
+      const first = new Map(others.map((n) => [n, n.getBoundingClientRect()]));
+      others.forEach((n) => { n.style.transition = "none"; n.style.transform = ""; });
+      if (item.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) target.after(item);
+      else target.before(item);
+      others.forEach((n) => {
+        const a = first.get(n), b = n.getBoundingClientRect();
+        const dx = a.left - b.left, dy = a.top - b.top;
+        if (!dx && !dy) return;
+        n.style.transform = `translate(${dx}px, ${dy}px)`;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          n.style.transition = "transform .18s ease";
+          n.style.transform = "";
+        }));
+      });
+    }
+
+    // Gezogene Karte folgt dem Zeiger (Greifpunkt bleibt unter dem Finger/Cursor)
+    item.style.transition = "none";
+    item.style.transform = "";
+    const natural = item.getBoundingClientRect();
+    item.style.transform = `translate(${x - drag.offX - natural.left}px, ${y - drag.offY - natural.top}px)`;
+  }
+
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag;
+    drag = null;
+    if (!d.active) return;                              // war nur ein Klick
+    document.body.classList.remove("np-drag-active");
+    try { d.item.releasePointerCapture(d.id); } catch { /* ignore */ }
+    // sanft in den Slot einrasten
+    d.item.style.transition = "transform .18s ease";
+    d.item.style.transform = "";
+    setTimeout(() => { d.item.classList.remove("np-dragging"); d.item.style.transition = ""; }, 190);
+    $$(".np-fav-item", d.grid).forEach((n) => { if (n !== d.item) { n.style.transition = ""; } });
+    commitOrder(d.grid);
+    suppressClick = true;                               // Klick direkt nach dem Loslassen nicht als Link-Klick werten
+    setTimeout(() => { suppressClick = false; }, 60);
+  }
+
+  function initDragAndDrop(grid) {
+    grid.addEventListener("dragstart", (e) => e.preventDefault());       // native Link-Drags aus
+    grid.addEventListener("click", (e) => {
+      if (suppressClick) { e.preventDefault(); e.stopPropagation(); suppressClick = false; }
+    }, true);
+
+    grid.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || drag) return;
+      if (e.pointerType !== "mouse" && !editing) return;
+      if (e.target.closest(".np-fav-remove")) return;
+      const item = e.target.closest(".np-fav-item");
+      if (!item) return;
+      const r = item.getBoundingClientRect();
+      drag = { item, grid, id: e.pointerId, active: false, startX: e.clientX, startY: e.clientY, offX: e.clientX - r.left, offY: e.clientY - r.top };
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.active) {
+        if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) return;
+        drag.active = true;
+        drag.item.classList.add("np-dragging");
+        document.body.classList.add("np-drag-active");
+        try { drag.item.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      }
+      e.preventDefault();
+      moveDragged(e.clientX, e.clientY);
+    });
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+
+    // Tastatur: Alt + ← ↑ (früher) / → ↓ (später)
+    grid.addEventListener("keydown", (e) => {
+      if (!e.altKey || !/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
+      const item = e.target.closest && e.target.closest(".np-fav-item");
+      if (!item) return;
+      e.preventDefault();
+      const back = e.key === "ArrowLeft" || e.key === "ArrowUp";
+      const sibling = back ? item.previousElementSibling : item.nextElementSibling;
+      if (!sibling || !sibling.classList.contains("np-fav-item")) return;
+      if (back) sibling.before(item); else sibling.after(item);
+      commitOrder(grid);
+      item.querySelector(".np-fav-card")?.focus();
+    });
   }
 
   function toggleFavorite(name) {
@@ -352,6 +533,7 @@
     const items = collectItems();
     if (!items.length) return;
     ensureHeroes(items);   // läuft bei jedem Durchgang: React kann Cards neu erzeugen
+    ensureGreeting();
     const sig = items.map((i) => i.name).join("|") + "#" + favorites.join("|") + "#" + editing + "#" + !!$("#np-favorites");
     if (!force && sig === lastSignature) return;
     lastSignature = sig;
@@ -375,7 +557,7 @@
     // Eigene Änderungen ignorieren → keine Endlosschleife
     const foreign = mutations.some((m) => {
       const t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
-      return t && !t.closest("#np-header, #np-menu, #np-favorites");
+      return t && !t.closest("#np-header, #np-menu, #np-favorites, #np-greeting");
     });
     if (foreign) schedule();
   });
