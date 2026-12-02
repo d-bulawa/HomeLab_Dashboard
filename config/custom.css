@@ -286,8 +286,9 @@ html, body {
 #information-widgets { color: var(--text); }
 
 /* Eigene Uhr (custom.js, Sprache folgt dem Umschalter); Homepages Datetime-Widget weicht ihr */
-#np-clock { padding: 0 4px; font: 600 14px/1.4 "Inter", sans-serif; color: var(--text); white-space: nowrap; }
-#np-clock + .information-widget-datetime { display: none !important; }
+/* Datum/Uhrzeit steht im Header (#np-clock, Format wie die Begrüßung vorher); Homepages Datetime-Widget weicht ihr */
+body.np-has-header .information-widget-datetime { display: none !important; }
+#information-widgets.np-info-empty { display: none !important; }
 
 /* Homepage-eigener Theme-Toggle wird vom Header-Switch gesteuert → ausblenden */
 #footer #theme { display: none !important; }
@@ -681,7 +682,6 @@ body.np-drag-active * { cursor: grabbing !important; }
   .service-group-name,
   .bookmark-group-name { font-size: 19px !important; }
   .np-fav-title { font-size: 19px; }
-  #np-clock { display: none; }
   .np-hero-title { font-size: 17px; }
   .service-block { margin: 2px !important; padding: 9px 2px !important; }
   .service-block-value { font-size: 14px !important; }

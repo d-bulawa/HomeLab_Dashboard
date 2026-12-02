@@ -120,7 +120,7 @@
   // Texte der eigenen Oberfläche (Header, Menü, Favoriten)
   const STR = {
     en: {
-      welcome: "Welcome back", favorites: "Favorites", edit: "Edit", done: "Done",
+      favorites: "Favorites", edit: "Edit", done: "Done",
       hint: "Drag the tiles to reorder them (keyboard: Alt + arrow keys). Tap the star on a card to add or remove it.",
       empty: "No favorites yet. Use “Edit” to pick some.", emptyEditing: "Tap the stars below to add favorites.",
       sections: "Sections", searchLabel: "Search", alerts: "Alerts", profile: "Profile",
@@ -130,7 +130,7 @@
       removeFav: (n) => `Remove ${n} from favorites`, search: "Search...",
     },
     de: {
-      welcome: "Willkommen zurück", favorites: "Favoriten", edit: "Bearbeiten", done: "Fertig",
+      favorites: "Favoriten", edit: "Bearbeiten", done: "Fertig",
       hint: "Kacheln ziehen, um sie zu sortieren (Tastatur: Alt + Pfeiltasten). Stern an einer Karte antippen, um sie hinzuzufügen oder zu entfernen.",
       empty: "Noch keine Favoriten – über „Bearbeiten“ auswählen.", emptyEditing: "Tippe unten auf die Sterne, um Favoriten hinzuzufügen.",
       sections: "Sektionen", searchLabel: "Suche", alerts: "Hinweise", profile: "Profil",
@@ -189,7 +189,6 @@
   const dict = () => (lang === "en" ? null : I18N[lang] || null);
   const tr = (text) => { const d = dict(); return d && d[text] ? d[text] : text; };
   const setText = (n, t) => { if (n && n.textContent !== t) n.textContent = t; };
-  const greetingText = () => (CONFIG.greetingName ? `${S("welcome")}, ${CONFIG.greetingName}` : S("welcome"));
 
   // Texte aus Homepages React-DOM übersetzen: nur den Text-Knoten selbst (nodeValue) ändern,
   // nie Elemente umbauen. Merkt sich den Originaltext; ändert React den Wert, gilt der neue als Original.
@@ -217,21 +216,24 @@
     const c = $("#np-clock");
     if (!c) return;
     const loc = lang === "de" ? "de-DE" : "en-GB";
+    const short = window.matchMedia && window.matchMedia("(max-width: 480px)").matches;   // Handy: "Wed · 2 Dec · 15:23"
     const now = new Date();
-    const weekday = new Intl.DateTimeFormat(loc, { weekday: "long" }).format(now);
-    const date = new Intl.DateTimeFormat(loc, { day: "numeric", month: "long" }).format(now);
+    const weekday = new Intl.DateTimeFormat(loc, { weekday: short ? "short" : "long" }).format(now);
+    const date = new Intl.DateTimeFormat(loc, { day: "numeric", month: short ? "short" : "long" }).format(now);
     const time = new Intl.DateTimeFormat(loc, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
-    setText(c, `${weekday} · ${date} · ${time}`);
-  }
-  function ensureClock() {
-    const dt = $(".information-widget-datetime");
-    if (!dt || !dt.parentNode) return;
-    let c = $("#np-clock");
-    if (!c) c = el("div", { id: "np-clock" });
-    if (c.nextSibling !== dt) dt.parentNode.insertBefore(c, dt);   // gleicher Platz, Original wird per CSS ausgeblendet
-    updateClock();
+    setText(c, `${weekday.replace(/\.$/, "")} · ${date} · ${time}`);
   }
   setInterval(updateClock, 20000);
+  window.addEventListener("resize", () => updateClock());
+
+  // Homepages Infozeile (Datum, Wetter, Suche) ist komplett durch den Header ersetzt: ohne sichtbare
+  // Widgets verschwindet sie samt Abstand (andere Info-Widgets, z. B. Ressourcen, halten sie sichtbar).
+  function collapseInfoRow() {
+    const iw = $("#information-widgets");
+    if (!iw) return;
+    const visible = $$('[class*="information-widget"]', iw).some((e) => e.getClientRects().length > 0);
+    iw.classList.toggle("np-info-empty", !visible);
+  }
 
   function setLang(next) {
     if (next === lang) return;
@@ -408,7 +410,7 @@
       buildLogo(),
       el("div", { class: "np-brand-text" }, [
         el("div", { class: "np-title" }, [el("b", { text: CONFIG.brandBold }), document.createTextNode(` ${CONFIG.brandLight}`)]),
-        el("div", { id: "np-greeting", class: "np-subtitle", text: greetingText() }),
+        el("div", { id: "np-clock", class: "np-subtitle" }),
       ]),
     ]);
 
@@ -997,7 +999,6 @@
       setText(sec.querySelector(".np-fav-hint"), S("hint"));
       setText($("#np-fav-edit"), editing ? S("done") : S("edit"));
     }
-    setText($("#np-greeting"), greetingText());
   }
 
   // ── Favoriten sortieren per Drag & Drop (Pointer Events: Maus + Touch) ──────
@@ -1147,10 +1148,11 @@
     const items = collectItems();
     if (!items.length) return;
     ensureHeroes(items);   // läuft bei jedem Durchgang: React kann Cards neu erzeugen
-    ensureClock();
+    updateClock();
     translateDom();        // vor Tabs/Favoriten: beide lesen Gruppennamen aus dem DOM
     applyKpiFlags();
     updateWeather();
+    collapseInfoRow();
     updateBell();
     renderTabs();
     applyStaticLabels();
