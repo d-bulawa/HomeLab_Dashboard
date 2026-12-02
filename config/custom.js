@@ -18,6 +18,8 @@
     greetingName: "Dennis",          // Begrüßung unter dem Titel + Initiale im Profil-Button ("" = ohne Namen)
     defaultLang: "en",               // Standardsprache: "en" | "de" (Umschalter im Profil-Menü, pro Browser gespeichert)
     langKey: "np-lang",
+    searchUrl: "https://duckduckgo.com/?q=",   // Web-Suche (letzte Zeile der Suchergebnisse)
+    minTabs: 3,                      // weniger als so viele Tabs passen nicht → ganze Leiste wird zum Hamburger-Button
     // Startauswahl, solange im Browser noch nichts gespeichert ist.
     // Exakte Namen aus services.yaml / bookmarks.yaml.
     defaultFavorites: ["Home Assistant", "FRITZ!Box 7690", "Music Assistant", "Games"],
@@ -118,6 +120,7 @@
       empty: "No favorites yet. Use “Edit” to pick some.", emptyEditing: "Tap the stars below to add favorites.",
       sections: "Sections", searchLabel: "Search", alerts: "Alerts", profile: "Profile",
       noAlerts: "All systems running.", offline: "Offline", slow: "Slow",
+      moreSections: "More sections", webSearch: (q) => `Search the web for “${q}”`,
       darkMode: "Dark mode", language: "Language",
       removeFav: (n) => `Remove ${n} from favorites`, search: "Search...",
     },
@@ -127,6 +130,7 @@
       empty: "Noch keine Favoriten – über „Bearbeiten“ auswählen.", emptyEditing: "Tippe unten auf die Sterne, um Favoriten hinzuzufügen.",
       sections: "Sektionen", searchLabel: "Suche", alerts: "Hinweise", profile: "Profil",
       noAlerts: "Alles läuft.", offline: "Offline", slow: "Langsam",
+      moreSections: "Weitere Sektionen", webSearch: (q) => `Im Web suchen: „${q}“`,
       darkMode: "Dark Mode", language: "Sprache",
       removeFav: (n) => `${n} aus Favoriten entfernen`, search: "Suchen...",
     },
@@ -201,11 +205,6 @@
       let n;
       while ((n = w.nextNode())) translateNode(n);
     });
-    const search = $(".information-widget-search input");
-    if (search) {
-      if (search.dataset.npPh === undefined) search.dataset.npPh = search.getAttribute("placeholder") || "";
-      search.setAttribute("placeholder", lang === "de" ? S("search") : search.dataset.npPh);
-    }
   }
 
   // Eigene Uhr (Homepages Datetime-Widget ist fest auf eine Sprache gestellt)
@@ -378,7 +377,7 @@
   // ── Header ─────────────────────────────────────────────────────────────────
   // Links: Logo, Titel, Begrüßung · Mitte: Sektions-Tabs (Scrollspy) ·
   // Rechts: Wetter-Pille, Suche, Hinweise (Glocke), Profil (Dark Mode + Sprache).
-  const POPS = [["np-bell-btn", "np-bell-pop"], ["np-avatar-btn", "np-profile-pop"]];
+  const POPS = [["np-bell-btn", "np-bell-pop"], ["np-avatar-btn", "np-profile-pop"], ["np-more-btn", "np-more-pop"]];
   const initials = (name) => (name || "").trim().split(/\s+/).slice(0, 2).map((w) => (w[0] || "").toUpperCase()).join("") || "•";
   let tabTargets = [];
   let activeTab = -1;
@@ -399,11 +398,44 @@
       ]),
     ]);
 
+    // Mitte: Tabs + Hamburger für überzählige Tabs (siehe layoutTabs)
     const tabs = el("nav", { id: "np-tabs", class: "np-tabs", "aria-label": S("sections") });
+    const moreBtn = circle("np-more-btn", S("moreSections"), ICON.menu);
+    moreBtn.classList.add("np-more");
+    moreBtn.hidden = true;
+    moreBtn.setAttribute("aria-haspopup", "true");
+    moreBtn.setAttribute("aria-expanded", "false");
+    moreBtn.addEventListener("click", (e) => { e.stopPropagation(); togglePop("np-more-pop"); });
+    const morePop = el("div", { id: "np-more-pop", class: "np-popover np-popover-fixed", hidden: "" });
+    morePop.addEventListener("click", (e) => e.stopPropagation());
+    const tabsWrap = el("div", { id: "np-tabs-wrap", class: "np-tabs-wrap" }, [tabs, moreBtn, morePop]);
+
     const weather = el("div", { id: "np-weather", class: "np-weather", hidden: "" });
 
-    const searchBtn = circle("np-search-btn", S("searchLabel"), ICON.search);
-    searchBtn.addEventListener("click", focusSearch);
+    // Suche: Icon-Button, der sich zu einem Eingabefeld aufklappt
+    const searchBtn = el("button", {
+      id: "np-search-btn", class: "np-search-btn", type: "button",
+      "aria-label": S("searchLabel"), title: S("searchLabel"), "aria-expanded": "false", "aria-controls": "np-search-input",
+    });
+    searchBtn.innerHTML = ICON.search;
+    searchBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!searchOpen) openSearch();
+      else if (!$("#np-search-input").value.trim()) closeSearch();
+      else activateSearchResult();
+    });
+    const searchInput = el("input", {
+      id: "np-search-input", class: "np-search-input", type: "search", autocomplete: "off", spellcheck: "false", tabindex: "-1",
+      placeholder: S("search"), "aria-label": S("searchLabel"), role: "combobox", "aria-expanded": "false", "aria-controls": "np-search-pop",
+    });
+    searchInput.addEventListener("input", renderSearchResults);
+    searchInput.addEventListener("keydown", onSearchKey);
+    const searchPop = el("div", { id: "np-search-pop", class: "np-popover np-popover-fixed np-results", role: "listbox", hidden: "" });
+    searchPop.addEventListener("click", (e) => e.stopPropagation());
+    const searchWrap = el("div", { class: "np-pop-wrap np-search-wrap" }, [
+      el("div", { id: "np-search", class: "np-search" }, [searchBtn, searchInput]),
+      searchPop,
+    ]);
 
     const bellBtn = circle("np-bell-btn", S("alerts"), ICON.bell);
     bellBtn.setAttribute("aria-haspopup", "true");
@@ -425,10 +457,10 @@
     const header = el("header", { id: "np-header" }, [
       el("div", { class: "np-header-inner" }, [
         brand,
-        tabs,
+        tabsWrap,
         el("div", { class: "np-actions" }, [
           weather,
-          searchBtn,
+          searchWrap,
           el("div", { class: "np-pop-wrap" }, [bellBtn, pop("np-bell-pop")]),
           el("div", { class: "np-pop-wrap" }, [avatar, pop("np-profile-pop")]),
         ]),
@@ -436,6 +468,8 @@
     ]);
     document.body.appendChild(header);
     document.body.classList.add("np-has-header");
+    // Ergebnisliste erst nach dem Aufklappen positionieren (die Pille animiert ihre Breite)
+    $("#np-search").addEventListener("transitionend", () => placeFixedPops());
 
     // Höhe des Headers als CSS-Variable (Platzhalter oben, Sprungziele, Scrollspy)
     const syncHeight = () => document.documentElement.style.setProperty("--header-h", `${header.offsetHeight}px`);
@@ -452,28 +486,100 @@
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
 
+    // Tabs neu verteilen, sobald sich der Platz in der Mitte ändert (Fenster, Such-Feld, Schrift geladen)
+    if (window.ResizeObserver) new ResizeObserver(() => layoutTabs()).observe(tabsWrap);
+    window.addEventListener("resize", () => { layoutTabs(); placeFixedPops(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutTabs());
+
     // Nur echte Klicks schließen Popover (setTheme löst einen synthetischen Klick auf Homepages Toggle aus)
-    document.addEventListener("click", (e) => { if (e.isTrusted) closePops(); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePops(); setEditing(false); } });
+    document.addEventListener("click", (e) => {
+      if (!e.isTrusted) return;
+      closePops();
+      if (!e.target.closest || !e.target.closest(".np-search-wrap")) closeSearch();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (searchOpen) { closeSearch(); return; }
+      closePops();
+      setEditing(false);
+    });
   }
 
   // Sektions-Tabs: ein Tab je Gruppe (Favoriten + Gruppen aus services.yaml / bookmarks.yaml)
+  let sections = [];
+  let hiddenTabs = [];      // Indizes der Sektionen, die im Hamburger-Menü landen
   function renderTabs() {
     const nav = $("#np-tabs");
     if (!nav) return;
-    const secs = collectSections();
-    tabTargets = secs.map((s) => s.target);
-    const sig = secs.map((s) => s.label).join("|");
+    sections = collectSections();
+    tabTargets = sections.map((s) => s.target);
+    const sig = sections.map((s) => s.label).join("|");
     if (nav.dataset.sig !== sig) {
       nav.dataset.sig = sig;
       nav.innerHTML = "";
-      secs.forEach((s) => nav.appendChild(el("button", {
+      sections.forEach((s) => nav.appendChild(el("button", {
         type: "button", class: "np-tab", text: s.label,
         onclick: () => s.target.scrollIntoView({ behavior: "smooth", block: "start" }),
       })));
       activeTab = -1;
+      layoutTabs();
     }
     updateActiveTab();
+  }
+
+  // So viele Tabs zeigen, wie in die Mitte passen. Der Rest wandert in einen Hamburger rechts neben den Tabs.
+  // Passen weniger als CONFIG.minTabs, ersetzt ein einzelner Hamburger-Button die ganze Leiste.
+  function layoutTabs() {
+    const wrap = $("#np-tabs-wrap"), track = $("#np-tabs"), more = $("#np-more-btn");
+    if (!wrap || !track || !more) return;
+    const tabs = $$(".np-tab", track);
+    tabs.forEach((t) => { t.hidden = false; });
+    track.hidden = false;
+    more.hidden = true;
+    const avail = wrap.clientWidth;
+    const trackPad = 10, gap = 2, moreW = 46 + 8;
+    const widths = tabs.map((t) => t.offsetWidth);
+    const full = trackPad + widths.reduce((a, w) => a + w, 0) + gap * Math.max(0, widths.length - 1);
+    let visible = widths.length;
+    if (full > avail) {
+      visible = 0;
+      let used = trackPad;
+      while (visible < widths.length - 1 && used + widths[visible] + (visible ? gap : 0) + moreW <= avail) {
+        used += widths[visible] + (visible ? gap : 0);
+        visible++;
+      }
+    }
+    if (visible >= widths.length) {
+      hiddenTabs = [];
+    } else if (visible >= Math.min(CONFIG.minTabs, widths.length)) {
+      tabs.forEach((t, i) => { t.hidden = i >= visible; });
+      hiddenTabs = widths.map((_, i) => i).filter((i) => i >= visible);
+      more.hidden = false;
+    } else {
+      track.hidden = true;                       // zu schmal: nur noch der Hamburger-Button
+      hiddenTabs = widths.map((_, i) => i);
+      more.hidden = false;
+    }
+    activeTab = -1;
+    updateActiveTab();
+    if (!$("#np-more-pop")?.hasAttribute("hidden")) renderMorePop();
+  }
+
+  function renderMorePop() {
+    const pop = $("#np-more-pop");
+    if (!pop) return;
+    pop.innerHTML = "";
+    hiddenTabs.forEach((i) => {
+      const sec = sections[i];
+      if (!sec) return;
+      const item = el("button", {
+        type: "button", class: "np-nav-item", text: sec.label,
+        onclick: () => { closePops(); sec.target.scrollIntoView({ behavior: "smooth", block: "start" }); },
+      });
+      if (i === activeTab) item.setAttribute("aria-current", "true");
+      pop.appendChild(item);
+    });
+    placeFixedPops();
   }
 
   function updateActiveTab() {
@@ -489,10 +595,10 @@
       b.classList.toggle("np-tab-active", i === active);
       if (i === active) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
     });
-    const cur = $$(".np-tab", nav)[active];
-    if (cur && nav.scrollWidth > nav.clientWidth) {
-      nav.scrollTo({ left: cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2, behavior: "smooth" });
-    }
+    $("#np-more-btn")?.classList.toggle("np-more-active", hiddenTabs.includes(active) && !$("#np-tabs").hidden);
+    $$(".np-nav-item", $("#np-more-pop")).forEach((b, k) => {
+      if (hiddenTabs[k] === active) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+    });
   }
 
   // Wetter-Pille (Icon + Temperatur) aus Homepages Wetter-Widget; das Widget selbst wird per CSS ausgeblendet
@@ -523,11 +629,122 @@
     document.body.classList.add("np-has-weather");
   }
 
-  function focusSearch() {
-    const input = $(".information-widget-search input");
+  // ── Suche: der Button klappt zu einem Eingabefeld auf ──────────────────────────
+  // Treffer: Services/Bookmarks (Name + Beschreibung), darunter die Web-Suche (CONFIG.searchUrl).
+  let searchOpen = false;
+  let searchActive = 0;
+
+  function openSearch() {
+    searchOpen = true;
+    closePops();
+    $("#np-search")?.classList.add("open");
+    $(".np-header-inner")?.classList.add("np-searching");
+    $("#np-search-btn")?.setAttribute("aria-expanded", "true");
+    const input = $("#np-search-input");
     if (!input) return;
-    input.scrollIntoView({ behavior: "smooth", block: "center" });
-    input.focus({ preventScroll: true });
+    input.tabIndex = 0;
+    input.setAttribute("aria-expanded", "true");
+    input.focus();
+    renderSearchResults();
+  }
+
+  function closeSearch() {
+    if (!searchOpen) return;
+    searchOpen = false;
+    $("#np-search")?.classList.remove("open");
+    $(".np-header-inner")?.classList.remove("np-searching");
+    $("#np-search-btn")?.setAttribute("aria-expanded", "false");
+    const input = $("#np-search-input");
+    if (input) { input.value = ""; input.tabIndex = -1; input.setAttribute("aria-expanded", "false"); input.blur(); }
+    $("#np-search-pop")?.setAttribute("hidden", "");
+  }
+
+  function searchRows() { return $$(".np-result", $("#np-search-pop")); }
+
+  function setSearchActive(i) {
+    const rows = searchRows();
+    if (!rows.length) return;
+    searchActive = (i + rows.length) % rows.length;
+    rows.forEach((r, k) => {
+      r.classList.toggle("np-result-active", k === searchActive);
+      r.setAttribute("aria-selected", String(k === searchActive));
+    });
+    rows[searchActive].scrollIntoView({ block: "nearest" });
+  }
+
+  function activateSearchResult() {
+    const row = searchRows()[searchActive];
+    if (!row) return;
+    row.click();
+    setTimeout(closeSearch, 0);
+  }
+
+  function onSearchKey(e) {
+    if (e.key === "ArrowDown") { e.preventDefault(); setSearchActive(searchActive + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setSearchActive(searchActive - 1); }
+    else if (e.key === "Enter") { e.preventDefault(); activateSearchResult(); }
+  }
+
+  function renderSearchResults() {
+    const pop = $("#np-search-pop");
+    const input = $("#np-search-input");
+    if (!pop || !input) return;
+    const q = input.value.trim();
+    if (!q) { pop.setAttribute("hidden", ""); return; }
+    const ql = q.toLowerCase();
+    const found = collectItems()
+      .filter((it) => it.href && it.href !== "#")
+      .map((it) => ({ it, desc: (it.li.querySelector(".service-description, .bookmark-description")?.textContent || "").trim() }))
+      .map((r) => {
+        const name = `${tr(r.it.name)} ${r.it.name}`.toLowerCase();
+        return { ...r, score: name.startsWith(ql) ? 0 : name.includes(ql) ? 1 : r.desc.toLowerCase().includes(ql) ? 2 : 9 };
+      })
+      .filter((r) => r.score < 9)
+      .sort((a, b) => a.score - b.score)
+      .slice(0, 6);
+
+    pop.innerHTML = "";
+    found.forEach(({ it, desc }) => {
+      const swatch = el("span", { class: "np-result-swatch", "aria-hidden": "true" });
+      applyGradient(swatch, it.name);
+      pop.appendChild(el("a", {
+        class: "np-result", role: "option", href: it.href, target: it.target, rel: "noopener noreferrer",
+        onclick: () => setTimeout(closeSearch, 0),
+      }, [
+        swatch,
+        el("span", { class: "np-result-text" }, [
+          el("span", { class: "np-result-name", text: tr(it.name) }),
+          desc ? el("span", { class: "np-result-desc", text: desc }) : null,
+        ]),
+      ]));
+    });
+    const web = el("a", {
+      class: "np-result np-result-web", role: "option", href: `${CONFIG.searchUrl}${encodeURIComponent(q)}`, target: "_blank", rel: "noopener noreferrer",
+      onclick: () => setTimeout(closeSearch, 0),
+    }, [
+      el("span", { class: "np-result-swatch", "aria-hidden": "true" }),
+      el("span", { class: "np-result-text" }, [el("span", { class: "np-result-name", text: S("webSearch", q) })]),
+    ]);
+    web.firstChild.innerHTML = ICON.search;
+    pop.appendChild(web);
+    pop.removeAttribute("hidden");
+    setSearchActive(0);
+    placeFixedPops();
+  }
+
+  // Popover, die unter ihrem Anker an der Fensterbreite ausgerichtet werden (Suchergebnisse, Hamburger-Menü)
+  function placeFixedPops() {
+    [["np-search", "np-search-pop", 340], ["np-more-btn", "np-more-pop", 260]].forEach(([anchorId, popId, w]) => {
+      const pop = $(`#${popId}`), anchor = $(`#${anchorId}`);
+      if (!pop || !anchor || pop.hasAttribute("hidden")) return;
+      const r = anchor.getBoundingClientRect();
+      const width = Math.min(w, window.innerWidth - 24);
+      const left = Math.max(12, Math.min(r.right - width, window.innerWidth - 12 - width));
+      pop.style.width = `${width}px`;
+      pop.style.left = `${left}px`;
+      pop.style.right = "auto";
+      pop.style.top = `${r.bottom + 12}px`;
+    });
   }
 
   // Hinweise: Services mit Status-Punkt "offline" (rot) oder "langsam" (orange)
@@ -609,7 +826,11 @@
     ]));
   }
 
-  function renderPop(id) { if (id === "np-bell-pop") renderBellPop(); else renderProfilePop(); }
+  function renderPop(id) {
+    if (id === "np-bell-pop") renderBellPop();
+    else if (id === "np-more-pop") renderMorePop();
+    else renderProfilePop();
+  }
 
   function closePops(except) {
     POPS.forEach(([btn, pop]) => {
@@ -624,7 +845,7 @@
     if (!pop) return;
     const open = pop.hasAttribute("hidden");
     closePops(open ? id : undefined);
-    if (open) { renderPop(id); pop.removeAttribute("hidden"); } else pop.setAttribute("hidden", "");
+    if (open) { closeSearch(); renderPop(id); pop.removeAttribute("hidden"); placeFixedPops(); } else pop.setAttribute("hidden", "");
     $(`#${POPS.find(([, p]) => p === id)[0]}`)?.setAttribute("aria-expanded", String(open));
   }
 
@@ -703,10 +924,12 @@
   // Beschriftungen der eigenen Elemente passend zur Sprache/zum Modus setzen
   function applyStaticLabels() {
     $("#np-tabs")?.setAttribute("aria-label", S("sections"));
-    [["np-search-btn", "searchLabel"], ["np-bell-btn", "alerts"], ["np-avatar-btn", "profile"]].forEach(([id, key]) => {
+    [["np-search-btn", "searchLabel"], ["np-bell-btn", "alerts"], ["np-avatar-btn", "profile"], ["np-more-btn", "moreSections"]].forEach(([id, key]) => {
       const b = $(`#${id}`);
       if (b) { b.setAttribute("aria-label", S(key)); b.title = S(key); }
     });
+    const si = $("#np-search-input");
+    if (si) { si.setAttribute("placeholder", S("search")); si.setAttribute("aria-label", S("searchLabel")); }
     const sec = $("#np-favorites");
     if (sec) {
       sec.setAttribute("aria-label", S("favorites"));

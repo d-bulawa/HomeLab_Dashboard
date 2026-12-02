@@ -23,6 +23,4 @@
     units: metric
     cache: 15
 
-- search:
-    provider: duckduckgo
-    target: _blank
+# Kein search-Widget: die Suche sitzt im Header (Lupe → Eingabefeld, siehe custom.js).

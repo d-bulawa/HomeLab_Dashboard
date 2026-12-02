@@ -89,6 +89,32 @@
         href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8080"
         description: Merge, split, rotate and edit PDFs.
 
+    - Games:
+        icon: mdi-gamepad-variant-outline
+        href: "{{HOMEPAGE_VAR_HA_URL}}/local/games-dashboard-v2.html"
+        description: Game library with playtime, genres and free games.
+        widget:
+          type: homeassistant
+          url: "{{HOMEPAGE_VAR_HA_URL}}"
+          key: "{{HOMEPAGE_VAR_HA_TOKEN}}"
+          custom:
+            # sensor.games_summary / sensor.free_games_tracker stammen aus configuration.yaml
+            - template: "{{ states('sensor.games_summary') | int(0) }}"
+              label: Titles
+            - template: "{{ state_attr('sensor.games_summary','total_hours') | float(0) | round(0) | int }}"
+              label: Hours
+            - template: "{{ state_attr('sensor.free_games_tracker','new_count') | int(0) }}"
+              label: Free new
+    # Weitere eigene HA-Dashboards als Karten nach demselben Muster (Dateinamen aus /config/www):
+    # - Media:
+    #     icon: mdi-music-circle-outline
+    #     href: "{{HOMEPAGE_VAR_HA_URL}}/local/<media-dashboard>.html"
+    #     description: Now Playing, Warteschlange und Songtexte.
+    # - Fitness:
+    #     icon: mdi-run
+    #     href: "{{HOMEPAGE_VAR_HA_URL}}/local/<fitness-dashboard>.html"
+    #     description: Schritte, Schlaf und Trainings aus Garmin Connect.
+
 - Network:
     - FRITZ!Box 7690:
         icon: fritzbox.png
@@ -110,33 +136,6 @@
         icon: tailscale.png
         href: https://login.tailscale.com/admin/machines
         description: Secure remote access to your home network.
-
-- Dashboards:
-    - Games:
-        icon: mdi-gamepad-variant-outline
-        href: "{{HOMEPAGE_VAR_HA_URL}}/local/games-dashboard-v2.html"
-        description: Game library with playtime, genres and free games.
-        widget:
-          type: homeassistant
-          url: "{{HOMEPAGE_VAR_HA_URL}}"
-          key: "{{HOMEPAGE_VAR_HA_TOKEN}}"
-          custom:
-            # sensor.games_summary / sensor.free_games_tracker stammen aus configuration.yaml
-            - template: "{{ states('sensor.games_summary') | int(0) }}"
-              label: Titles
-            - template: "{{ state_attr('sensor.games_summary','total_hours') | float(0) | round(0) | int }}"
-              label: Hours
-            - template: "{{ state_attr('sensor.free_games_tracker','new_count') | int(0) }}"
-              label: Free new
-    # Weitere eigene Dashboards nach demselben Muster (Dateinamen aus /config/www):
-    # - Media:
-    #     icon: mdi-music-circle-outline
-    #     href: "{{HOMEPAGE_VAR_HA_URL}}/local/<media-dashboard>.html"
-    #     description: Now Playing, Warteschlange und Songtexte.
-    # - Fitness:
-    #     icon: mdi-run
-    #     href: "{{HOMEPAGE_VAR_HA_URL}}/local/<fitness-dashboard>.html"
-    #     description: Schritte, Schlaf und Trainings aus Garmin Connect.
 
 # ═══ GO-LIVE ═════════════════════════════════════════════════════════════════
 # Block unten einkommentieren, sobald die DS225+ läuft und .env NAS-Werte hat.
