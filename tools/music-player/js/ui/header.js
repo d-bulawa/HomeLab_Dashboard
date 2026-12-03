@@ -15,7 +15,19 @@ export function mountHeader(app, root) {
   const avatar = h("button", {
     type: "button", class: "m-avatar", "aria-label": t("Profile: dark mode and language"), "aria-haspopup": "dialog", "aria-expanded": "false",
     onclick: (e) => openProfile(e.currentTarget),
-  }, initials(app.config.userName) || icon("user", { cls: "" }));
+  });
+  // Avatar: picture of the Home Assistant person, else initials, else a person icon.
+  function renderAvatar() {
+    const u = store.get().user;
+    const ini = initials(u?.name);
+    const fallback = () => clear(avatar, ini || icon("user", { cls: "" }));
+    if (u?.picture) {
+      const img = h("img", { src: u.picture, alt: "", referrerpolicy: "no-referrer" });
+      img.addEventListener("error", fallback);
+      clear(avatar, img);
+    } else fallback();
+    avatar.setAttribute("aria-label", u?.name ? `${t("Profile: dark mode and language")} (${u.name})` : t("Profile: dark mode and language"));
+  }
   clear(root,
     h("div", { class: "m-brand" },
       h("div", { class: "m-logo" }, logo),
@@ -31,6 +43,7 @@ export function mountHeader(app, root) {
     let text;
     if (app.mock) text = t("Sample library (mock)");
     else if (st === "online") text = s.trackCount != null ? t("Music Assistant · {n} tracks", { n: s.trackCount.toLocaleString(getLang() === "de" ? "de-DE" : "en-US") }) : "Music Assistant";
+    else if (st === "insecure") text = t("Connection blocked");
     else if (st === "connecting") text = t("Connecting to Music Assistant…");
     else if (st === "offline") text = t("Offline · last update {time}", { time: s.lastOnline ? new Date(s.lastOnline).toLocaleTimeString(getLang() === "de" ? "de-DE" : "en-US", { hour: "2-digit", minute: "2-digit" }) : "–" });
     else text = t("Music Assistant is not set up");
@@ -48,17 +61,31 @@ export function mountHeader(app, root) {
         const seg = h("div", { class: "m-seg", role: "group", "aria-label": t("Language") },
           ["en", "de"].map((l) => h("button", { type: "button", "aria-pressed": String(getLang() === l), text: l.toUpperCase(), lang: l,
             onclick: () => { if (getLang() === l) return; setLang(l); closePopover({ restoreFocus: false }); app.remount(); } })));
-        const url = h("input", { type: "url", value: app.conn.url || "", placeholder: "http://192.168.1.10:8095", autocomplete: "off", spellcheck: "false" });
-        const token = h("input", { type: "password", value: app.conn.token || "", autocomplete: "off", spellcheck: "false" });
+        const field = (value, placeholder, type = "url") => h("input", { type, value: value || "", placeholder, autocomplete: "off", spellcheck: "false" });
+        const url = field(app.conn.url, "http://192.168.178.100:8095");
+        const token = field(app.conn.token, "", "password");
+        const haUrl = field(app.conn.haUrl, "http://192.168.178.100:8123");
+        const haToken = field(app.conn.haToken, "", "password");
+        const s = store.get();
+        const haState = s.haStatus === "online" ? t("Signed in as {name}", { name: s.user?.name || "–" })
+          : s.haStatus === "error" ? t("Not connected: {msg}", { msg: s.haError || "" })
+          : s.haStatus === "connecting" ? t("Connecting…") : t("Optional: avatar and ratings on all your devices.");
+        const lbl = (text, input) => h("label", { class: "mp-lbl" }, h("span", { text }), h("span", { class: "mp-field" }, input));
         const form = h("form", { class: "mp-connform" },
-          h("label", { class: "mp-lbl" }, h("span", { text: t("Music Assistant URL") }), h("span", { class: "mp-field" }, url)),
-          h("label", { class: "mp-lbl" }, h("span", { text: t("Access token") }), h("span", { class: "mp-field" }, token)),
+          h("b", { class: "mp-formhead", text: "Music Assistant" }),
+          lbl(t("Server URL"), url),
+          lbl(t("Access token"), token),
+          h("b", { class: "mp-formhead", text: "Home Assistant" }),
+          h("p", { class: "mp-note", text: haState }),
+          lbl(t("Server URL"), haUrl),
+          lbl(t("Your access token"), haToken),
           h("p", { class: "mp-note", text: t("Stored only in this browser.") }),
           h("div", { class: "m-row mp-endrow" }, h("button", { type: "submit", class: "m-pill", "data-active": true, text: t("Save and connect") })));
         form.addEventListener("submit", (e) => {
           e.preventDefault();
           closePopover({ restoreFocus: false });
-          app.saveConnection(url.value.trim().replace(/\/+$/, ""), token.value.trim());
+          const clean = (v) => v.value.trim().replace(/\/+$/, "");
+          app.saveConnection({ url: clean(url), token: token.value.trim(), haUrl: clean(haUrl), haToken: haToken.value.trim() });
         });
         return h("div", {},
           h("div", { class: "m-row" }, h("span", { text: t("Dark mode") }), sw),
@@ -70,7 +97,11 @@ export function mountHeader(app, root) {
     });
   }
 
-  const unsub = store.subscribe((changed) => { if (changed.has("conn") || changed.has("trackCount")) renderSubtitle(); });
+  const unsub = store.subscribe((changed) => {
+    if (changed.has("conn") || changed.has("trackCount")) renderSubtitle();
+    if (changed.has("user")) renderAvatar();
+  });
   renderSubtitle();
+  renderAvatar();
   return { destroy: unsub, openProfile: () => openProfile(avatar) };
 }

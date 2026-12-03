@@ -10,6 +10,7 @@
 // source (controllers/music, player_queues, players, webserver). Large listings use
 // offset/limit paging; nothing loads the whole library at once.
 
+import { serviceBase } from "./net.js";
 import { DataClient, letterOf } from "./client.js";
 
 const PAGE = 200;               // rows per request for list views
@@ -20,7 +21,8 @@ const CALL_TIMEOUT = 30000;
 export class MusicAssistantClient extends DataClient {
   constructor({ url, token }) {
     super();
-    this.base = (url || "").replace(/\/+$/, "");
+    this.svc = serviceBase(url);
+    this.base = this.svc?.http || "";
     this.token = token || "";
     this.ws = null;
     this.nextId = 1;
@@ -44,6 +46,10 @@ export class MusicAssistantClient extends DataClient {
       this.emit("status", { status: "unconfigured" });
       return;
     }
+    if (this.svc.blocked) {
+      this.emit("status", { status: "insecure" });
+      return;
+    }
     this._open();
   }
 
@@ -64,7 +70,7 @@ export class MusicAssistantClient extends DataClient {
     this.emit("status", { status: "connecting", attempt: this.attempt });
     let ws;
     try {
-      ws = new WebSocket(this.base.replace(/^http/, "ws") + "/ws");
+      ws = new WebSocket(this.svc.ws + "/ws");
     } catch (err) {
       this._scheduleRetry(String(err.message || err));
       return;

@@ -7,6 +7,7 @@ const PERSIST = {
   playerId: "mp-player",
   source: "mp-source",
   queueTitle: "mp-queue-title",
+  queueExpanded: "mp-queue-expanded",
 };
 
 export const DEFAULT_COLUMNS = { title: true, artist: true, album: true, genre: true, length: true, rating: false, year: false, lyrics: false };
@@ -34,6 +35,9 @@ export function createStore(initial = {}) {
     queue: null,
     queueItems: [],
     queueTitle: load(PERSIST.queueTitle, null),   // null → translated "Playlist"
+    queueExpanded: load(PERSIST.queueExpanded, false), // playlist uses the full card height
+    user: null,              // { name, picture } from Home Assistant
+    haStatus: "off",
     detail: null,            // full details of the current track
     playlists: [],
     overlay: null,           // lyrics|info|rate|playlist|output|source|columns|profile|filter:<kind>|add

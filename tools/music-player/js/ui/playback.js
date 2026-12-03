@@ -317,7 +317,9 @@ export function mountPlayback(app, root) {
             stars,
             h("div", { class: "m-sep" }),
             h("div", { class: "m-row mp-favrow" }, icon("heart", { size: 18 }), h("span", { class: "m-item-name", text: t("Favorite") }), h("span", { class: "mp-flex" }), sw),
-            h("p", { class: "mp-note", text: t("Favorite syncs with Music Assistant. Stars are kept in this browser.") }));
+            h("p", { class: "mp-note", text: ratings.synced
+              ? t("Favorite syncs with Music Assistant. Stars are saved to your Home Assistant user and appear on all your devices.")
+              : t("Favorite syncs with Music Assistant. Stars are kept in this browser.") }));
         };
         draw();
         return box;

@@ -3,7 +3,8 @@
 
 import { initLang, initTheme, applyTheme, t } from "./i18n.js";
 import { createStore } from "./state.js";
-import { LocalRatingStore } from "./data/ratings.js";
+import { LocalRatingStore, HaRatingStore } from "./data/ratings.js";
+import { HomeAssistant } from "./data/ha.js";
 import { MusicAssistantClient } from "./data/ma-client.js";
 import { MockClient } from "./data/mock-client.js";
 import { h, icon, clear, isPhone } from "./ui/dom.js";
@@ -15,7 +16,7 @@ import { mountPlayback } from "./ui/playback.js";
 
 const params = new URLSearchParams(location.search);
 const MOCK = params.get("mock") === "1";
-const LS_URL = "mp-ma-url", LS_TOKEN = "mp-ma-token";
+const LS_URL = "mp-ma-url", LS_TOKEN = "mp-ma-token", LS_HA_URL = "mp-ha-url", LS_HA_TOKEN = "mp-ha-token";
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* private mode */ } },
@@ -33,14 +34,19 @@ async function start() {
   initLang();
   initTheme();
   const config = await loadConfig();
-  const conn = { url: ls.get(LS_URL) || config.musicAssistantUrl || "", token: ls.get(LS_TOKEN) || config.token || "" };
+  const conn = {
+    url: ls.get(LS_URL) || config.musicAssistantUrl || "", token: ls.get(LS_TOKEN) || config.token || "",
+    haUrl: ls.get(LS_HA_URL) || config.homeAssistantUrl || "", haToken: ls.get(LS_HA_TOKEN) || "",
+  };
   const store = createStore();
-  const ratings = new LocalRatingStore();
+  let ratings = new LocalRatingStore();
+  let ha = null;
   let client = null;
   let views = [];
 
   const app = {
-    store, ratings, config, conn, mock: MOCK,
+    store, config, conn, mock: MOCK,
+    get ratings() { return ratings; },
     get client() { return client; },
     queueId: () => store.get().queue?.id || store.get().playerId,
     queueName: () => store.get().queueTitle || t("Playlist"),
@@ -56,9 +62,10 @@ async function start() {
       store.set(patch);
     },
     remount() { mount(); },
-    saveConnection(url, token) {
-      ls.set(LS_URL, url); ls.set(LS_TOKEN, token);
-      conn.url = url; conn.token = token;
+    saveConnection({ url, token, haUrl, haToken }) {
+      ls.set(LS_URL, url); ls.set(LS_TOKEN, token); ls.set(LS_HA_URL, haUrl); ls.set(LS_HA_TOKEN, haToken);
+      Object.assign(conn, { url, token, haUrl, haToken });
+      setupHa();
       connect();
     },
   };
@@ -102,6 +109,13 @@ async function start() {
         h("span", { class: "mp-alertdot", "aria-hidden": "true" }),
         h("b", { text: t("Music Assistant unreachable") }), text, h("span", { class: "mp-flex" }),
         h("button", { type: "button", class: "m-pill", text: t("Retry now"), onclick: () => client.retryNow() })));
+    } else if (c.status === "insecure") {
+      clear(bannerEl, h("div", { class: "mp-banner", role: "alert" },
+        h("span", { class: "mp-alertdot", "aria-hidden": "true" }),
+        h("b", { text: t("Connection blocked") }),
+        h("span", { class: "mp-bannertext", text: t("This page uses HTTPS, so the browser blocks an http address. Use an https address for Music Assistant.") }),
+        h("span", { class: "mp-flex" }),
+        h("button", { type: "button", class: "m-pill", "data-active": true, text: t("Set up connection"), onclick: () => app.openProfile?.() })));
     } else if (c.status === "unconfigured" || c.status === "auth") {
       const auth = c.status === "auth";
       clear(bannerEl, h("div", { class: "mp-banner", role: auth ? "alert" : "status" },
@@ -248,6 +262,21 @@ async function start() {
   let wasPhone = isPhone();
   window.addEventListener("resize", () => { if (isPhone() !== wasPhone) { wasPhone = isPhone(); closePopover({ restoreFocus: false }); mount(); } });
 
+  // Home Assistant (optional): avatar and ratings per HA user on all devices.
+  function setupHa() {
+    ha?.ws?.close();
+    ha = null;
+    if (MOCK && !(conn.haUrl && conn.haToken)) { store.set({ user: { name: "Alex Sample", picture: null }, haStatus: "mock" }); return; }
+    if (!conn.haUrl || !conn.haToken) { ratings = new LocalRatingStore(); store.set({ user: config.userName ? { name: config.userName } : null, haStatus: "off" }); return; }
+    ha = new HomeAssistant({ url: conn.haUrl, token: conn.haToken });
+    ratings = new HaRatingStore(ha);
+    store.set({ haStatus: "connecting" });
+    ha.connect()
+      .then((user) => store.set({ user, haStatus: "online" }))
+      .catch((err) => store.set({ haStatus: "error", haError: err.message, user: config.userName ? { name: config.userName } : null }));
+  }
+
+  setupHa();
   connect();
 }
 

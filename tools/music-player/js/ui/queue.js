@@ -29,6 +29,8 @@ export function mountQueue(app, root) {
     const items = s.queueItems;
     const name = app.queueName();
     root.className = "mp-queuewrap";
+    const expanded = !!s.queueExpanded && !!q && items.length > 0;
+    root.closest(".mp-left")?.classList.toggle("mp-qx", expanded);
     if (!q || !items.length) {
       confirming = false;
       clear(root, h("section", { class: "mp-qempty", "aria-label": name },
@@ -42,6 +44,10 @@ export function mountQueue(app, root) {
       ? renameField(name)
       : h("button", { type: "button", class: "mp-qtitle", "aria-label": `${t("Rename playlist")}: ${name}`, onclick: () => { renaming = true; render(); } },
           h("span", { text: name }), icon("pencil", { size: 15 }));
+    const expandBtn = qbtn(expanded ? "chevronDown" : "chevronUp", expanded ? t("Collapse playlist") : t("Expand playlist"),
+      () => { store.set({ queueExpanded: !expanded }); root.querySelector(".mp-qexpand")?.focus(); });
+    expandBtn.classList.add("mp-qexpand");
+    expandBtn.setAttribute("aria-expanded", String(expanded));
     const tools = confirming
       ? h("div", { class: "mp-qconfirm", role: "group", "aria-label": t("Clear this playlist?") },
           h("span", { text: t("Clear this playlist?") }),
@@ -56,7 +62,8 @@ export function mountQueue(app, root) {
             const ok = await app.act(() => client.saveQueueAsPlaylist(app.queueId(), name).then(() => true));
             if (ok) { toast(t("Saved as {name}.", { name })); store.set({ playlists: [] }); }
           }),
-          qbtn("trash", t("Clear playlist"), () => { confirming = true; render(); root.querySelector(".mp-qconfirm [data-autofocus]")?.focus(); }));
+          qbtn("trash", t("Clear playlist"), () => { confirming = true; render(); root.querySelector(".mp-qconfirm [data-autofocus]")?.focus(); }),
+          expandBtn);
 
     const list = h("ol", { class: "mp-qlist", "aria-label": name, "aria-describedby": "mp-q-help" },
       items.map((qi, i) => row(qi, i, q)));
@@ -190,7 +197,7 @@ export function mountQueue(app, root) {
 
   const unsub = store.subscribe((changed) => {
     if (drag) return;
-    if (changed.has("queue") || changed.has("queueItems") || changed.has("queueTitle")) {
+    if (changed.has("queue") || changed.has("queueItems") || changed.has("queueTitle") || changed.has("queueExpanded")) {
       // keep focus inside the panel across re-renders
       const fid = document.activeElement?.closest?.(".mp-qrow")?.dataset.qid;
       if (fid && !focusAfter) focusAfter = fid;

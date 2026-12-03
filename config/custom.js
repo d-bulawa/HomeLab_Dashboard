@@ -70,6 +70,7 @@
     favIcons: {
       "Home Assistant":     "home-assistant",
       "Music Assistant":    "music-assistant",
+      "Music Player":       "music-player",
       "Studio Code Server": "studio-code-server",
       "Games":              "games",
     },

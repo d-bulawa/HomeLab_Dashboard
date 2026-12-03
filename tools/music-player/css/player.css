@@ -25,6 +25,9 @@ button:disabled { cursor: default; opacity: .45; }
 .mp-logofallback { position: absolute; inset: 0; border-radius: var(--radius-round); }
 .m-actions a.m-circle { text-decoration: none; }
 .m-avatar svg { width: 20px; height: 20px; }
+.m-avatar { overflow: hidden; }
+.m-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.mp-formhead { padding: 6px 4px 0; font: 700 12px/1.2 var(--font-sans); letter-spacing: .04em; color: var(--text); }
 .mp-main { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0 32px 28px; }
 .mp-card { min-height: 0; overflow: hidden; }
 .mp-card:hover { border-color: var(--line); }
@@ -176,6 +179,11 @@ button:disabled { cursor: default; opacity: .45; }
 .mp-qpill { height: 30px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent-ink); font: 700 12px/1 var(--font-sans); cursor: pointer; }
 .mp-qpill.is-strong { background: var(--accent-ink); color: var(--accent-from); }
 .mp-qlist { list-style: none; margin: 0; padding: 0; max-height: 216px; overflow-y: auto; overscroll-behavior: contain; position: relative; }
+/* playlist expanded to the full card height: the song list steps aside */
+.mp-left.mp-qx .mp-lib { display: none; }
+.mp-left.mp-qx .mp-queuewrap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.mp-left.mp-qx .mp-queue { flex: 1 1 auto; min-height: 0; }
+.mp-left.mp-qx .mp-qlist { flex: 1 1 auto; max-height: none; }
 .mp-qrow { position: relative; display: grid; grid-template-columns: 22px 24px minmax(0, 1fr) 44px 30px; align-items: center; gap: 6px; height: 36px; padding: 0 4px; border-radius: 12px; font: 500 13px/1.2 var(--font-sans); }
 .mp-qrow:hover { background: var(--accent-soft); }
 .mp-qrow[data-now] { background: var(--chip-bg); color: var(--text); font-weight: 700; }
