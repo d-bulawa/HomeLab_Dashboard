@@ -19,6 +19,8 @@
     defaultLang: "en",               // Standardsprache: "en" | "de" (Umschalter im Profil-Menü, pro Browser gespeichert)
     langKey: "np-lang",
     searchUrl: "https://duckduckgo.com/?q=",   // Web-Suche (letzte Zeile der Suchergebnisse)
+    vocabUrl: window.NP_VOCAB || "/images/vocab/words.json",   // Wort des Tages: [[Wort, Wortart, englische Erklärung, deutsche Übersetzung(en)], …]
+    vocabStart: "2026-01-01",        // Tag, an dem der erste Eintrag der Liste dran war; danach täglich der nächste (Liste wiederholt sich)
     logo: window.NP_LOGO || "/images/logo.png",   // Header-Logo (quadratisch, Kreis zentriert, siehe README); fehlt die Datei, erscheint die Orange-Kachel
     minTabs: 3,                      // weniger als so viele Tabs passen nicht → ganze Leiste wird zum Hamburger-Button
     // KPI-Boxen, die sich bei Bedarf orange färben: { "Karte": { "Box": "Flag-Box" } }.
@@ -124,6 +126,7 @@
   const STR = {
     en: {
       favorites: "Favorites", edit: "Edit", done: "Done",
+      vocabLabel: "Word of the day", vocabShow: "Show German", vocabHide: "Hide",
       hint: "Drag the tiles to reorder them (keyboard: Alt + arrow keys). Tap the star on a card to add or remove it.",
       empty: "No favorites yet. Use “Edit” to pick some.", emptyEditing: "Tap the stars below to add favorites.",
       sections: "Sections", searchLabel: "Search", alerts: "Alerts", profile: "Profile",
@@ -134,6 +137,7 @@
     },
     de: {
       favorites: "Favoriten", edit: "Bearbeiten", done: "Fertig",
+      vocabLabel: "Wort des Tages", vocabShow: "Deutsch anzeigen", vocabHide: "Ausblenden",
       hint: "Kacheln ziehen, um sie zu sortieren (Tastatur: Alt + Pfeiltasten). Stern an einer Karte antippen, um sie hinzuzufügen oder zu entfernen.",
       empty: "Noch keine Favoriten – über „Bearbeiten“ auswählen.", emptyEditing: "Tippe unten auf die Sterne, um Favoriten hinzuzufügen.",
       sections: "Sektionen", searchLabel: "Suche", alerts: "Hinweise", profile: "Profil",
@@ -963,6 +967,61 @@
     });
   }
 
+  // ── Wort des Tages (dezente Fußzeile) ─────────────────────────────────────────
+  // Jeden Tag ein neuer Eintrag aus CONFIG.vocabUrl; die deutsche Übersetzung erscheint erst auf Klick.
+  let vocabList = null, vocabLoading = false, vocabShown = false, vocabDay = "";
+  const todayKey = () => { const n = new Date(); return `${n.getFullYear()}-${n.getMonth() + 1}-${n.getDate()}`; };
+  function vocabEntry() {
+    if (!vocabList || !vocabList.length) return null;
+    const n = new Date();
+    const day = Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 86400000);
+    const [y, m, d] = CONFIG.vocabStart.split("-").map(Number);
+    const start = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+    return vocabList[(((day - start) % vocabList.length) + vocabList.length) % vocabList.length];
+  }
+  function loadVocab() {
+    if (vocabList || vocabLoading) return;
+    vocabLoading = true;
+    fetch(CONFIG.vocabUrl).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((list) => { if (Array.isArray(list)) vocabList = list; refresh(true); })
+      .catch(() => { /* Wortschatz nicht erreichbar: Fußzeile bleibt einfach weg */ });
+  }
+  function ensureVocab() {
+    const wrap = $("#inner_wrapper") || document.body;
+    const entry = vocabEntry();
+    if (!entry) { loadVocab(); return; }
+    let box = $("#np-vocab");
+    if (!box) {
+      const btn = el("button", { type: "button", class: "np-vocab-btn", "aria-expanded": "false" });
+      btn.addEventListener("click", () => { vocabShown = !vocabShown; renderVocab(); });
+      box = el("footer", { id: "np-vocab", class: "np-vocab" }, [
+        el("span", { class: "np-vocab-label" }),
+        el("span", { class: "np-vocab-word" }),
+        el("span", { class: "np-vocab-pos" }),
+        el("span", { class: "np-vocab-def" }),
+        btn,
+        el("span", { class: "np-vocab-de", "aria-live": "polite", hidden: "" }),
+      ]);
+    }
+    if (box.parentNode !== wrap || wrap.lastElementChild !== box) wrap.appendChild(box);   // immer ganz unten
+    if (vocabDay !== todayKey()) { vocabDay = todayKey(); vocabShown = false; }
+    renderVocab();
+  }
+  function renderVocab() {
+    const box = $("#np-vocab"), entry = vocabEntry();
+    if (!box || !entry) return;
+    const [word, pos, def, de] = entry;
+    setText($(".np-vocab-label", box), S("vocabLabel"));
+    setText($(".np-vocab-word", box), word);
+    setText($(".np-vocab-pos", box), pos);
+    setText($(".np-vocab-def", box), def);
+    const btn = $(".np-vocab-btn", box), tr_ = $(".np-vocab-de", box);
+    setText(btn, vocabShown ? S("vocabHide") : S("vocabShow"));
+    btn.setAttribute("aria-expanded", String(vocabShown));
+    setText(tr_, de);
+    tr_.hidden = !vocabShown;
+  }
+
   // Favoriten bündig mit den Gruppen: Überschrift links und Inhaltskante rechts an der ersten Gruppe messen
   // und den Seitenabstand der Favoriten-Sektion um die Differenz korrigieren (CSS-Variablen --np-fav-dl/-dr).
   let favDl = 0, favDr = 0;
@@ -982,8 +1041,8 @@
     if (Math.abs(dl) < 0.5 && Math.abs(dr) < 0.5) return;
     favDl += dl;
     favDr += dr;
-    sec.style.setProperty("--np-fav-dl", `${favDl}px`);
-    sec.style.setProperty("--np-fav-dr", `${favDr}px`);
+    document.documentElement.style.setProperty("--np-fav-dl", `${favDl}px`);   // auf :root: Favoriten und Fußzeile erben es
+    document.documentElement.style.setProperty("--np-fav-dr", `${favDr}px`);
   }
 
   // Beschriftungen der eigenen Elemente passend zur Sprache/zum Modus setzen
@@ -1156,6 +1215,7 @@
     applyKpiFlags();
     updateWeather();
     collapseInfoRow();
+    ensureVocab();
     updateBell();
     renderTabs();
     applyStaticLabels();
@@ -1188,7 +1248,7 @@
         if (rec && rec.shown === m.target.data) return false;      // unsere eigene Übersetzung
       }
       const t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
-      return t && !t.closest("#np-header, #np-favorites, #np-clock");
+      return t && !t.closest("#np-header, #np-favorites, #np-clock, #np-vocab");
     });
     if (foreign) schedule();
   });

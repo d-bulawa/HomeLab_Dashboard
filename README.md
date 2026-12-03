@@ -170,6 +170,15 @@ Empfehlung: **Tailscale Serve** (nicht Funnel). Die Dienste bekommen echte HTTPS
 
 ---
 
+## Wort des Tages (Englisch lernen)
+
+Unter dem Dashboard steht eine dezente Zeile mit einem neuen US-Vokabelwort pro Tag: Wort, Wortart, kurze englische Erklärung und ein kleiner Button **Show German** (auf Deutsch: „Deutsch anzeigen“), der die deutsche(n) Übersetzung(en) aufklappt. Jeden Tag beginnt sie wieder eingeklappt.
+
+- **Wortschatz:** `images/vocab/words.json` mit 366 Einträgen, je `["Wort", "Wortart", "englische Erklärung", "deutsche Übersetzung(en)"]`. Gemischt aus anspruchsvollen Adjektiven, Verben, Nomen, US-Begriffen (sidewalk, faucet, zip code …), Redewendungen und Phrasal Verbs.
+- **Ablauf:** Der Eintrag richtet sich nach dem Datum (`vocabStart` im `CONFIG`-Block, Standard 1. Januar 2026): jeden Tag der nächste, nach 366 Tagen beginnt die Liste von vorn. Alle Geräte zeigen am selben Tag dasselbe Wort.
+- **Erweitern:** Einträge am Ende anhängen (oder die Datei durch eine längere Liste ersetzen). Neue Einträge am Ende verschieben die bisherige Reihenfolge nicht.
+- **Sprache:** Beschriftung und Button folgen dem EN/DE-Schalter, die Erklärung bleibt immer englisch.
+
 ## Grenzen & Fallstricke
 
 | Thema | Verhalten | Workaround |
