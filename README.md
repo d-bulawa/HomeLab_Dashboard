@@ -19,6 +19,9 @@ HomeLab_Dashboard/
 │   └── custom.js          Header (Tabs, Wetter, Suche, Hinweise, Profil mit Dark Mode + Sprache), Favoriten (Drag & Drop), Card-Bilder
 ├── images/
 │   └── tiles/             Bilder der Service-Cards (.svg-Platzhalter, eigene Screenshots als .png)
+├── tools/
+│   ├── design/            tokens.css + bundle.css aus dem Design System (für eigene Tools)
+│   └── music-player/      eigener Music Player für Music Assistant (HTML/CSS/JS, kein Build)
 └── icons/                 eigene Icons (optional)
 ```
 
@@ -136,6 +139,23 @@ Homepage hat diese Funktionen nicht eingebaut. `custom.js` ergänzt sie, ohne Ho
 
 ---
 
+## Music Player (`tools/music-player/`)
+
+Eigene Oberfläche für Music Assistant im Look des Dashboards: links Titellisten (Tabs Titel/Interpreten/Alben/Genres/Playlists, Suche, Filter, Spaltenwahl) mit der Wiedergabeliste darunter, rechts die Wiedergabe (Cover, Liedtext, Infos, Bewertung, Ausgabe, Quelle, Vollbild). Auf dem Handy schaltet ein Umschalter zwischen Liste und Wiedergabe. Reines HTML/CSS/JS (ES-Module), kein Build.
+
+- **Aufruf:** Karte „Music Player“ in der Gruppe Media, Adresse `/tools/music-player/` auf dem Dashboard-Host. `docker-compose.yml` mountet `./tools` nach `/app/public/tools` (nach dem Hinzufügen einmal `docker compose up -d`). Gleiche Origin wie das Dashboard, deshalb übernimmt der Player Sprache (`np-lang`) und Hell/Dunkel (`theme-mode`).
+- **Ohne Server testen:** `/tools/music-player/?mock=1` lädt eine erfundene Beispielbibliothek. Zustände für Tests: `&state=empty`, `loading`, `offline`, `nocover`, `noartist`.
+- **Verbindung einrichten:** Music Assistant spricht eine WebSocket-API (`ws://<host>:8095/ws`) und verlangt ein Token.
+  1. In Music Assistant ein **langlebiges Token** erstellen (Benutzereinstellungen der Music-Assistant-Oberfläche; Tokens gelten ein Jahr). Am besten für einen eigenen Benutzer mit möglichst wenig Rechten.
+  2. Im Player: Avatar → **Verbindung** → URL (z. B. `http://192.168.1.10:8095`) und Token eintragen → „Speichern und verbinden“. Beides liegt dann nur im localStorage dieses Browsers (`mp-ma-url`, `mp-ma-token`).
+  3. Alternativ als Vorgabe für alle Browser: `tools/music-player/config.example.json` nach `config.json` kopieren und `musicAssistantUrl` eintragen. `config.json` ist in `.gitignore`. Ein Token gehört dort nur hinein, wenn dir das Risiko unten bewusst ist.
+- **Risiko eines Tokens im Browser:** Das Token hat dieselben Rechte wie der Benutzer, für den es erstellt wurde (Bibliothek ändern, Player steuern, Playlists löschen). Im Browser kann jedes Skript der Seite und jeder mit Zugriff auf den Browser oder dessen Profil es auslesen. Eine `config.json` mit Token ist noch offener: Dateien unter `/tools/` liefert Homepage **ohne Login** aus, jeder im LAN kann sie abrufen. Deshalb: nur im LAN/VPN nutzen, eigener Benutzer mit eingeschränkter Rolle, Token lieber pro Browser eintragen als in `config.json`, bei Verdacht in Music Assistant widerrufen.
+- **Daten:** Alles kommt aus Music Assistant (Bibliothek, Cover und Künstlerbilder über dessen Image-Proxy, Liedtexte aus den Metadaten). Keine externen Dienste, außer der Schrift Inter von Google Fonts wie im Dashboard. Listen werden seitenweise vom Server geholt und nur die sichtbaren Zeilen gerendert.
+- **Favorit und Sterne:** Das Herz setzt den Favoriten in Music Assistant. Sterne (1–5) kennt Music Assistant nicht. Sie liegen pro Browser im localStorage (`mp-ratings`) hinter einer kleinen Schnittstelle (`js/data/ratings.js`), die sich später gegen einen anderen Speicher tauschen lässt.
+- **Design:** `tools/design/tokens.css` und `bundle.css` stammen aus dem Design System (siehe CLAUDE.md). Token-Werte nur zusammen mit `config/custom.css` und dem Design System ändern.
+
+---
+
 ## Grenzen & Fallstricke
 
 | Thema | Verhalten | Workaround |
@@ -155,3 +175,5 @@ Homepage hat diese Funktionen nicht eingebaut. `custom.js` ergänzt sie, ohne Ho
 | Standard-Theme | `custom.js` stellt beim ersten Laden einmalig auf den Standard (`defaultTheme`, aktuell hell) um, danach gilt dein Schalter im Profil-Menü. Ein Browser, der zuvor auf dark stand, wird dadurch einmal zurückgesetzt | Danach wieder auf dark schalten, die Wahl bleibt erhalten. Anderen Standard: `defaultTheme` ändern und `themeInitKey` hochzählen |
 | Drag & Drop | Touch zieht nur im Bearbeiten-Modus, ein Auto-Scroll am Bildschirmrand fehlt | Bei vielen Favoriten Karten in zwei Schritten verschieben oder Alt + Pfeiltasten nutzen |
 | Allowed Hosts | Aufruf über eine andere IP/einen anderen Hostnamen → „Host validation failed“ | Exakten Host aus den Logs in `HOMEPAGE_ALLOWED_HOSTS` übernehmen |
+| Music Player über HTTPS | Läuft das Dashboard per HTTPS, blockiert der Browser die unverschlüsselte Verbindung `ws://` zu Music Assistant | Dashboard im LAN per HTTP öffnen oder Music Assistant ebenfalls per HTTPS/WSS erreichbar machen |
+| Music Player „nicht erreichbar“ | Falsche URL, Server aus oder Token abgelehnt | Banner zeigt den Grund. URL/Token unter Avatar → Verbindung prüfen; der Player verbindet sich selbst neu |

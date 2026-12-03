@@ -102,6 +102,13 @@
             - template: "{{ integration_entities('music_assistant') | select('match', 'media_player') | list | length }}"
               label: Players
 
+    # Eigener Player (tools/music-player, gleiche Origin wie das Dashboard → teilt Sprache/Theme).
+    # Steuert Music Assistant per WebSocket; URL/Token siehe README „Music Player“.
+    - Music Player:
+        icon: mdi-playlist-music
+        href: /tools/music-player/
+        description: Browse the library, build playlists and control playback.
+
     - PDF Editor:
         icon: stirling-pdf.png
         href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8080"

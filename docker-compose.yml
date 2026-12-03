@@ -36,6 +36,7 @@ services:
       - ./config:/app/config        # YAML + custom.css
       - ./images:/app/public/images # eigene Hintergründe/Logos
       - ./icons:/app/public/icons   # eigene Icons (z. B. Dashboard-Icons)
+      - ./tools:/app/public/tools   # eigene Tools (z. B. /tools/music-player/), ohne Login lesbar
     restart: unless-stopped
 
   # ── Phase 2 (nur NAS): Uptime Kuma für Verlauf + Alerts ────────────────────

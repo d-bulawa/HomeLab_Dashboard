@@ -1,0 +1,71 @@
+/* Mace design tokens, compiled from the design system's project/tokens.json
+   (artifact J7wt6YkRKSU25Rg1sa4UC2). Values mirror config/custom.css; change a
+   token there AND in the design system, then update this file.
+   Light is the default; dark applies with data-theme="dark" or class "dark" on <html>. */
+:root {
+  --font-sans: "Inter", "Manrope", Arial, sans-serif;
+
+  --bg: #e4e4ea;
+  --bg-top: #f2f2f6;
+  --surface: #ffffff;
+  --surface-2: #f1f1f4;
+  --border: #cdcdd5;
+  --line: #11111412;
+  --text: #111114;
+  --text-2: #111114ad;
+  --muted: #11111480;
+  --ink: #111114;
+  --on-ink: #ffffff;
+
+  --accent: #ff8a1f;
+  --accent-from: #ffb547;
+  --accent-to: #ff7a1a;
+  --accent-deep: #e8590c;
+  --accent-text: #c2410c;
+  --accent-ink: #1b1209;
+  --accent-soft: #ff8a1f24;
+
+  --online: #00b8a3;
+  --warn: #ffc21a;
+  --alert: #f0383c;
+
+  --seg-track: #1111140f;
+  --chip-bg: #ffffffd1;
+
+  --space-1: 4px; --space-2: 8px; --space-3: 10px; --space-4: 12px;
+  --space-5: 16px; --space-6: 20px; --space-7: 22px; --space-8: 32px;
+
+  --radius-sm: 9px; --radius-md: 14px; --radius-lg: 20px; --radius-tile: 22px;
+  --radius-xl: 28px; --radius-pill: 999px; --radius-round: 50%;
+
+  --shadow-soft: 0 6px 22px rgba(30, 36, 60, 0.07);
+  --shadow-pop: 0 18px 44px rgba(30, 36, 60, 0.18);
+
+  color-scheme: light;
+}
+
+[data-theme="dark"], html.dark {
+  --bg: #263035;
+  --bg-top: #303c43;
+  --surface: #343f46;
+  --surface-2: #3f4b53;
+  --border: #7d8a93;
+  --line: #ffffff17;
+  --text: #f2f4f5;
+  --text-2: #f2f4f5b8;
+  --muted: #f2f4f580;
+  --ink: #f2f4f5;
+  --on-ink: #1b2327;
+
+  --accent: #ff9f1c;
+  --accent-text: #ffb547;
+  --accent-soft: #ff9f1c2e;
+
+  --seg-track: #ffffff12;
+  --chip-bg: #12181c99;
+
+  --shadow-soft: 0 6px 22px rgba(0, 0, 0, 0.22);
+  --shadow-pop: 0 18px 44px rgba(0, 0, 0, 0.42);
+
+  color-scheme: dark;
+}

@@ -1,3 +1,5 @@
 .env
 config/logs/
 uptime-kuma/
+# Music Player: lokale Verbindungsdaten (URL, Token), nie einchecken
+tools/music-player/config.json
