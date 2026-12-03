@@ -37,6 +37,10 @@ Dashboard at http://localhost:3000. Edits to `config/*.yaml`, `custom.css` and `
 - **Favorite tile icons:** tiles are square; `CONFIG.favIcons` (name → file) maps to white-on-alpha PNGs in `images/fav-icons/`, drawn as a CSS mask (`.np-fav-card.np-has-icon::after`, 30° rotated, cropped top right). Keep this folder separate from `images/tiles/`, whose files are picked up as card hero images by slug.
 - **Docker-mounted dirs:** `./config` → `/app/config`, `./images` → `/app/public/images`, `./icons` → `/app/public/icons`.
 
+## Design system
+
+The visual language of this dashboard (tokens, components, tool gradients, rules such as "red only for alerts") is published as a Design System artifact: https://claude.ai/artifact/J7wt6YkRKSU25Rg1sa4UC2 (private, readable by the owner's sessions). Before building or restyling any UI for a tool, read its `project/README.md` and `project/tokens.json` (use the Artifact `read` action with those paths) and link its `components/bundle.css` classes (`m-*`) instead of restyling. `config/custom.css` is the live implementation for Homepage and the source of the token values: when you change a token there (colors, radii, shadows, type), update `project/tokens.json` in the design system too, and vice versa.
+
 ## Gotchas
 
 - `HOMEPAGE_ALLOWED_HOSTS` must contain the exact host:port used to open the dashboard, otherwise "Host validation failed".
