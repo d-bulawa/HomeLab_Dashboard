@@ -166,6 +166,7 @@ export function mountTree(app, root) {
 
     const seenU = new Set();
     for (const u of L.unions.values()) {
+      if (u.single && !u.children.length) continue; // a lone parent entry without children left
       if (u.x < r.minX || u.x > r.maxX || u.y < r.minY || u.y > r.maxY) continue;
       seenU.add(u.id);
       let el = unionEls.get(u.id);

@@ -100,7 +100,6 @@ export function openAddDialog(app, anchorId = null, rel = null) {
     error.textContent = "";
     let target = null;
     if (mode === "new") {
-      if (!given.value.trim() && !surname.value.trim()) { error.textContent = t("Enter at least a given name or a surname."); given.focus(); return; }
     } else {
       target = existing.value;
       if (!target) { error.textContent = t("Pick a person."); return; }
@@ -109,7 +108,7 @@ export function openAddDialog(app, anchorId = null, rel = null) {
       if (relation === "child" && wouldCycle(ix, anchor, target)) { error.textContent = t("That would make someone their own ancestor."); return; }
       if (relation === "partner" && findUnion(tree, anchor, target)) { error.textContent = t("These two are already partners."); return; }
     }
-    const name = mode === "new" ? [given.value.trim(), surname.value.trim()].filter(Boolean).join(" ") : displayName(tree.people[target]);
+    const name = mode === "new" ? [given.value.trim(), surname.value.trim()].filter(Boolean).join(" ") || birthName.value.trim() || t("Unknown") : displayName(tree.people[target]);
     const aName = anchor ? displayName(tree.people[anchor]) : "";
     const label = mode === "new"
       ? { code: "Added {name}", vars: { name } }
@@ -138,7 +137,7 @@ export function openAddDialog(app, anchorId = null, rel = null) {
           if (st.parents?.startsWith("half:")) u = ensureUnion(d, st.parents.slice(5));
           else u = d.unions[st.parents];
           if (!u) {
-            const unknown = addPerson(d, { given: t("Unknown"), notes: t("Placeholder so that siblings can be linked.") });
+            const unknown = addPerson(d, { notes: t("Placeholder so that siblings can be linked.") });
             u = ensureUnion(d, unknown.id);
             linkChild(d, u.id, anchor);
           }

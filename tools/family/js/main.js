@@ -13,7 +13,7 @@ import { HomeAssistant } from "./data/ha.js";
 import { createImmich } from "./data/immich.js";
 import { NetworkError, AuthError } from "./data/store.js";
 import { loadEvents } from "./model/events.js";
-import { displayName } from "./model/model.js";
+import { displayName, setUnnamedLabel } from "./model/model.js";
 import { h, icon, clear, isPhone } from "./ui/dom.js";
 import { toast, closePopover } from "./ui/popover.js";
 import { mountHeader, connectionForm } from "./ui/header.js";
@@ -41,6 +41,7 @@ async function loadConfig() {
 
 async function start() {
   initLang();
+  setUnnamedLabel(() => t("Unknown"));
   initTheme();
   const [config] = await Promise.all([loadConfig(), loadEvents("data/events.json")]);
   const conn = {

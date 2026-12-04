@@ -38,6 +38,33 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
     if (!partners.length) continue; // children of an invisible union behave like parentless
     unions.push({ u, partners, children });
   }
+  // A child whose two birth parents are entered in different unions (say the mother's new
+  // marriage with a step-father, and the father alone) while the birth parents also have a
+  // union of their own (often divorced): the birth line comes from that union, the step
+  // union only adds a dashed line, and a single-parent entry for a birth parent is dropped.
+  const stepOnly = new Set();
+  {
+    const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+    const byPair = new Map();
+    for (const x of unions) if (x.partners.length === 2) byPair.set(pairKey(...x.partners), x);
+    const holders = new Map();
+    for (const x of unions) for (const c of x.children) { if (!holders.has(c)) holders.set(c, []); holders.get(c).push(x); }
+    for (const [c, xs] of holders) {
+      const bio = new Set();
+      for (const x of xs) {
+        const rel = x.u.children.find((k) => k.id === c)?.rel || {};
+        for (const p of x.partners) if ((rel[p] || "biological") === "biological") bio.add(p);
+      }
+      if (bio.size !== 2) continue;
+      const home = byPair.get(pairKey(...bio));
+      if (!home || home.children.includes(c)) continue;
+      home.children.push(c);
+      for (const x of xs) {
+        if (x.partners.every((p) => bio.has(p))) x.children = x.children.filter((k) => k !== c);
+        else stepOnly.add(`${x.u.id}:${c}`);
+      }
+    }
+  }
   const unionsOfPartner = new Map(), unionsOfChild = new Map();
   const push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
   for (const x of unions) {
@@ -339,6 +366,13 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
         const rel = x.u.children.find((k) => k.id === c)?.rel || {};
         const kinds = x.partners.map((p) => rel[p] || "biological");
         const bio = x.partners.filter((p, i) => kinds[i] === "biological");
+        if (stepOnly.has(`${x.u.id}:${c}`)) {
+          // the birth line comes from the birth parents' own union; this couple adds a dashed one
+          const others = x.partners.filter((p, i) => kinds[i] !== "biological");
+          edges.push({ id: `s:${x.u.id}:${c}`, type: "child", union: x.u.id, child: c, parents: others, kind: rel[others[0]] || "step", d: `M${ux} ${startY}V${bar}H${cn.x}V${cn.y}`, barY: bar,
+            box: { minX: Math.min(ux, cn.x), maxX: Math.max(ux, cn.x), minY: startY, maxY: cn.y } });
+          continue;
+        }
         if (!single && bio.length === 1) {
           // one parent by birth, the other a step / adoptive / foster parent: a solid line
           // from the birth parent, and a dashed one from the couple that joins it

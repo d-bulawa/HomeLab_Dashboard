@@ -1,7 +1,7 @@
 // The app controller: holds the tree, runs every edit on a draft copy, keeps undo/redo,
 // saves automatically (debounced, with the version check) and merges after a conflict.
 
-import { buildIndex, displayName } from "./model/model.js";
+import { buildIndex, displayName, tidyNames } from "./model/model.js";
 import { diff, isEmpty, applyPatch, rebase, setEntity, UndoStack } from "./model/history.js";
 import { ConflictError, AuthError } from "./data/store.js";
 import { t } from "./i18n.js";
@@ -45,8 +45,12 @@ export function createController({ store, data }) {
       version = res.version;
       undo.clear(); syncUndo();
       files.reset();
-      setTree(res.tree, { keepSelection: false });
+      // placeholder names from older versions: stored once without the word, shown per language
+      const tidy = structuredClone(res.tree);
+      const fixed = tidyNames(tidy);
+      setTree(fixed ? tidy : res.tree, { keepSelection: false });
       store.set({ save: "saved", saveError: null, conflicts: [] });
+      if (fixed) schedule();
     },
 
     /**

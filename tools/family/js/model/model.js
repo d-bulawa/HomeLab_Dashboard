@@ -166,10 +166,27 @@ export const wouldCycle = (ix, parent, child) => parent === child || isAncestor(
 // ── names and labels ──
 
 /** The name used in the tree, the list and messages: nickname (else first name) and surname. */
+// People may have no name at all (only a photo or a few facts). They show a word in the
+// current language; the UI sets it (setUnnamedLabel), the model itself has no texts.
+let unnamedLabel = () => "?";
+export function setUnnamedLabel(fn) { unnamedLabel = fn; }
+export const hasName = (p) => !!(str(p?.nickname) || str(p?.given) || str(p?.middle) || str(p?.surname) || str(p?.birthName));
+
+// Placeholders that older versions stored as the first name, in the language of the time.
+const PLACEHOLDER_NAMES = ["Unknown", "Unbekannt"];
+/** Clears stored placeholder names so they show in the current language. Returns how many. */
+export function tidyNames(tree) {
+  let n = 0;
+  for (const p of Object.values(tree?.people || {})) {
+    if (PLACEHOLDER_NAMES.includes(str(p.given)) && !str(p.surname) && !str(p.middle) && !str(p.nickname) && !str(p.birthName)) { p.given = ""; n++; }
+  }
+  return n;
+}
+
 export function displayName(p) {
   if (!p) return "";
   const name = [str(p.nickname) || str(p.given), str(p.surname)].filter(Boolean).join(" ");
-  return name || str(p.birthName) || "?";
+  return name || str(p.birthName) || unnamedLabel();
 }
 /** First, middle and surname, for the detail panel. */
 export function fullName(p) {
@@ -179,7 +196,7 @@ export function fullName(p) {
 export function firstName(p) { return str(p?.nickname) || str(p?.given).split(/\s+/)[0] || displayName(p); }
 export function initials(p) {
   const g = (str(p?.nickname) || str(p?.given))[0] || "", s = str(p?.surname)[0] || str(p?.birthName)[0] || "";
-  return ((g + s) || displayName(p).slice(0, 2)).toUpperCase();
+  return ((g + s) || (hasName(p) ? displayName(p).slice(0, 2) : "?")).toUpperCase();
 }
 
 export const GENDERS = ["female", "male", "diverse"];
