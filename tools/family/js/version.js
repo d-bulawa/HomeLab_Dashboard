@@ -14,4 +14,5 @@
 // 0.9.0  simpler panel head, home person picker, second parent question
 // 0.9.1  version number at the bottom right
 // 0.9.2  lines no longer drawn as black areas when an old stylesheet is cached (phones)
-export const VERSION = "0.9.2";
+// 0.9.3  no steps in lines: step-parent line joins at the same height, straight line to an only child
+export const VERSION = "0.9.3";

@@ -26,11 +26,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  # Bauen und Veröffentlichen sind getrennte Jobs (wie GitHubs Vorlage): im selben Job fand
+  # deploy-pages das gerade hochgeladene Artefakt oft noch nicht ("Found 0 artifact(s)"),
+  # und ein Neustart des ganzen Laufs fand dann zwei.
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}tools/family/index.html
     steps:
       - uses: actions/checkout@v4
 
@@ -60,5 +60,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4

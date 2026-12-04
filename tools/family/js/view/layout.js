@@ -43,6 +43,7 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
   // union of their own (often divorced): the birth line comes from that union, the step
   // union only adds a dashed line, and a single-parent entry for a birth parent is dropped.
   const stepOnly = new Set();
+  const homeUnionOf = new Map(); // child → id of its birth parents' union, when moved there
   {
     const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
     const byPair = new Map();
@@ -59,6 +60,7 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
       const home = byPair.get(pairKey(...bio));
       if (!home || home.children.includes(c)) continue;
       home.children.push(c);
+      homeUnionOf.set(c, home.u.id);
       for (const x of xs) {
         if (x.partners.every((p) => bio.has(p))) x.children = x.children.filter((k) => k !== c);
         else stepOnly.add(`${x.u.id}:${c}`);
@@ -348,6 +350,9 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
     const mid = (top + bottom) / 2;
     return mid - ((n - 1) * step) / 2 + lane * step;
   };
+  const rowOfUnion = new Map(info.map((it) => [it.x.u.id, it.g]));
+  // a line that ends in a person card: straight down when the card is (nearly) below the start
+  const STRAIGHT = NODE_W / 2 - 22;
   for (const { x, pts, ux, uy, single, g } of info) {
     unionOut.set(x.u.id, { id: x.u.id, x: ux, y: uy, single, kind: x.u.kind, partners: x.partners, children: x.children, lane: laneOf.get(x.u.id) ?? null });
     if (!single) {
@@ -368,8 +373,11 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
         const bio = x.partners.filter((p, i) => kinds[i] === "biological");
         if (stepOnly.has(`${x.u.id}:${c}`)) {
           // the birth line comes from the birth parents' own union; this couple adds a dashed one
+          // that joins it at the same height (no step where the two lines meet)
           const others = x.partners.filter((p, i) => kinds[i] !== "biological");
-          edges.push({ id: `s:${x.u.id}:${c}`, type: "child", union: x.u.id, child: c, parents: others, kind: rel[others[0]] || "step", d: `M${ux} ${startY}V${bar}H${cn.x}V${cn.y}`, barY: bar,
+          const hu = homeUnionOf.get(c);
+          const hb = hu != null ? Math.max(startY + 10, Math.min(laneY(rowOfUnion.get(hu) ?? g, laneOf.get(hu) || 0), childTop - 12)) : bar;
+          edges.push({ id: `s:${x.u.id}:${c}`, type: "child", union: x.u.id, child: c, parents: others, kind: rel[others[0]] || "step", d: `M${ux} ${startY}V${hb}H${cn.x}`, barY: hb,
             box: { minX: Math.min(ux, cn.x), maxX: Math.max(ux, cn.x), minY: startY, maxY: cn.y } });
           continue;
         }
@@ -387,7 +395,9 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
             box: { minX: Math.min(ux, bn.x), maxX: Math.max(ux, bn.x), minY: startY, maxY: bar2 } });
           continue;
         }
-        const d = `M${ux} ${startY}V${bar}H${cn.x}V${cn.y}`;
+        // an only child (nearly) below its parents: one straight line instead of a small step
+        const straight = x.children.length === 1 && Math.abs(cn.x - ux) <= STRAIGHT;
+        const d = straight ? `M${ux} ${startY}V${childTop}` : `M${ux} ${startY}V${bar}H${cn.x}V${cn.y}`;
         const kind = kinds.every((k) => k === "biological") ? "biological" : kinds.find((k) => k !== "biological");
         edges.push({ id: `c:${x.u.id}:${c}`, type: "child", union: x.u.id, child: c, parents: x.partners, kind, d, barY: bar,
           box: { minX: Math.min(ux, cn.x), maxX: Math.max(ux, cn.x), minY: startY, maxY: cn.y } });
