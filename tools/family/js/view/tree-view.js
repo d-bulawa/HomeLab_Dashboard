@@ -6,7 +6,7 @@
 import { h, icon, iconButton, clear, isPhone } from "../ui/dom.js";
 import { layoutTree, NODE_W, NODE_H, ROW_H } from "./layout.js";
 import { Viewport } from "./viewport.js";
-import { focusSet, collapsedHidden, genderedLabel } from "../model/focus.js";
+import { focusSet, collapsedHidden, genderedLabel, bloodLine } from "../model/focus.js";
 import { personTip, relationTag } from "../model/kinship.js";
 import { displayName, firstName, isDeceased, parentsOf, childrenOf } from "../model/model.js";
 import { sortKey, yearOf } from "../model/dates.js";
@@ -52,6 +52,7 @@ export function mountTree(app, root) {
 
   const vp = new Viewport(vpEl);
   let L = null, focus = null, lod = null, firstFit = true;
+  let line = null; // direct blood line of the focus person, when highlighted
   let fold = { hidden: new Set(), count: new Map() };
   const foldEls = new Map();
   const nodeEls = new Map(), edgeEls = new Map(), unionEls = new Map(), hitEls = new Map();
@@ -64,6 +65,7 @@ export function mountTree(app, root) {
     if (!tree || !Object.keys(tree.people).length) { L = null; clearAll(); return; }
     const centerId = focusCenter();
     focus = focusSet(app.ctl.ix, centerId, { scope: s.scope, ext: s.ext, family: s.family });
+    line = s.scope === "family" && s.bloodLine ? bloodLine(app.ctl.ix, centerId) : null;
     const keep = s.selected && L?.nodes.get(s.selected);
     const before = keep ? { x: keep.x, y: keep.y } : null;
     fold = collapsedHidden(app.ctl.ix, s.collapsed, tree.meta.homeId);
@@ -139,7 +141,9 @@ export function mountTree(app, root) {
       placeNode(el, n, s);
       el.setAttribute("aria-selected", String(sel === n.id));
       el.toggleAttribute("data-home", home === n.id);
-      el.toggleAttribute("data-dim", !inFocus(n.id) && others === "dim" && sel !== n.id);
+      const onLine = !!line?.has(n.id);
+      el.toggleAttribute("data-line", onLine);
+      el.toggleAttribute("data-dim", !inFocus(n.id) && others === "dim" && sel !== n.id && !onLine);
       el.tabIndex = n.id === rovingId() ? 0 : -1;
       el.toggleAttribute("data-linked", hoverPeople.has(n.id));
     }
@@ -158,7 +162,10 @@ export function mountTree(app, root) {
       const ends = e.type === "partner" ? [e.a, e.b] : [e.child, ...e.parents];
       const foc = !!focus && ends.every((id) => focus.has(id)) && ends.includes(focusCenter());
       p.toggleAttribute("data-focus", foc && e.type === "child" ? true : foc);
-      p.toggleAttribute("data-dim", !!focus && others === "dim" && !ends.every(inFocus));
+      // blood line: a birth link from a parent on the line to a child on it, or the couple of two line ancestors
+      const lineEdge = !!line && (e.type === "partner" ? line.has(e.a) && line.has(e.b) : e.kind === "biological" && line.has(e.child) && e.parents.some((id) => line.has(id)));
+      p.toggleAttribute("data-line", lineEdge);
+      p.toggleAttribute("data-dim", !!focus && others === "dim" && !ends.every(inFocus) && !lineEdge);
       p.toggleAttribute("data-hover", hoverEdges.has(e.id));
       // a wider, invisible copy that takes the pointer for the tooltip
       let hp = hitEls.get(e.id);
@@ -178,7 +185,9 @@ export function mountTree(app, root) {
       el.style.transform = `translate(${u.x}px, ${u.y}px) scale(${Math.min(1.6, 1 / s)})`;
       if (u.kind === "divorced" || u.kind === "separated") el.dataset.kind = u.kind; else delete el.dataset.kind;
       el.toggleAttribute("data-focus", !!focus && u.partners.every((p) => focus.has(p)) && u.partners.includes(focusCenter()));
-      el.toggleAttribute("data-dim", !!focus && others === "dim" && !u.partners.every(inFocus));
+      const lineU = !!line && u.partners.every((id) => id && line.has(id));
+      el.toggleAttribute("data-line", lineU);
+      el.toggleAttribute("data-dim", !!focus && others === "dim" && !u.partners.every(inFocus) && !lineU);
     }
     for (const [id, el] of unionEls) if (!seenU.has(id)) { el.remove(); unionEls.delete(id); }
 
@@ -469,7 +478,7 @@ export function mountTree(app, root) {
   ro.observe(vpEl);
 
   const unsub = store.subscribe((changed) => {
-    if (["rev", "scope", "family", "ext", "others", "focusId", "collapsed"].some((k) => changed.has(k))) {
+    if (["rev", "scope", "family", "ext", "others", "focusId", "collapsed", "bloodLine"].some((k) => changed.has(k))) {
       // the node labels depend on names and relations, so rebuild nodes too
       relayout();
     } else if (changed.has("selected")) { addLayer.dataset.key = ""; draw(); }

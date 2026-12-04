@@ -568,4 +568,7 @@ export const DE = {
   "Residence|table": "Wohnort",
   "People as a Table": "Personen als Tabelle",
   "Age at Death": "Alter beim Tod",
+  "Highlight": "Hervorheben",
+  "Direct Blood Line": "Direkte Blutlinie",
+  "Ancestors and Descendants by Birth": "Vorfahren und Nachkommen durch Geburt",
 };

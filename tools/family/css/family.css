@@ -351,6 +351,14 @@ body { margin: 0; overflow: hidden; }
 .fam-world .fam-edgehit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: default; }
 .fam-world .m-edge[data-hover] { stroke: var(--accent); opacity: 1; stroke-width: 2.6; }
 .fam-world .m-person[data-linked] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+/* direct blood line ("My Family" › Highlight): thicker accent lines, accent frame on the cards */
+.fam-world .m-edge[data-line] { stroke: var(--accent); opacity: 1; stroke-width: 3.4; }
+.fam-world .m-union[data-line] { border-color: var(--accent); background: var(--accent); opacity: 1; }
+.fam-world .m-person[data-line]:not([data-lod="far"]) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--shadow-soft); }
+/* far: a ring around the dot, outside the photo (deceased photos are greyscale, the ring is not) */
+.fam-world .m-person[data-line][data-lod="far"]:not([data-home])::after { content: ""; position: absolute; left: 50%; top: -3px; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; box-shadow: 0 0 0 2px var(--accent); pointer-events: none; }
+.fam-world .m-person[data-line]:not([data-lod="far"])[aria-selected="true"] { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-soft), var(--shadow-soft); }
+.fam-linechip .m-chip[aria-pressed="true"] { white-space: nowrap; }
 .fam-tip { position: absolute; left: 0; top: 0; z-index: 30; max-width: 280px; padding: 7px 11px; border-radius: var(--radius-sm);
   background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: var(--shadow-pop);
   font: 500 13px/1.35 var(--font-sans); pointer-events: none; }

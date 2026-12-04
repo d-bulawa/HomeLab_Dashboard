@@ -170,3 +170,22 @@ export function collapsedHidden(ix, collapsed, keepId) {
   }
   return { hidden, count };
 }
+
+/** Direct blood line of a person: the person, all ancestors and all descendants by birth
+ *  (biological parent links only; no siblings, partners, step, adoptive or foster lines). */
+export function bloodLine(ix, id) {
+  const out = new Set();
+  if (!id || !ix.tree.people[id]) return out;
+  out.add(id);
+  const walk = (start, next) => {
+    let front = [start];
+    while (front.length) {
+      const n = [];
+      for (const x of front) for (const r of next(x)) if (r.rel === "biological" && !out.has(r.id)) { out.add(r.id); n.push(r.id); }
+      front = n;
+    }
+  };
+  walk(id, (x) => parentsOf(ix, x));
+  walk(id, (x) => childrenOf(ix, x));
+  return out;
+}

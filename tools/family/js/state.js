@@ -11,6 +11,7 @@ const PERSIST = {
   collapsed: "fam-collapsed", // people whose descendants are folded away in the tree
   listGroup: "fam-listgroup", // gen | surname | family | born
   listLayout: "fam-listlayout", // cards | table
+  bloodLine: "fam-bloodline",  // highlight the direct blood line in "My Family"
 };
 
 function load(key, fallback) {
@@ -42,6 +43,7 @@ export function createStore(initial = {}) {
     collapsed: load(PERSIST.collapsed, []),
     listGroup: load(PERSIST.listGroup, "gen"),
     listLayout: load(PERSIST.listLayout, "cards"),
+    bloodLine: load(PERSIST.bloodLine, false),
     canUndo: false, canRedo: false, undoLabel: "", redoLabel: "",
     ...initial,
   };

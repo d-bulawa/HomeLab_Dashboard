@@ -44,12 +44,15 @@ export function mountFocusbar(app, root) {
         return h("button", { type: "button", class: "m-chip", "aria-pressed": String(on),
           onclick: () => store.set({ ext: on ? s.ext.filter((y) => y !== x) : [...s.ext, x] }) }, on ? icon("check") : icon("plus"), t(EXT_LABEL[x]));
       })) : null;
+    const line = s.scope === "family" ? h("div", { class: "fam-chips fam-linechip", role: "group", "aria-label": t("Highlight") },
+      h("button", { type: "button", class: "m-chip", "aria-pressed": String(!!s.bloodLine), title: t("Ancestors and Descendants by Birth"),
+        onclick: () => store.set({ bloodLine: !s.bloodLine }) }, s.bloodLine ? icon("check") : icon("plus"), t("Direct Blood Line"))) : null;
     const others = s.scope === "family" || famOn ? h("div", { class: "fam-others" },
       h("span", { class: "fam-chiplabel", id: "fam-others-l" }, t("Others")),
       h("div", { class: "m-seg", role: "group", "aria-labelledby": "fam-others-l" },
         [["dim", "Dimmed"], ["hide", "Hidden"]].map(([v, label]) => h("button", { type: "button", "aria-pressed": String(s.others === v), onclick: () => store.set({ others: v }) }, t(label))))) : null;
     const back = !isHome ? h("button", { type: "button", class: "m-pill", onclick: () => store.set({ focusId: null }) }, t("Back to Home Person")) : null;
-    clear(root, chip, scope, chips, others, back);
+    clear(root, chip, scope, chips, line, others, back);
   }
   // families by name (surname or birth name)
   function familyPicker(anchor, fams) {
@@ -103,7 +106,7 @@ export function mountFocusbar(app, root) {
       },
     });
   }
-  const unsub = store.subscribe((c) => { if (["rev", "scope", "family", "ext", "others", "focusId", "status"].some((k) => c.has(k))) render(); });
+  const unsub = store.subscribe((c) => { if (["rev", "scope", "family", "ext", "others", "focusId", "status", "bloodLine"].some((k) => c.has(k))) render(); });
   render();
   return { destroy: unsub };
 }
