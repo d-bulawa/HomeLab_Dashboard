@@ -24,4 +24,5 @@
 // 0.13.0 Title Case UI text, table layout in the list, short "Great²-" pills, more occupations, equal statistics cards, pyramid of the deceased
 // 0.14.0 "My Family": highlight the direct blood line (ancestors and descendants by birth)
 // 0.14.1 family filter and list family groups by surname or birth name only, without partners
-export const VERSION = "0.14.1";
+// 0.14.2 list grouping "Familie" instead of "Herkunft" in German
+export const VERSION = "0.14.2";

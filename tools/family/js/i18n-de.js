@@ -490,7 +490,7 @@ export const DE = {
   "{name}: {relation} of {parents}": "{name}: {relation} von {parents}",
   "Group the List by": "Liste gruppieren nach",
   "Generation": "Generation",
-  "Family|origin": "Herkunft",
+  "Family|origin": "Familie",
   "Birth Date Unknown": "Geburtsdatum unbekannt",
   "No Surname": "Ohne Nachname",
   "Family {name}": "Familie {name}",
