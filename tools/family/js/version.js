@@ -1,0 +1,15 @@
+// Version of Mace Family, shown small at the bottom right. Pre-launch: 0.MINOR.PATCH.
+// Bump MINOR for a round of new features, PATCH for fixes and small changes, and add a line below.
+//
+// 0.1.0  first version: tree, list, panel, attachments, Immich, family server
+// 0.2.0  emergency password while Home Assistant is down
+// 0.3.0  usable on the staging PC, iPad layout, data folder ownership
+// 0.4.0  local mode (IndexedDB) and GitHub Pages
+// 0.5.0  form rework, partial dates, gendered labels, sibling layout, folding branches
+// 0.6.0  clearer lines, hover tooltips with kinship, month shortcuts, list grouping
+// 0.7.0  birth line from the birth parents' union, people without a name
+// 0.8.0  relationship type separated, in-laws only through marriage
+// 0.8.1  clicking the background clears the selection
+// 0.9.0  simpler panel head, home person picker, second parent question
+// 0.9.1  version number at the bottom right
+export const VERSION = "0.9.1";

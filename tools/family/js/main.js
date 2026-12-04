@@ -4,6 +4,7 @@
 // not set up / not signed in, save error, conflict.
 
 import { initLang, initTheme, t } from "./i18n.js";
+import { VERSION } from "./version.js";
 import { createStore } from "./state.js";
 import { createController } from "./app.js";
 import { HttpStore } from "./data/http-store.js";
@@ -42,6 +43,7 @@ async function loadConfig() {
 async function start() {
   initLang();
   setUnnamedLabel(() => t("Unknown"));
+  document.body.append(h("div", { class: "fam-version", "aria-hidden": "true", title: `Mace Family ${VERSION}` }, `v${VERSION}`));
   initTheme();
   const [config] = await Promise.all([loadConfig(), loadEvents("data/events.json")]);
   const conn = {
