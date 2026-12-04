@@ -3,6 +3,7 @@
 
 import { h, icon, iconButton, clear, isPhone, nextId } from "./dom.js";
 import { relationTag } from "../model/kinship.js";
+import { translateText } from "../model/glossary.js";
 import { confirmInline, openCrop } from "./dialogs.js";
 import { field, input, textarea, select, dateInput, keyDate } from "./forms.js";
 import { attachmentsSection } from "./attachments.js";
@@ -81,21 +82,28 @@ export function mountPanel(app, root) {
     const facts = [];
     const fact = (label, value) => { if (value) facts.push(h("dt", {}, label), h("dd", {}, value)); };
     const b = p.birth || {}, d = p.death || {};
-    fact(t("Born"), [isDate(b.date) ? formatDate(b.date, lang) : "", b.place].filter(Boolean).join(", "));
+    // free text shown in the UI language where the word list knows it; the original as a tooltip
+    const tr = (v, kind) => {
+      const x = translateText(v, lang, kind, genderOf(p));
+      return x && x !== v ? h("span", { title: v }, x) : v;
+    };
+    const join = (...parts) => { const xs = parts.filter(Boolean); return xs.length ? h("span", {}, ...xs.flatMap((x, i) => (i ? [", ", x] : [x]))) : ""; };
+    fact(t("Born"), join(isDate(b.date) ? formatDate(b.date, lang) : "", tr(b.place, "place")));
     if (isDeceased(p)) {
       const a = isDate(b.date) && isDate(d.date) ? age(b.date, d.date) : null;
-      const died = [isDate(d.date) ? formatDate(d.date, lang) : t("yes, date unknown"), d.place].filter(Boolean).join(", ");
+      const died = join(isDate(d.date) ? formatDate(d.date, lang) : t("yes, date unknown"), tr(d.place, "place"));
       fact(t("Died"), a ? h("span", {}, died, h("small", {}, ` · ${a.approx ? t("aged about {n}", { n: a.years }) : t("aged {n}", { n: a.years })}`)) : died);
     } else if (isDate(b.date)) {
       const a = age(b.date, today());
       if (a) fact(t("Age"), a.approx ? t("about {n}", { n: a.years }) : String(a.years));
     }
+    if (isDeceased(p)) fact(t("Cause of Death"), tr(d.cause, "cause"));
     if (p.birthName && p.birthName !== p.surname) fact(t("Birth name"), p.birthName);
     fact(t("Nickname"), p.nickname);
     fact(t("Gender"), genderOf(p) ? t(GENDER_LABEL[genderOf(p)]) : p.gender);
-    fact(t("Occupation"), p.occupation);
-    fact(t("Lives in"), isDeceased(p) ? "" : p.residence);
-    fact(t("Lived in"), isDeceased(p) ? p.residence : "");
+    fact(t("Occupation"), tr(p.occupation, "occupation"));
+    fact(t("Lives in"), isDeceased(p) ? "" : tr(p.residence, "place"));
+    fact(t("Lived in"), isDeceased(p) ? tr(p.residence, "place") : "");
     const mb = multipleBirthOf(app.ctl.ix, p.id);
     if (mb.length) fact(mb.length === 1 ? t("Twin of") : t("Multiple birth with"), mb.map((id) => displayName(app.ctl?.tree.people[id])).join(", "));
     fact(t("Notes"), p.notes ? h("span", { class: "fam-notes" }, p.notes) : "");
@@ -227,7 +235,8 @@ export function mountPanel(app, root) {
     if (isDeceased(p)) {
       const dd = dateInput(p.death?.date, { label: t("Date of death"), onChange: (v) => set({ deceased: true, death: { ...(p.death || {}), date: v } }) });
       keyDate(dd, "death");
-      life.push(dd.el, h("div", {}, text(t("Place of death"), "deathPlace", p.death?.place, (v) => set({ deceased: true, death: { ...(p.death || {}), place: v } }))));
+      life.push(dd.el, h("div", {}, text(t("Place of death"), "deathPlace", p.death?.place, (v) => set({ deceased: true, death: { ...(p.death || {}), place: v } }))),
+        h("div", {}, text(t("Cause of Death"), "deathCause", p.death?.cause, (v) => set({ deceased: true, death: { ...(p.death || {}), cause: v } }))));
     }
     life.push(h("div", { class: "fam-grid2" }, text(t("Occupation"), "occupation", p.occupation, (v) => set({ occupation: v })), text(isDeceased(p) ? t("Lived in") : t("Lives in"), "residence", p.residence, (v) => set({ residence: v }))));
     out.push(section(t("Life"), ...life));

@@ -21,6 +21,7 @@ import { mountHeader, connectionForm } from "./ui/header.js";
 import { mountFocusbar } from "./ui/focusbar.js";
 import { mountTree } from "./view/tree-view.js";
 import { mountList } from "./ui/list.js";
+import { mountStats } from "./ui/stats.js";
 import { mountPanel } from "./ui/panel.js";
 import { openAddDialog } from "./ui/add-dialog.js";
 import { openHistory, exportArchive, importArchive } from "./ui/history.js";
@@ -160,6 +161,7 @@ async function start() {
     clear(stageEl);
     if (kind === "tree") { stageView = mountTree(app, stageEl); app.tree = stageView; }
     else if (kind === "list") { stageView = mountList(app, stageEl); app.list = stageView; }
+    else if (kind === "stats") stageView = mountStats(app, stageEl);
     else stageEl.append(stateCard(kind));
   }
 

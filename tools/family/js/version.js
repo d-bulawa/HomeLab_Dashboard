@@ -20,4 +20,5 @@
 // 0.11.0 "Other family" tab (family by surname or birth name), double spacing between panel sections
 // 0.11.1 panning: the tree may leave the screen until one card is left (no longer held inside the overview), zoom free again
 // 0.11.2 relation pills for blood relatives of any degree (great-great-grandfather, grand-niece, cousins ...)
-export const VERSION = "0.11.2";
+// 0.12.0 Statistics view, cause of death, display translation of occupations, causes and places
+export const VERSION = "0.12.0";

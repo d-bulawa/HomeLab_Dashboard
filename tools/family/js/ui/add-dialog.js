@@ -38,6 +38,7 @@ export function openAddDialog(app, anchorId = null, rel = null) {
   const nickname = input("");
   const birthPlace = input("");
   const deathPlace = input("");
+  const deathCause = input("");
   const occupation = input("");
   const residence = input("");
   const notes = textarea("", { rows: "3" });
@@ -46,7 +47,7 @@ export function openAddDialog(app, anchorId = null, rel = null) {
   const genderEl = genderField("", (g) => { gender = g; });
   const birth = dateInput(null, { label: t("Birth date") });
   const death = dateInput(null, { label: t("Date of death") });
-  const deathBox = h("div", { class: "fam-personbox", hidden: true }, death.el, field(t("Place of death"), deathPlace));
+  const deathBox = h("div", { class: "fam-personbox", hidden: true }, death.el, field(t("Place of death"), deathPlace), field(t("Cause of Death"), deathCause));
   const residenceField = field(t("Lives in"), residence);
   const switchRow = (label, hint, on) => {
     const id = `fam-add-${label.length}-${Math.random().toString(36).slice(2, 7)}`;
@@ -250,7 +251,7 @@ export function openAddDialog(app, anchorId = null, rel = null) {
           id = addPerson(d, {
             given: v(given), middle: v(middle), surname: v(surname), birthName: v(birthName), nickname: v(nickname), gender,
             birth: { date: birth.value(), place: v(birthPlace) },
-            deceased, death: deceased ? { date: death.value(), place: v(deathPlace) } : null,
+            deceased, death: deceased ? { date: death.value(), place: v(deathPlace), cause: v(deathCause) } : null,
             occupation: v(occupation), residence: v(residence), notes: v(notes),
             tags: [...new Set(v(tags).split(",").map((x) => x.trim()).filter(Boolean))],
             private: isPrivate, photo: photoMeta?.id || null, updatedBy: app.userName,

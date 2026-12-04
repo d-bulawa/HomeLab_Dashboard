@@ -22,6 +22,7 @@
 // Functions named like verbs (addPerson, linkChild…) mutate the tree they get; callers
 // work on a draft copy (see history.js), so undo and conflict handling stay simple.
 
+import { translateText } from "./glossary.js";
 import { sortKey, surelyBefore, yearsBetween, isDate, range, precision } from "./dates.js";
 
 export const SCHEMA = 1;
@@ -225,7 +226,9 @@ export function genderOf(p) {
 export const isDeceased = (p) => !!(p && (p.deceased || p.death?.date || p.death?.place));
 
 export function searchText(p) {
-  return [p.given, p.middle, p.surname, p.birthName, p.nickname, p.birth?.place, p.residence, p.occupation, ...(p.tags || [])]
+  // free text also in its translation, so "teacher" finds "Lehrerin"
+  const both = (v, kind) => (v ? [v, translateText(v, "en", kind), translateText(v, "de", kind, p.gender)] : []);
+  return [p.given, p.middle, p.surname, p.birthName, p.nickname, ...both(p.birth?.place, "place"), ...both(p.residence, "place"), ...both(p.occupation, "occupation"), ...(p.tags || [])]
     .filter(Boolean).join(" ").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 

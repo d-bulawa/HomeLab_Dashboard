@@ -2,7 +2,7 @@
 // set of changed keys. View preferences persist per browser in localStorage.
 
 const PERSIST = {
-  view: "fam-view",          // tree | list
+  view: "fam-view",          // tree | list | stats
   scope: "fam-scope",        // family | other | all
   family: "fam-family",      // family name for scope "other"
   ext: "fam-ext",            // extension chips

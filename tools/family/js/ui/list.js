@@ -4,6 +4,7 @@
 
 import { h, icon, clear } from "./dom.js";
 import { relationTag } from "../model/kinship.js";
+import { translateText } from "../model/glossary.js";
 import { t, tn, getLang } from "../i18n.js";
 import { layoutTree } from "../view/layout.js";
 import { focusSet } from "../model/focus.js";
@@ -80,7 +81,7 @@ export function mountList(app, root) {
           const p = tree.people[id];
           const rel = relationTag(app.ctl.ix, tree.meta.homeId, id);
           const dim = focus && !focus.has(id);
-          const sub = [lifeYears(p), p.birth?.place || p.residence];
+          const sub = [lifeYears(p), translateText(p.birth?.place || p.residence, lang, "place")];
           const née = p.birthName && p.birthName !== p.surname ? t("née {name}", { name: p.birthName }) : "";
           return h("li", {}, h("button", { type: "button", class: "m-outline-row fam-row", "data-id": id, "aria-current": String(s.selected === id), "data-dim": dim || null,
             tabindex: "-1", onclick: () => app.select(id, { open: true }) },

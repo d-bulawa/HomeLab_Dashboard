@@ -21,8 +21,8 @@ export function mountHeader(app, root) {
   logo.addEventListener("error", () => logo.replaceWith(h("span", { class: "fam-logofallback m-grad", "aria-hidden": "true" })));
 
   const tabs = h("div", { class: "m-tabs fam-viewtabs", role: "group", "aria-label": t("View") },
-    ["tree", "list"].map((v) => h("button", { type: "button", class: "m-tab", "data-view": v, onclick: () => store.set({ view: v }) },
-      icon(v === "tree" ? "tree" : "list"), h("span", {}, v === "tree" ? t("Tree") : t("List")))));
+    [["tree", "tree", "Tree"], ["list", "list", "List"], ["stats", "chart", "Statistics"]].map(([v, ic, label]) => h("button", { type: "button", class: "m-tab", "data-view": v, onclick: () => store.set({ view: v }) },
+      icon(ic), h("span", {}, t(label)))));
 
   // search
   const listId = nextId("fam-search-list");
@@ -166,7 +166,11 @@ export function mountHeader(app, root) {
       id: "more", anchor, label: t("More"), role: "menu", width: 260,
       content: (close) => {
         const item = (ic, text, fn) => h("button", { type: "button", role: "menuitem", class: "m-item fam-menuitem", onclick: () => { close(); fn(); } }, icon(ic), h("span", { class: "m-item-name" }, text));
-        const m = h("div", { role: "none" },
+        // phones have no view tabs in the header: switch views here
+        const views = window.matchMedia("(max-width: 760px)").matches
+          ? [["tree", "tree", "Tree"], ["list", "list", "List"], ["stats", "chart", "Statistics"]].filter(([v]) => v !== store.get().view)
+            .map(([v, ic, label]) => item(ic, t(label), () => store.set({ view: v }))) : [];
+        const m = h("div", { role: "none" }, views,
           window.matchMedia("(max-width: 900px)").matches && store.get().canRedo ? item("redo", t("Redo"), () => app.redo()) : null,
           item("history", t("Changes and backups"), () => app.openHistory()),
           item("download", t("Export archive"), () => app.exportArchive()),
