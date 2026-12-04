@@ -2,6 +2,54 @@
  "_note": "Curated list, kept locally (no external service). Dates: YYYY, YYYY-MM or YYYY-MM-DD. w = weight 1..3, s = scope. Add entries in date order.",
  "eras": [
   {
+   "from": 1618,
+   "to": 1648,
+   "s": "de",
+   "en": "Thirty Years' War",
+   "de": "Dreißigjähriger Krieg",
+   "w": 3
+  },
+  {
+   "from": 1756,
+   "to": 1763,
+   "s": "world",
+   "en": "Seven Years' War",
+   "de": "Siebenjähriger Krieg",
+   "w": 2
+  },
+  {
+   "from": 1760,
+   "to": 1840,
+   "s": "world",
+   "en": "Industrial Revolution",
+   "de": "Industrielle Revolution",
+   "w": 1
+  },
+  {
+   "from": 1803,
+   "to": 1815,
+   "s": "world",
+   "en": "Napoleonic Wars",
+   "de": "Napoleonische Kriege",
+   "w": 2
+  },
+  {
+   "from": 1815,
+   "to": 1866,
+   "s": "de",
+   "en": "German Confederation",
+   "de": "Deutscher Bund",
+   "w": 1
+  },
+  {
+   "from": 1815,
+   "to": 1848,
+   "s": "de",
+   "en": "Biedermeier",
+   "de": "Biedermeier",
+   "w": 1
+  },
+  {
    "from": 1871,
    "to": 1918,
    "s": "de",
@@ -91,6 +139,258 @@
   }
  ],
  "events": [
+  {
+   "d": "1618-05-23",
+   "w": 3,
+   "s": "de",
+   "en": "Defenestration of Prague starts the Thirty Years' War",
+   "de": "Prager Fenstersturz löst den Dreißigjährigen Krieg aus"
+  },
+  {
+   "d": "1648-10-24",
+   "w": 3,
+   "s": "de",
+   "en": "Peace of Westphalia ends the Thirty Years' War",
+   "de": "Westfälischer Friede beendet den Dreißigjährigen Krieg"
+  },
+  {
+   "d": "1683-09-12",
+   "w": 2,
+   "s": "world",
+   "en": "Ottoman siege of Vienna is lifted",
+   "de": "Die osmanische Belagerung Wiens endet"
+  },
+  {
+   "d": "1701-01-18",
+   "w": 2,
+   "s": "de",
+   "en": "Kingdom of Prussia is founded",
+   "de": "Das Königreich Preußen wird gegründet"
+  },
+  {
+   "d": "1740",
+   "w": 2,
+   "s": "de",
+   "en": "Frederick the Great becomes King of Prussia",
+   "de": "Friedrich der Große wird König von Preußen"
+  },
+  {
+   "d": "1750-07-28",
+   "w": 1,
+   "s": "world",
+   "en": "Johann Sebastian Bach dies in Leipzig",
+   "de": "Johann Sebastian Bach stirbt in Leipzig"
+  },
+  {
+   "d": "1755-11-01",
+   "w": 2,
+   "s": "world",
+   "en": "Lisbon earthquake",
+   "de": "Erdbeben von Lissabon"
+  },
+  {
+   "d": "1763-02-15",
+   "w": 2,
+   "s": "de",
+   "en": "Peace of Hubertusburg ends the Seven Years' War",
+   "de": "Frieden von Hubertusburg beendet den Siebenjährigen Krieg"
+  },
+  {
+   "d": "1769",
+   "w": 2,
+   "s": "world",
+   "en": "James Watt patents his improved steam engine",
+   "de": "James Watt patentiert seine verbesserte Dampfmaschine"
+  },
+  {
+   "d": "1776-07-04",
+   "w": 3,
+   "s": "world",
+   "en": "American Declaration of Independence",
+   "de": "Unabhängigkeitserklärung der Vereinigten Staaten"
+  },
+  {
+   "d": "1789-07-14",
+   "w": 3,
+   "s": "world",
+   "en": "Storming of the Bastille, French Revolution begins",
+   "de": "Sturm auf die Bastille, Beginn der Französischen Revolution"
+  },
+  {
+   "d": "1791-12-05",
+   "w": 1,
+   "s": "world",
+   "en": "Mozart dies in Vienna",
+   "de": "Mozart stirbt in Wien"
+  },
+  {
+   "d": "1806-08-06",
+   "w": 3,
+   "s": "de",
+   "en": "End of the Holy Roman Empire",
+   "de": "Ende des Heiligen Römischen Reiches"
+  },
+  {
+   "d": "1807-10-09",
+   "w": 2,
+   "s": "de",
+   "en": "Prussian reforms: serfdom is abolished",
+   "de": "Preußische Reformen: Aufhebung der Leibeigenschaft"
+  },
+  {
+   "d": "1812",
+   "w": 2,
+   "s": "world",
+   "en": "Napoleon's campaign in Russia fails",
+   "de": "Napoleons Russlandfeldzug scheitert"
+  },
+  {
+   "d": "1813-10-19",
+   "w": 3,
+   "s": "de",
+   "en": "Battle of the Nations at Leipzig",
+   "de": "Völkerschlacht bei Leipzig"
+  },
+  {
+   "d": "1815-06-18",
+   "w": 3,
+   "s": "world",
+   "en": "Battle of Waterloo",
+   "de": "Schlacht bei Waterloo"
+  },
+  {
+   "d": "1816",
+   "w": 2,
+   "s": "world",
+   "en": "Year without a summer, famine in Europe",
+   "de": "Jahr ohne Sommer, Hungersnot in Europa"
+  },
+  {
+   "d": "1817",
+   "w": 1,
+   "s": "de",
+   "en": "Drais presents the running machine, forerunner of the bicycle",
+   "de": "Drais stellt die Laufmaschine vor, Vorläufer des Fahrrads"
+  },
+  {
+   "d": "1827-03-26",
+   "w": 1,
+   "s": "world",
+   "en": "Beethoven dies in Vienna",
+   "de": "Beethoven stirbt in Wien"
+  },
+  {
+   "d": "1832-03-22",
+   "w": 1,
+   "s": "de",
+   "en": "Goethe dies in Weimar",
+   "de": "Goethe stirbt in Weimar"
+  },
+  {
+   "d": "1832-05-27",
+   "w": 1,
+   "s": "de",
+   "en": "Hambach Festival for German unity",
+   "de": "Hambacher Fest für die deutsche Einheit"
+  },
+  {
+   "d": "1834-01-01",
+   "w": 2,
+   "s": "de",
+   "en": "German Customs Union (Zollverein) takes effect",
+   "de": "Der Deutsche Zollverein tritt in Kraft"
+  },
+  {
+   "d": "1835-12-07",
+   "w": 2,
+   "s": "de",
+   "en": "First German railway, Nuremberg to Fürth",
+   "de": "Erste deutsche Eisenbahn von Nürnberg nach Fürth"
+  },
+  {
+   "d": "1842-05-05",
+   "w": 1,
+   "s": "de",
+   "en": "Great fire of Hamburg",
+   "de": "Großer Brand von Hamburg"
+  },
+  {
+   "d": "1845",
+   "w": 2,
+   "s": "world",
+   "en": "Potato blight and famine across Europe",
+   "de": "Kartoffelfäule und Hungersnot in Europa"
+  },
+  {
+   "d": "1848-03",
+   "w": 3,
+   "s": "de",
+   "en": "March Revolution in the German states",
+   "de": "Märzrevolution in den deutschen Staaten"
+  },
+  {
+   "d": "1848-05-18",
+   "w": 2,
+   "s": "de",
+   "en": "Frankfurt National Assembly meets in St. Paul's Church",
+   "de": "Frankfurter Nationalversammlung tagt in der Paulskirche"
+  },
+  {
+   "d": "1850",
+   "w": 1,
+   "s": "de",
+   "en": "Mass emigration from Germany to America",
+   "de": "Massenauswanderung aus Deutschland nach Amerika"
+  },
+  {
+   "d": "1859-11-24",
+   "w": 1,
+   "s": "world",
+   "en": "Darwin publishes On the Origin of Species",
+   "de": "Darwin veröffentlicht „Über die Entstehung der Arten“"
+  },
+  {
+   "d": "1861-04-12",
+   "w": 2,
+   "s": "world",
+   "en": "American Civil War begins",
+   "de": "Beginn des Amerikanischen Bürgerkriegs"
+  },
+  {
+   "d": "1862-09",
+   "w": 2,
+   "s": "de",
+   "en": "Bismarck becomes Prussian Minister President",
+   "de": "Bismarck wird preußischer Ministerpräsident"
+  },
+  {
+   "d": "1864",
+   "w": 2,
+   "s": "de",
+   "en": "German-Danish War over Schleswig-Holstein",
+   "de": "Deutsch-Dänischer Krieg um Schleswig-Holstein"
+  },
+  {
+   "d": "1866-07-03",
+   "w": 2,
+   "s": "de",
+   "en": "Battle of Königgrätz, Prussia defeats Austria",
+   "de": "Schlacht bei Königgrätz, Preußen besiegt Österreich"
+  },
+  {
+   "d": "1867",
+   "w": 2,
+   "s": "de",
+   "en": "North German Confederation is founded",
+   "de": "Der Norddeutsche Bund wird gegründet"
+  },
+  {
+   "d": "1870-07-19",
+   "w": 3,
+   "s": "de",
+   "en": "Franco-Prussian War begins",
+   "de": "Beginn des Deutsch-Französischen Kriegs"
+  },
   {
    "d": "1871-01-18",
    "w": 3,
