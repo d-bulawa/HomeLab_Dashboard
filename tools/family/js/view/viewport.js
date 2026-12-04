@@ -3,6 +3,7 @@
 // screen = world * s + (x, y). Listeners get "change" on every frame that moved.
 
 import { prefersReducedMotion } from "../ui/dom.js";
+import { NODE_W, NODE_H } from "./layout.js";
 
 export const MIN_S = 0.08, MAX_S = 2.2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -16,7 +17,8 @@ export class Viewport extends EventTarget {
     this.anim = null;
     this.raf = 0;
     this.moved = false;
-    this.limits = null; // world rectangle the view may not leave (the whole tree)
+    this.limits = null; // { points: card centres }; one card always stays on screen
+    this.cardHalf = null; // s -> [half width, half height] of a card on screen (set by the tree view)
     this.bind();
   }
 
@@ -24,32 +26,27 @@ export class Viewport extends EventTarget {
   get height() { return this.el.clientHeight; }
 
   /**
-   * Keep the view on the tree: zoomed in, the visible area stays inside the tree (plus a
-   * margin); zoomed out so that the tree is smaller than the screen, the tree stays fully
-   * visible. Per axis, so a wide tree can be smaller than the screen in height only.
+   * Keep some of the tree in view: it may be moved out of the screen until only one
+   * card is left, fully visible (limits.points = card centres in world coordinates).
+   * Zoom is not limited by it.
    */
-  pads() { return { P: 40, PR: this.width > 760 ? 110 : 40 }; } // more room right on wide screens (zoom buttons)
-
-  /** Smallest zoom: the whole tree fits (never smaller than that, never above 100 %). */
-  minScale() {
-    const b = this.limits;
-    if (!b || !this.width || !this.height) return MIN_S;
-    const { P, PR } = this.pads();
-    const fit = Math.min((this.width - P - PR) / Math.max(1, b.maxX - b.minX), (this.height - 2 * P) / Math.max(1, b.maxY - b.minY));
-    return clamp(Math.min(fit, 1), MIN_S, MAX_S);
-  }
-
   constrain(v) {
-    const b = this.limits;
-    if (!b || !this.width || !this.height) return v;
-    const { P, PR } = this.pads();
-    const s = clamp(v.s, this.minScale(), MAX_S);
-    const axis = (pos, lo, hi, size, p0, p1) => {
-      const A = size - p1 - hi * s, B = p0 - lo * s;
-      // tree smaller than the screen on this axis: centred; larger: the screen stays on the tree
-      return A > B ? (A + B) / 2 : clamp(pos, A, B);
-    };
-    return { s, x: axis(v.x, b.minX, b.maxX, this.width, P, PR), y: axis(v.y, b.minY, b.maxY, this.height, P, P) };
+    const pts = this.limits?.points;
+    if (!pts?.length || !this.width || !this.height) return v;
+    const { s } = v, W = this.width, H = this.height;
+    // keep the card clear of the overlays: zoom buttons on the right (wide screens), counter at the bottom
+    const L = 8, T = 8, R = W > 760 ? 72 : 8, B = 56;
+    const [cw, ch] = this.cardHalf ? this.cardHalf(s) : [NODE_W * s / 2, NODE_H * s / 2];
+    const hw = Math.min(cw, (W - L - R) / 2), hh = Math.min(ch, (H - T - B) / 2);
+    let best = null, bd = Infinity;
+    for (const [px, py] of pts) {
+      // view positions at which this card is fully on screen
+      const x = clamp(v.x, L + hw - px * s, W - R - hw - px * s);
+      const y = clamp(v.y, T + hh - py * s, H - B - hh - py * s);
+      const d = (x - v.x) ** 2 + (y - v.y) ** 2;
+      if (d < bd) { bd = d; best = { x, y }; if (!d) break; }
+    }
+    return { s, x: best.x, y: best.y };
   }
 
   /** Re-apply the limits (after the tree or the viewport size changed). */
@@ -83,7 +80,7 @@ export class Viewport extends EventTarget {
 
   /** Zoom by factor around a screen point (default: centre). */
   zoomBy(f, px = this.width / 2, py = this.height / 2, opts) {
-    const s = clamp(this.v.s * f, this.minScale(), MAX_S);
+    const s = clamp(this.v.s * f, MIN_S, MAX_S);
     const k = s / this.v.s;
     this.set({ s, x: px - (px - this.v.x) * k, y: py - (py - this.v.y) * k }, opts);
   }

@@ -70,7 +70,9 @@ export function mountTree(app, root) {
     let visible = s.others === "hide" ? focus : null;
     if (fold.hidden.size) visible = new Set([...(visible || Object.keys(tree.people))].filter((id) => !fold.hidden.has(id)));
     L = layoutTree(tree, { visible, homeId: tree.meta.homeId });
-    vp.limits = L.bounds;
+    vp.limits = { points: [...L.nodes.values()].map((n) => [n.x, n.y]) };
+    // drawn card size on screen per level of detail (see placeNode)
+    vp.cardHalf = (s) => (s >= NEAR ? [NODE_W * s / 2, NODE_H * s / 2] : s >= FAR ? [52 * 0.85, 46 * 0.85] : [40, 11]);
     vp.settle();
     clear(foldLayer); foldEls.clear();
     for (const el of nodeEls.values()) el.remove();
