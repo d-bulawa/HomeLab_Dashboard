@@ -255,8 +255,9 @@ body { margin: 0; overflow: hidden; }
 .fam-lbcap { flex: 1; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; font: 500 13px/1.3 var(--font-sans); }
 .fam-lbcap b { font-weight: 700; font-size: 14px; }
 .fam-lbbody { flex: 1; min-height: 0; display: flex; align-items: center; gap: 12px; padding: 0 18px 18px; }
-.fam-lbstage { flex: 1; min-width: 0; height: 100%; display: grid; place-items: center; }
-.fam-lbstage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius-md); }
+.fam-lbstage { flex: 1; min-width: 0; height: 100%; display: grid; place-items: center; position: relative; }
+/* photos: shrink to fit the whole picture on screen, never enlarged beyond their own size */
+.fam-lbstage img { position: absolute; inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius-md); }
 .fam-lbdoc { width: 100%; height: 100%; border: 0; border-radius: var(--radius-md); background: var(--surface); }
 .fam-lbtext { width: min(760px, 100%); max-height: 100%; overflow: auto; margin: 0; padding: 24px; box-sizing: border-box; border-radius: var(--radius-md); background: var(--surface); color: var(--text); font: 500 14px/1.6 var(--font-sans); white-space: pre-wrap; }
 .fam-spinner { font: 600 13px/1 var(--font-sans); opacity: .8; }

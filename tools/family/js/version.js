@@ -28,4 +28,5 @@
 // 0.14.3 step-parent line: no second birth line when the child is also under the birth parents' union; the dashed line drops straight onto the birth bar
 // 0.14.4 timeline events and eras from 1618 to 1870
 // 0.15.0 favourites in the home person picker; focus person with its own frame and pill, tooltips relative to it
-export const VERSION = "0.15.0";
+// 0.15.1 photo preview fits the whole picture on screen (only shrinks, never enlarges)
+export const VERSION = "0.15.1";
