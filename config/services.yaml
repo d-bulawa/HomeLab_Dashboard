@@ -85,6 +85,13 @@
         href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:25600"
         description: Read and manage comics, manga and e-books.
 
+    # Eigenes Tool (tools/family + Backend family-api, siehe README „Mace Family“).
+    # Gleiche Origin wie das Dashboard → teilt Sprache/Theme.
+    - Mace Family:
+        icon: mdi-family-tree
+        href: /tools/family/
+        description: Family tree with photos, documents and dates.
+
     - Music Assistant:
         icon: music-assistant.png
         href: "{{HOMEPAGE_VAR_HA_URL}}/hassio/ingress/d5369777_music_assistant"

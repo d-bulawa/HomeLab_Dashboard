@@ -18,10 +18,14 @@ HomeLab_Dashboard/
 │   ├── custom.css         Look: heller Standard + Orange-Verläufe, weiche Schatten, Card-Layout, Header, Favoriten
 │   └── custom.js          Header (Tabs, Wetter, Suche, Hinweise, Profil mit Dark Mode + Sprache), Favoriten (Drag & Drop), Card-Bilder
 ├── images/
-│   └── tiles/             Bilder der Service-Cards (.svg-Platzhalter, eigene Screenshots als .png)
+│   ├── tiles/             Bilder der Service-Cards (.svg-Platzhalter, eigene Screenshots als .png)
+│   └── fav-icons/         weiße Tool-Icons für die Favoriten-Kacheln
 ├── tools/
 │   ├── design/            tokens.css + bundle.css aus dem Design System (für eigene Tools)
+│   ├── family/            Mace Family: Stammbaum (HTML/CSS/JS, kein Build)
 │   └── music-player/      eigener Music Player für Music Assistant (HTML/CSS/JS, kein Build)
+├── family-api/            Backend für Mace Family (eine Datei, nur Node-Bordmittel)
+├── family-data/           Stammbaum-Daten auf dem Host (nicht im Repo, siehe .gitignore)
 └── icons/                 eigene Icons (optional)
 ```
 
@@ -159,6 +163,31 @@ Eigene Oberfläche für Music Assistant im Look des Dashboards: links Titelliste
 
 ---
 
+## Mace Family (`tools/family/` + `family-api/`)
+
+Stammbaum der Familie im Look des Dashboards: Baumansicht mit semantischem Zoom (nah: Karten mit Foto und Daten, weiter weg: nur Namen, ganz weit: Punkte), Minikarte, Fokus auf eine Person („Meine Familie“ mit Erweiterungen wie Großeltern oder Familie der Partner:in, andere abgeblendet oder ausgeblendet), Listenansicht, Suche, Detail- und Bearbeitungsansicht, Anhänge (Urkunden, Briefe, Fotos), Verknüpfung mit Personen in Immich und am rechten Rand dezente Jahreszahlen mit Kurzinfos zur Zeit (je nach Zoom Jahrzehnte oder Jahre). In der Detailansicht stehen Ereignisse rund um die Geburt. Reines HTML/CSS/JS (ES-Module), kein Build, keine externen Dienste, keine Telemetrie.
+
+- **Aufruf:** Karte „Mace Family“ in der Gruppe Media, Adresse `/tools/family/`. Gleiche Origin wie das Dashboard, deshalb übernimmt das Tool Sprache (`np-lang`) und Hell/Dunkel (`theme-mode`).
+- **Ohne Server testen:** `/tools/family/?mock=1` lädt eine erfundene Familie (41 Personen, 5 Generationen, mit allen Sonderfällen: Adoption, Pflege- und Stiefkinder, Scheidung und zweite Ehe, Halbgeschwister, Zwillinge, unbekannte Eltern, ungenaue Daten, private Person). Nichts wird gespeichert. Zustände: `&state=empty`, `loading`, `offline`, `conflict`, `saveerror`; `&immich=off` simuliert ein nicht erreichbares Immich.
+- **Warum ein Backend:** Die Daten sind sensibel und sollen für alle Familienmitglieder gleich sein. Dateien unter `/tools/` liefert Homepage ohne Login aus, dort darf nichts Privates liegen. Deshalb speichert der Container `family-api` alles in `./family-data` und verlangt eine Anmeldung. Er läuft im offiziellen Image `node:22-alpine` ohne eigenes Image und ohne npm-Pakete, read-only, ohne Capabilities.
+- **Einrichten:**
+  1. In `.env` die `FAMILY_*`-Werte setzen (siehe `.env.example`). `FAMILY_ALLOWED_ORIGINS` muss genau die Adresse enthalten, unter der das Dashboard geöffnet wird (z. B. `http://192.168.178.20:3000`).
+  2. Datenordner anlegen, damit er dem PUID-Benutzer gehört: `mkdir family-data` (auf dem NAS mit dem Benutzer, dessen PUID/PGID in `.env` steht).
+  3. `docker compose up -d`, dann `docker compose logs family-api` prüfen.
+  4. Im Tool: Avatar → **Verbindung**. Familienserver leer lassen (= `http://<Dashboard-Host>:8787`) oder eintragen. Bei `FAMILY_AUTH=homeassistant` Home-Assistant-Adresse und **dein eigenes** langlebiges HA-Token (HA → Profil → Sicherheit). Jedes Familienmitglied nimmt sein eigenes Token; im Änderungsprotokoll steht dann der HA-Name. Nicht das Token aus `.env` (`HOMEPAGE_VAR_HA_TOKEN`).
+  5. Optional Immich: im selben Formular Adresse und einen **API-Key** mit den Rechten `person.read`, `person.statistics`, `asset.read`, `asset.view`, `server.about` (Immich → Kontoeinstellungen → API-Schlüssel). Liegt nur im localStorage dieses Browsers. Ist `FAMILY_IMMICH_URL` gesetzt, darf die Adresse im Tool leer bleiben (dann fehlt nur der Link „In Immich öffnen“).
+  6. Optional als Vorgabe für alle Browser: `tools/family/config.example.json` nach `config.json` kopieren (Adressen, **keine** Tokens; `config.json` ist in `.gitignore`).
+- **Anmeldung (`FAMILY_AUTH`):** `homeassistant` prüft das Token per WebSocket bei Home Assistant (Ergebnis 12 h zwischengespeichert, `FAMILY_HA_USERS` schränkt auf bestimmte Benutzer ein). `password` ist ein gemeinsames Passwort (Protokoll zeigt dann „family“). `none` nur zum Testen. Nach 10 Fehlversuchen pro Minute und IP antwortet der Server eine Minute lang mit 429.
+- **Immich:** Der Browser spricht Immich nie direkt an (kein CORS), sondern über `family-api`, das nur lesende Aufrufe durchlässt (Personensuche, Person, Statistik, Personen- und Foto-Vorschaubilder, Fotosuche nach Person). Ohne `FAMILY_IMMICH_URL` akzeptiert es nur Adressen, die auf private IPs zeigen. Bilder werden mit dem Key geladen und als Blob angezeigt. Geprüft gegen die Immich-API-Doku: ab Immich 3.2 neue Suchsyntax (`filter.personIds`, `cursor`), davor `personIds`/`page`; das Tool fragt die Version ab und wählt passend.
+- **Speichern und Protokoll:** Jede Änderung wird nach kurzer Pause automatisch gespeichert (Rückgängig/Wiederholen mit Strg+Z / Strg+Umschalt+Z). Der Server nimmt nur Änderungen auf dem aktuellen Stand an (`If-Match`); hat jemand anderes gleichzeitig dieselben Einträge geändert, zeigt das Tool beide Fassungen zur Auswahl. Jede Änderung landet mit Zeit und Benutzer in `family-data/changes.jsonl`.
+- **Sicherungen:** Bei jedem Speichern legt der Server eine Kopie in `family-data/backups/` ab. Aufbewahrt: alle der letzten 7 Tage, danach eine pro Tag bis 90 Tage, danach eine pro Monat. Wiederherstellen im Tool unter „…“ → Änderungen und Sicherungen (der aktuelle Stand wird vorher gesichert). `family-data` zusätzlich in Hyper Backup aufnehmen.
+- **Dateien:** PDF, TXT, JPG, PNG, WebP bis `FAMILY_MAX_FILE_MB` (20 MB). Der Server prüft den Typ am Inhalt, nicht am Namen, speichert unter dem Inhalts-Hash (nie überschrieben) und liefert mit `nosniff` und Sandbox-CSP aus. Profilfotos werden im Browser auf 512 × 512 px zugeschnitten, das Original wird nicht gespeichert. Nicht mehr verwendete Dateien räumt `docker compose run --rm family-api node server.mjs --gc` auf.
+- **Export:** „…“ → Archiv exportieren erzeugt eine ZIP-Datei mit `tree.json` und allen Dateien. Als „privat“ markierte Personen fehlen im Export (sonst wirkt „privat“ nicht). Import ersetzt den ganzen Baum und ist rückgängig zu machen.
+- **Zeitleiste:** Die Jahreszahlen und Ereignisse kommen aus `tools/family/data/events.json` (lokal gepflegt, EN/DE).
+- **Design:** neue Bausteine (Personenkarte, Fokusleiste, Minikarte, Zeitleiste, Anhänge) stehen in `tools/design/bundle.css` und im Design System.
+
+---
+
 ## Von unterwegs per HTTPS (kostenlos, ohne Port-Freigabe)
 
 Empfehlung: **Tailscale Serve** (nicht Funnel). Die Dienste bekommen echte HTTPS-Zertifikate (Let's Encrypt über `*.ts.net`, automatisch erneuert), bleiben aber nur für Geräte in deinem Tailnet erreichbar. Kostenlos im Personal-Tarif. Eine öffentliche Freigabe (Port-Forwarding, Funnel, DynDNS) ist wegen des Logins ohne Rate-Limit und der Tokens im Browser nicht vorgesehen.
@@ -201,3 +230,6 @@ Unter dem Dashboard steht eine dezente Zeile mit einem neuen US-Vokabelwort pro 
 | Music Player über HTTPS | Läuft das Dashboard per HTTPS, blockiert der Browser unverschlüsselte Verbindungen (`ws://`, `http://`) zu Music Assistant und Home Assistant | Beide ebenfalls per HTTPS erreichbar machen (siehe „Von unterwegs per HTTPS“) oder das Dashboard im LAN per HTTP öffnen |
 | Sterne ohne Home Assistant | Ohne HA-Verbindung bleiben Bewertungen im jeweiligen Browser | Im Player unter Avatar → Verbindung das eigene HA-Token eintragen |
 | Music Player „nicht erreichbar“ | Falsche URL, Server aus oder Token abgelehnt | Banner zeigt den Grund. URL/Token unter Avatar → Verbindung prüfen; der Player verbindet sich selbst neu |
+| Mace Family „Familienserver nicht erreichbar“ | Container läuft nicht, Port falsch oder Adresse im Tool falsch | `docker compose logs family-api`; Adresse unter Avatar → Verbindung prüfen |
+| Mace Family „Nicht angemeldet“ / 403 | HA-Token falsch, HA-Benutzer nicht in `FAMILY_HA_USERS`, Dashboard-Adresse fehlt in `FAMILY_ALLOWED_ORIGINS` | Token neu anlegen; `.env` ergänzen und `docker compose up -d` |
+| Mace Family speichert nicht (500, „EACCES“) | `family-data` gehört nicht dem PUID-Benutzer | Ordner mit dem richtigen Benutzer anlegen bzw. `chown` |

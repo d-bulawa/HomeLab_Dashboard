@@ -1,0 +1,648 @@
+{
+ "_note": "Curated list, kept locally (no external service). Dates: YYYY, YYYY-MM or YYYY-MM-DD. w = weight 1..3, s = scope. Add entries in date order.",
+ "eras": [
+  {
+   "from": 1871,
+   "to": 1918,
+   "s": "de",
+   "en": "German Empire",
+   "de": "Deutsches Kaiserreich",
+   "w": 1
+  },
+  {
+   "from": 1914,
+   "to": 1918,
+   "s": "world",
+   "en": "World War I",
+   "de": "Erster Weltkrieg",
+   "w": 3
+  },
+  {
+   "from": 1918,
+   "to": 1933,
+   "s": "de",
+   "en": "Weimar Republic",
+   "de": "Weimarer Republik",
+   "w": 1
+  },
+  {
+   "from": 1929,
+   "to": 1932,
+   "s": "world",
+   "en": "Great Depression",
+   "de": "Weltwirtschaftskrise",
+   "w": 2
+  },
+  {
+   "from": 1933,
+   "to": 1945,
+   "s": "de",
+   "en": "Nazi dictatorship",
+   "de": "NS-Diktatur",
+   "w": 2
+  },
+  {
+   "from": 1939,
+   "to": 1945,
+   "s": "world",
+   "en": "World War II",
+   "de": "Zweiter Weltkrieg",
+   "w": 3
+  },
+  {
+   "from": 1945,
+   "to": 1949,
+   "s": "de",
+   "en": "Allied occupation",
+   "de": "Besatzungszeit",
+   "w": 1
+  },
+  {
+   "from": 1947,
+   "to": 1991,
+   "s": "world",
+   "en": "Cold War",
+   "de": "Kalter Krieg",
+   "w": 1
+  },
+  {
+   "from": 1950,
+   "to": 1966,
+   "s": "de",
+   "en": "Economic miracle",
+   "de": "Wirtschaftswunder",
+   "w": 2
+  },
+  {
+   "from": 1961,
+   "to": 1989,
+   "s": "de",
+   "en": "Berlin Wall",
+   "de": "Berliner Mauer",
+   "w": 3
+  },
+  {
+   "from": 2020,
+   "to": 2023,
+   "s": "world",
+   "en": "COVID-19 pandemic",
+   "de": "COVID-19-Pandemie",
+   "w": 3
+  }
+ ],
+ "events": [
+  {
+   "d": "1871-01-18",
+   "w": 3,
+   "s": "de",
+   "en": "The German Empire is proclaimed at Versailles",
+   "de": "Das Deutsche Kaiserreich wird in Versailles ausgerufen"
+  },
+  {
+   "d": "1876-03-07",
+   "w": 2,
+   "s": "world",
+   "en": "Alexander Graham Bell is granted the telephone patent",
+   "de": "Alexander Graham Bell erhält das Patent auf das Telefon"
+  },
+  {
+   "d": "1886-01-29",
+   "w": 2,
+   "s": "de",
+   "en": "Carl Benz patents his motor car",
+   "de": "Carl Benz meldet seinen Motorwagen zum Patent an"
+  },
+  {
+   "d": "1889-03-31",
+   "w": 1,
+   "s": "world",
+   "en": "The Eiffel Tower is completed",
+   "de": "Der Eiffelturm wird fertiggestellt"
+  },
+  {
+   "d": "1895-11-08",
+   "w": 2,
+   "s": "de",
+   "en": "Wilhelm Röntgen discovers X-rays",
+   "de": "Wilhelm Röntgen entdeckt die Röntgenstrahlen"
+  },
+  {
+   "d": "1900-01-01",
+   "w": 1,
+   "s": "de",
+   "en": "The German Civil Code (BGB) comes into force",
+   "de": "Das Bürgerliche Gesetzbuch (BGB) tritt in Kraft"
+  },
+  {
+   "d": "1903-12-17",
+   "w": 2,
+   "s": "world",
+   "en": "The Wright brothers make the first powered flight",
+   "de": "Die Brüder Wright gelingt der erste Motorflug"
+  },
+  {
+   "d": "1912-04-15",
+   "w": 2,
+   "s": "world",
+   "en": "The Titanic sinks",
+   "de": "Die Titanic sinkt"
+  },
+  {
+   "d": "1914-07-28",
+   "w": 3,
+   "s": "world",
+   "en": "World War I begins",
+   "de": "Der Erste Weltkrieg beginnt"
+  },
+  {
+   "d": "1918-11-09",
+   "w": 3,
+   "s": "de",
+   "en": "Germany becomes a republic",
+   "de": "Deutschland wird Republik"
+  },
+  {
+   "d": "1918-11-11",
+   "w": 3,
+   "s": "world",
+   "en": "The armistice ends World War I",
+   "de": "Der Waffenstillstand beendet den Ersten Weltkrieg"
+  },
+  {
+   "d": "1919-01-19",
+   "w": 2,
+   "s": "de",
+   "en": "Women vote in a German national election for the first time",
+   "de": "Frauen wählen erstmals bei einer deutschen Nationalwahl"
+  },
+  {
+   "d": "1920-03-13",
+   "w": 1,
+   "s": "de",
+   "en": "The Kapp Putsch tries to overthrow the republic",
+   "de": "Der Kapp-Putsch versucht, die Republik zu stürzen"
+  },
+  {
+   "d": "1923-11",
+   "w": 2,
+   "s": "de",
+   "en": "Hyperinflation in Germany reaches its peak",
+   "de": "Die Hyperinflation in Deutschland erreicht ihren Höhepunkt"
+  },
+  {
+   "d": "1923-11-15",
+   "w": 1,
+   "s": "de",
+   "en": "The Rentenmark ends the hyperinflation",
+   "de": "Die Rentenmark beendet die Hyperinflation"
+  },
+  {
+   "d": "1927-05-21",
+   "w": 1,
+   "s": "world",
+   "en": "Charles Lindbergh lands in Paris after flying the Atlantic alone",
+   "de": "Charles Lindbergh landet nach dem Atlantik-Alleinflug in Paris"
+  },
+  {
+   "d": "1928-09",
+   "w": 1,
+   "s": "world",
+   "en": "Alexander Fleming discovers penicillin",
+   "de": "Alexander Fleming entdeckt das Penicillin"
+  },
+  {
+   "d": "1929-10-24",
+   "w": 3,
+   "s": "world",
+   "en": "The Wall Street crash begins",
+   "de": "Der Börsenkrach an der Wall Street beginnt"
+  },
+  {
+   "d": "1933-01-30",
+   "w": 3,
+   "s": "de",
+   "en": "Hitler is appointed chancellor",
+   "de": "Hitler wird zum Reichskanzler ernannt"
+  },
+  {
+   "d": "1935-09-15",
+   "w": 2,
+   "s": "de",
+   "en": "The Nuremberg Laws strip Jews of their rights",
+   "de": "Die Nürnberger Gesetze entrechten die Juden"
+  },
+  {
+   "d": "1936-08-01",
+   "w": 1,
+   "s": "de",
+   "en": "The Olympic Games open in Berlin",
+   "de": "Die Olympischen Spiele in Berlin werden eröffnet"
+  },
+  {
+   "d": "1938-11-09",
+   "w": 3,
+   "s": "de",
+   "en": "November pogroms against Jews across Germany",
+   "de": "Novemberpogrome gegen Juden in ganz Deutschland"
+  },
+  {
+   "d": "1939-09-01",
+   "w": 3,
+   "s": "world",
+   "en": "Germany invades Poland: World War II begins",
+   "de": "Deutschland überfällt Polen: Der Zweite Weltkrieg beginnt"
+  },
+  {
+   "d": "1944-06-06",
+   "w": 2,
+   "s": "world",
+   "en": "Allied landings in Normandy (D-Day)",
+   "de": "Landung der Alliierten in der Normandie (D-Day)"
+  },
+  {
+   "d": "1944-07-20",
+   "w": 2,
+   "s": "de",
+   "en": "The 20 July plot to kill Hitler fails",
+   "de": "Das Attentat vom 20. Juli auf Hitler scheitert"
+  },
+  {
+   "d": "1945-05-08",
+   "w": 3,
+   "s": "world",
+   "en": "World War II ends in Europe",
+   "de": "Der Zweite Weltkrieg endet in Europa"
+  },
+  {
+   "d": "1945-08-06",
+   "w": 2,
+   "s": "world",
+   "en": "An atomic bomb destroys Hiroshima",
+   "de": "Eine Atombombe zerstört Hiroshima"
+  },
+  {
+   "d": "1945-10-24",
+   "w": 1,
+   "s": "world",
+   "en": "The United Nations are founded",
+   "de": "Die Vereinten Nationen werden gegründet"
+  },
+  {
+   "d": "1947-01",
+   "w": 2,
+   "s": "de",
+   "en": "The hunger winter of 1946/47 grips Germany",
+   "de": "Der Hungerwinter 1946/47 hält Deutschland im Griff"
+  },
+  {
+   "d": "1948-06-20",
+   "w": 2,
+   "s": "de",
+   "en": "The Deutsche Mark is introduced in the western zones",
+   "de": "Die D-Mark wird in den Westzonen eingeführt"
+  },
+  {
+   "d": "1948-06-24",
+   "w": 2,
+   "s": "de",
+   "en": "The Berlin Blockade begins; the airlift follows",
+   "de": "Die Berlin-Blockade beginnt, die Luftbrücke folgt"
+  },
+  {
+   "d": "1949-05-23",
+   "w": 3,
+   "s": "de",
+   "en": "The Basic Law is proclaimed: the Federal Republic is founded",
+   "de": "Das Grundgesetz wird verkündet: Gründung der Bundesrepublik"
+  },
+  {
+   "d": "1949-10-07",
+   "w": 3,
+   "s": "de",
+   "en": "The German Democratic Republic (GDR) is founded",
+   "de": "Die Deutsche Demokratische Republik (DDR) wird gegründet"
+  },
+  {
+   "d": "1953-06-17",
+   "w": 2,
+   "s": "de",
+   "en": "Uprising in the GDR",
+   "de": "Volksaufstand in der DDR"
+  },
+  {
+   "d": "1954-07-04",
+   "w": 2,
+   "s": "de",
+   "en": "West Germany wins the World Cup (Miracle of Bern)",
+   "de": "Deutschland wird Fußball-Weltmeister (Wunder von Bern)"
+  },
+  {
+   "d": "1955-12-20",
+   "w": 1,
+   "s": "de",
+   "en": "First guest worker agreement, with Italy",
+   "de": "Erstes Anwerbeabkommen für Gastarbeiter, mit Italien"
+  },
+  {
+   "d": "1957-01-01",
+   "w": 1,
+   "s": "de",
+   "en": "The Saarland joins the Federal Republic",
+   "de": "Das Saarland tritt der Bundesrepublik bei"
+  },
+  {
+   "d": "1957-03-25",
+   "w": 2,
+   "s": "world",
+   "en": "The Treaties of Rome found the European Economic Community",
+   "de": "Die Römischen Verträge gründen die Europäische Wirtschaftsgemeinschaft"
+  },
+  {
+   "d": "1957-10-04",
+   "w": 2,
+   "s": "world",
+   "en": "Sputnik 1, the first satellite, is launched",
+   "de": "Sputnik 1, der erste Satellit, wird gestartet"
+  },
+  {
+   "d": "1961-08-13",
+   "w": 3,
+   "s": "de",
+   "en": "The Berlin Wall is built",
+   "de": "Die Berliner Mauer wird gebaut"
+  },
+  {
+   "d": "1962-02-17",
+   "w": 2,
+   "s": "de",
+   "en": "A storm flood devastates Hamburg",
+   "de": "Eine Sturmflut verwüstet Hamburg"
+  },
+  {
+   "d": "1963-06-26",
+   "w": 1,
+   "s": "de",
+   "en": "John F. Kennedy in Berlin: “Ich bin ein Berliner”",
+   "de": "John F. Kennedy in Berlin: „Ich bin ein Berliner“"
+  },
+  {
+   "d": "1967-08-25",
+   "w": 1,
+   "s": "de",
+   "en": "Colour television starts in West Germany",
+   "de": "Das Farbfernsehen startet in der Bundesrepublik"
+  },
+  {
+   "d": "1968",
+   "w": 2,
+   "s": "de",
+   "en": "Student protests across West Germany",
+   "de": "Studentenproteste in der ganzen Bundesrepublik"
+  },
+  {
+   "d": "1969-07-20",
+   "w": 3,
+   "s": "world",
+   "en": "Apollo 11 lands on the Moon",
+   "de": "Apollo 11 landet auf dem Mond"
+  },
+  {
+   "d": "1970-12-07",
+   "w": 2,
+   "s": "de",
+   "en": "Willy Brandt kneels in Warsaw",
+   "de": "Willy Brandt kniet in Warschau"
+  },
+  {
+   "d": "1972-09-05",
+   "w": 2,
+   "s": "de",
+   "en": "Hostage-taking at the Munich Olympics",
+   "de": "Geiselnahme bei den Olympischen Spielen in München"
+  },
+  {
+   "d": "1973-11-25",
+   "w": 2,
+   "s": "de",
+   "en": "Oil crisis: the first car-free Sunday",
+   "de": "Ölkrise: der erste autofreie Sonntag"
+  },
+  {
+   "d": "1974-07-07",
+   "w": 2,
+   "s": "de",
+   "en": "West Germany wins the World Cup",
+   "de": "Deutschland wird Fußball-Weltmeister"
+  },
+  {
+   "d": "1977-10",
+   "w": 1,
+   "s": "de",
+   "en": "The German Autumn of RAF terror",
+   "de": "Der Deutsche Herbst des RAF-Terrors"
+  },
+  {
+   "d": "1981-08-12",
+   "w": 1,
+   "s": "world",
+   "en": "IBM introduces its Personal Computer",
+   "de": "IBM stellt den Personal Computer vor"
+  },
+  {
+   "d": "1982-10-01",
+   "w": 1,
+   "s": "de",
+   "en": "Helmut Kohl becomes chancellor",
+   "de": "Helmut Kohl wird Bundeskanzler"
+  },
+  {
+   "d": "1984-01-01",
+   "w": 1,
+   "s": "de",
+   "en": "Private television starts in West Germany",
+   "de": "Das Privatfernsehen startet in der Bundesrepublik"
+  },
+  {
+   "d": "1986-04-26",
+   "w": 2,
+   "s": "world",
+   "en": "The Chernobyl nuclear disaster",
+   "de": "Die Reaktorkatastrophe von Tschernobyl"
+  },
+  {
+   "d": "1989-03",
+   "w": 2,
+   "s": "world",
+   "en": "Tim Berners-Lee proposes the World Wide Web at CERN",
+   "de": "Tim Berners-Lee schlägt am CERN das World Wide Web vor"
+  },
+  {
+   "d": "1989-11-09",
+   "w": 3,
+   "s": "de",
+   "en": "The Berlin Wall falls",
+   "de": "Die Berliner Mauer fällt"
+  },
+  {
+   "d": "1990-07-08",
+   "w": 1,
+   "s": "de",
+   "en": "West Germany wins the World Cup",
+   "de": "Deutschland wird Fußball-Weltmeister"
+  },
+  {
+   "d": "1990-10-03",
+   "w": 3,
+   "s": "de",
+   "en": "German reunification",
+   "de": "Deutsche Wiedervereinigung"
+  },
+  {
+   "d": "1991-12-26",
+   "w": 2,
+   "s": "world",
+   "en": "The Soviet Union is dissolved",
+   "de": "Die Sowjetunion löst sich auf"
+  },
+  {
+   "d": "1993-11-01",
+   "w": 1,
+   "s": "world",
+   "en": "The European Union is founded",
+   "de": "Die Europäische Union wird gegründet"
+  },
+  {
+   "d": "1998-10-27",
+   "w": 1,
+   "s": "de",
+   "en": "Gerhard Schröder becomes chancellor",
+   "de": "Gerhard Schröder wird Bundeskanzler"
+  },
+  {
+   "d": "1999-01-01",
+   "w": 1,
+   "s": "world",
+   "en": "The euro is introduced as a currency for accounts",
+   "de": "Der Euro wird als Buchgeld eingeführt"
+  },
+  {
+   "d": "2001-09-11",
+   "w": 3,
+   "s": "world",
+   "en": "Terrorist attacks in the United States",
+   "de": "Terroranschläge in den USA"
+  },
+  {
+   "d": "2002-01-01",
+   "w": 2,
+   "s": "de",
+   "en": "Euro coins and notes replace the Deutsche Mark",
+   "de": "Euro-Münzen und -Scheine lösen die D-Mark ab"
+  },
+  {
+   "d": "2005-11-22",
+   "w": 1,
+   "s": "de",
+   "en": "Angela Merkel becomes the first female chancellor",
+   "de": "Angela Merkel wird erste Bundeskanzlerin"
+  },
+  {
+   "d": "2006-06-09",
+   "w": 1,
+   "s": "de",
+   "en": "The football World Cup opens in Germany",
+   "de": "Die Fußball-WM in Deutschland wird eröffnet"
+  },
+  {
+   "d": "2007-01-09",
+   "w": 2,
+   "s": "world",
+   "en": "Apple presents the iPhone",
+   "de": "Apple stellt das iPhone vor"
+  },
+  {
+   "d": "2008-09-15",
+   "w": 2,
+   "s": "world",
+   "en": "Lehman Brothers collapses: global financial crisis",
+   "de": "Lehman Brothers bricht zusammen: weltweite Finanzkrise"
+  },
+  {
+   "d": "2011-03-11",
+   "w": 2,
+   "s": "world",
+   "en": "Earthquake, tsunami and the Fukushima nuclear disaster",
+   "de": "Erdbeben, Tsunami und Reaktorkatastrophe von Fukushima"
+  },
+  {
+   "d": "2014-07-13",
+   "w": 1,
+   "s": "de",
+   "en": "Germany wins the World Cup",
+   "de": "Deutschland wird Fußball-Weltmeister"
+  },
+  {
+   "d": "2015-09",
+   "w": 2,
+   "s": "de",
+   "en": "Germany takes in hundreds of thousands of refugees",
+   "de": "Deutschland nimmt Hunderttausende Geflüchtete auf"
+  },
+  {
+   "d": "2016-06-23",
+   "w": 1,
+   "s": "world",
+   "en": "The United Kingdom votes to leave the EU",
+   "de": "Großbritannien stimmt für den Austritt aus der EU"
+  },
+  {
+   "d": "2020-01-27",
+   "w": 1,
+   "s": "de",
+   "en": "The first COVID-19 case in Germany",
+   "de": "Der erste COVID-19-Fall in Deutschland"
+  },
+  {
+   "d": "2020-03-11",
+   "w": 3,
+   "s": "world",
+   "en": "The WHO declares COVID-19 a pandemic",
+   "de": "Die WHO erklärt COVID-19 zur Pandemie"
+  },
+  {
+   "d": "2021-07-14",
+   "w": 2,
+   "s": "de",
+   "en": "Floods devastate the Ahr valley and other regions",
+   "de": "Hochwasser verwüstet das Ahrtal und weitere Regionen"
+  },
+  {
+   "d": "2021-12-08",
+   "w": 1,
+   "s": "de",
+   "en": "Olaf Scholz becomes chancellor",
+   "de": "Olaf Scholz wird Bundeskanzler"
+  },
+  {
+   "d": "2022-02-24",
+   "w": 3,
+   "s": "world",
+   "en": "Russia invades Ukraine",
+   "de": "Russland überfällt die Ukraine"
+  },
+  {
+   "d": "2023-04-15",
+   "w": 1,
+   "s": "de",
+   "en": "Germany shuts down its last nuclear power plants",
+   "de": "Deutschland schaltet seine letzten Atomkraftwerke ab"
+  },
+  {
+   "d": "2025-05-06",
+   "w": 1,
+   "s": "de",
+   "en": "Friedrich Merz becomes chancellor",
+   "de": "Friedrich Merz wird Bundeskanzler"
+  }
+ ]
+}

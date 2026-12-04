@@ -3,3 +3,6 @@ config/logs/
 uptime-kuma/
 # Music Player: lokale Verbindungsdaten (URL, Token), nie einchecken
 tools/music-player/config.json
+# Mace Family: Stammbaum-Daten (sensibel) und lokale Tool-Konfiguration, nie einchecken
+family-data/
+tools/family/config.json

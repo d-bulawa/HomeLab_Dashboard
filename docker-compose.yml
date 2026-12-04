@@ -39,6 +39,39 @@ services:
       - ./tools:/app/public/tools   # eigene Tools (z. B. /tools/music-player/), ohne Login lesbar
     restart: unless-stopped
 
+  # Mace Family: kleines Backend für den Stammbaum (tools/family/). Kein eigenes Image,
+  # nur das offizielle Node-Image mit server.mjs (read-only eingehängt). Daten liegen in
+  # ./family-data (tree.json, files/, backups/, changes.jsonl) – Ordner vorher anlegen,
+  # damit er dem PUID-User gehört. Nur im LAN/VPN erreichbar machen.
+  family-api:
+    image: node:22-alpine
+    container_name: family-api
+    user: "${PUID:-1000}:${PGID:-1000}"
+    working_dir: /app
+    command: ["node", "server.mjs"]
+    environment:
+      - TZ=${TZ:-Europe/Berlin}
+      - FAMILY_PORT=8787
+      - FAMILY_DATA_DIR=/data
+      - FAMILY_ALLOWED_ORIGINS=${FAMILY_ALLOWED_ORIGINS:-http://localhost:3000}
+      - FAMILY_AUTH=${FAMILY_AUTH:-homeassistant}
+      - FAMILY_PASSWORD=${FAMILY_PASSWORD:-}
+      - FAMILY_HA_URL=${FAMILY_HA_URL:-}
+      - FAMILY_HA_USERS=${FAMILY_HA_USERS:-}
+      - FAMILY_IMMICH_URL=${FAMILY_IMMICH_URL:-}
+      - FAMILY_MAX_FILE_MB=${FAMILY_MAX_FILE_MB:-20}
+    ports:
+      - "${FAMILY_API_PORT:-8787}:8787"
+    volumes:
+      - ./family-api:/app:ro
+      - ./family-data:/data
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
   # ── Phase 2 (nur NAS): Uptime Kuma für Verlauf + Alerts ────────────────────
   # uptime-kuma:
   #   image: louislam/uptime-kuma:2

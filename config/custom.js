@@ -44,6 +44,7 @@
       "FRITZ!Box 7690":        ["#2FB8C9", "#0B6475"],
       "FRITZ!Repeater 3000 AX": ["#5CCFB0", "#14735B"],
       "Music Assistant":       ["#7B6CFF", "#33288F"],
+      "Mace Family":           ["#D9A05B", "#7A4B1E"],
       "Music Player":          ["#FF9F1C", "#6B2A5C"],
       "Plex":                  ["#F0B21A", "#9A5B00"],
       "Immich":                ["#5B6BE0", "#262F8A"],
@@ -72,6 +73,7 @@
     favIcons: {
       "Home Assistant":     "home-assistant",
       "Music Assistant":    "music-assistant",
+      "Mace Family":        "mace-family",
       "Music Player":       "music-player",
       "Studio Code Server": "studio-code-server",
       "Games":              "games",
@@ -94,6 +96,7 @@
       "Central control for lights, scenes and automations": "Zentrale Steuerung für Licht, Szenen und Automationen.",
       "Music from every source on any speaker.": "Musik aus allen Quellen auf jedem Lautsprecher.",
       "Browse the library, build playlists and control playback.": "Bibliothek durchsuchen, Playlists bauen und Wiedergabe steuern.",
+      "Family tree with photos, documents and dates.": "Stammbaum mit Fotos, Dokumenten und Daten.",
       "Edit your HA configuration and dashboards right in the browser.": "HA-Konfiguration und Dashboards direkt im Browser bearbeiten.",
       "Stream movies, shows and videos on any device.": "Filme, Serien und Videos auf jedem Gerät streamen.",
       "Back up, sort and share photos and videos.": "Fotos und Videos sichern, sortieren und teilen.",
