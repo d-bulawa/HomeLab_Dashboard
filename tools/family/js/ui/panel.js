@@ -2,6 +2,7 @@
 // fields that have values; edit mode saves every field on change (autosave).
 
 import { h, icon, iconButton, clear, isPhone, nextId } from "./dom.js";
+import { relationTag } from "../model/kinship.js";
 import { confirmInline, openCrop } from "./dialogs.js";
 import { field, input, textarea, select, dateInput, keyDate } from "./forms.js";
 import { attachmentsSection } from "./attachments.js";
@@ -14,7 +15,7 @@ import {
 } from "../model/model.js";
 import { formatDate, formatYear, isDate, age, today, yearOf } from "../model/dates.js";
 import { aroundBirth } from "../model/events.js";
-import { relationLabel, genderedLabel } from "../model/focus.js";
+import { genderedLabel } from "../model/focus.js";
 import { checkFile } from "../data/store.js";
 
 export const GENDER_LABEL = { female: "Female", male: "Male", diverse: "Diverse" };
@@ -58,7 +59,7 @@ export function mountPanel(app, root) {
   // ── head ──
   function head(p, edit) {
     const home = app.ctl?.tree.meta.homeId === p.id;
-    const rel = relationLabel(app.ctl.ix, app.ctl?.tree.meta.homeId, p.id);
+    const rel = relationTag(app.ctl.ix, app.ctl?.tree.meta.homeId, p.id);
     const tags = [home ? h("span", { class: "m-tag", "data-accent": "" }, t("Home person")) : rel ? h("span", { class: "m-tag" }, t(rel)) : null,
       p.private ? h("span", { class: "m-tag" }, icon("lock", { size: 11 }), t("Private")) : null,
       ...(p.tags || []).map((x) => h("span", { class: "m-tag" }, x))];

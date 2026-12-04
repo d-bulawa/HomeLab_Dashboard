@@ -6,8 +6,8 @@
 import { h, icon, iconButton, clear, isPhone } from "../ui/dom.js";
 import { layoutTree, NODE_W, NODE_H, ROW_H } from "./layout.js";
 import { Viewport } from "./viewport.js";
-import { focusSet, relationLabel, collapsedHidden, genderedLabel } from "../model/focus.js";
-import { personTip } from "../model/kinship.js";
+import { focusSet, collapsedHidden, genderedLabel } from "../model/focus.js";
+import { personTip, relationTag } from "../model/kinship.js";
 import { displayName, firstName, isDeceased, parentsOf, childrenOf } from "../model/model.js";
 import { sortKey, yearOf } from "../model/dates.js";
 import { spanInfo } from "../model/events.js";
@@ -198,7 +198,7 @@ export function mountTree(app, root) {
 
   function nodeEl(id) {
     const p = app.ctl?.tree.people[id];
-    const rel = relationLabel(app.ctl.ix, app.ctl?.tree.meta.homeId, id);
+    const rel = relationTag(app.ctl.ix, app.ctl?.tree.meta.homeId, id);
     const years = lifeYears(p);
     const label = [displayName(p), years, rel ? t(rel) : "", isDeceased(p) && !years ? t("deceased") : ""].filter(Boolean).join(", ");
     const el = h("button", {

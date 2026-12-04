@@ -4,11 +4,11 @@
 // (dark mode, EN/DE, connection).
 
 import { h, icon, iconButton, clear, nextId } from "./dom.js";
+import { relationTag } from "../model/kinship.js";
 import { confirmInline } from "./dialogs.js";
 import { openPopover, closePopover, menuKeys } from "./popover.js";
 import { t, tn, getLang, setLang, setTheme, formatStamp, formatBytes } from "../i18n.js";
 import { displayName, searchText } from "../model/model.js";
-import { relationLabel } from "../model/focus.js";
 import { photo, lifeYears } from "./person.js";
 import { layoutTree } from "../view/layout.js";
 
@@ -45,7 +45,7 @@ export function mountHeader(app, root) {
     active = hits.length ? 0 : -1;
     clear(results, words.length && !hits.length ? h("li", { class: "m-pop-empty", role: "option", "aria-disabled": "true" }, t("No one found")) : null,
       hits.map((p, i) => {
-        const rel = relationLabel(app.ctl.ix, tree.meta.homeId, p.id);
+        const rel = relationTag(app.ctl.ix, tree.meta.homeId, p.id);
         return h("li", { id: `${listId}-${i}`, role: "option", class: "m-rel fam-hit", "aria-selected": String(i === active), onmousedown: (e) => e.preventDefault(), onclick: () => pick(i) },
           photo(app.ctl, p), h("span", { class: "m-rel-text" }, highlight(displayName(p), words), h("span", {}, [lifeYears(p), rel ? t(rel) : ""].filter(Boolean).join(" · "))));
       }));

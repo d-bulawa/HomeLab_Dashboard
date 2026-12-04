@@ -372,3 +372,5 @@ body { margin: 0; overflow: hidden; }
 .fam-othertab { display: inline-flex; align-items: center; gap: 5px; }
 .fam-familyitem .m-item-meta { margin-left: auto; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
 .fam-familyitem[aria-selected="true"] { background: var(--accent-soft); }
+/* long kinship words (any degree) stay on one line */
+.fam-tags .m-tag, .fam-listscroll .m-tag { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

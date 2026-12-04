@@ -3,9 +3,10 @@
 // Up/down move between people, Enter opens details. Same focus rules as the tree.
 
 import { h, icon, clear } from "./dom.js";
+import { relationTag } from "../model/kinship.js";
 import { t, tn, getLang } from "../i18n.js";
 import { layoutTree } from "../view/layout.js";
-import { focusSet, relationLabel } from "../model/focus.js";
+import { focusSet } from "../model/focus.js";
 import { displayName, searchText, isDeceased } from "../model/model.js";
 import { sortKey } from "../model/dates.js";
 import { photo, lifeYears } from "./person.js";
@@ -77,7 +78,7 @@ export function mountList(app, root) {
         h("h3", { class: "m-outline-gen", id: gid }, sec.title, mode !== "gen" ? h("span", { class: "fam-gencount" }, ` · ${ids.length}`) : null),
         h("ul", { class: "m-outline" }, ids.map((id) => {
           const p = tree.people[id];
-          const rel = relationLabel(app.ctl.ix, tree.meta.homeId, id);
+          const rel = relationTag(app.ctl.ix, tree.meta.homeId, id);
           const dim = focus && !focus.has(id);
           const sub = [lifeYears(p), p.birth?.place || p.residence];
           const née = p.birthName && p.birthName !== p.surname ? t("née {name}", { name: p.birthName }) : "";

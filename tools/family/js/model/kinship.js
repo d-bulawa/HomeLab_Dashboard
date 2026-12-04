@@ -9,13 +9,18 @@ import { parentsOf, partnersOf, genderOf, displayName, multipleBirthOf, isFormer
 import { relationLabel } from "./focus.js";
 import { t, getLang } from "../i18n.js";
 
-const MAX_UP = 8;
+// per index, so that drawing many cards does not walk the same lines again
+const cache = new WeakMap();
 
-/** Ancestors by birth or adoption (not step or foster): id → generations up. */
+/** Ancestors by birth or adoption (not step or foster): id → generations up. No depth limit. */
 function ancestors(ix, id) {
+  let byId = cache.get(ix);
+  if (!byId) cache.set(ix, (byId = new Map()));
+  if (byId.has(id)) return byId.get(id);
   const out = new Map([[id, 0]]);
+  byId.set(id, out);
   let front = [id];
-  for (let d = 1; d <= MAX_UP && front.length; d++) {
+  for (let d = 1; front.length; d++) {
     const next = [];
     for (const x of front) for (const p of parentsOf(ix, x)) {
       if (p.rel !== "biological" && p.rel !== "adopted") continue;
@@ -160,6 +165,18 @@ export function kinship(ix, me, other) {
     }
   }
   return "";
+}
+
+/**
+ * Short relation tag for pills (cards, panel, list, search): the close relation words,
+ * else the blood relation of any degree; "" without a line by birth or adoption.
+ * Returns an i18n key or an already localized phrase; callers pass it through t().
+ */
+export function relationTag(ix, me, other) {
+  const close = relationLabel(ix, me, other);
+  if (close) return close;
+  if (!me || !other || !ix.tree.people[me] || !ix.tree.people[other]) return "";
+  return bloodOf(ix, me, other);
 }
 
 /** Tooltip lines for a person card: kinship to the home person, twins. */
