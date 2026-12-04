@@ -2,13 +2,14 @@
 // partners (current and former), children (any kind), parents and siblings including
 // half-siblings. Extensions add rings around it.
 
-import { partnersOf, childrenOf, parentsOf, siblingsOf, stepParentsOf, genderOf } from "./model.js";
+import { partnersOf, childrenOf, parentsOf, siblingsOf, stepParentsOf, genderOf, isFormerUnion } from "./model.js";
 
 // Neutral relationship word → [female, male]. Used when the person's gender is known.
 // "Word|f" / "Word|m": same in English, different in German (t() drops the "|x").
 const GENDERED = {
   "Spouse": ["Wife", "Husband"],
   "Former partner": ["Former partner|f", "Former partner|m"],
+  "Former spouse": ["Former wife", "Former husband"],
   "Partner": ["Partner|f", "Partner|m"],
   "Child": ["Daughter", "Son"],
   "Adopted child": ["Adopted daughter", "Adopted son"],
@@ -94,7 +95,7 @@ function neutralRelation(ix, me, other) {
   const is = (list) => list.some((x) => (x.id ?? x) === other);
   if (is(partnersOf(ix, me))) {
     const u = partnersOf(ix, me).find((x) => x.id === other).union;
-    return u.kind === "divorced" ? "Former partner" : u.kind === "married" ? "Spouse" : "Partner";
+    return u.kind === "divorced" ? "Former spouse" : u.kind === "separated" ? "Former partner" : u.kind === "married" ? "Spouse" : "Partner";
   }
   const ch = childrenOf(ix, me).find((c) => c.id === other);
   if (ch) return ch.rel === "biological" ? "Child" : ch.rel === "adopted" ? "Adopted child" : ch.rel === "foster" ? "Foster child" : "Stepchild";
@@ -112,9 +113,11 @@ function neutralRelation(ix, me, other) {
   if (parents.some((p) => { const s = siblingsOf(ix, p); return [...s.full, ...s.half].some((au) => childrenOf(ix, au).some((c) => c.id === other)); })) return "Cousin";
   const sibs = [...sib.full, ...sib.half];
   if (sibs.some((s) => childrenOf(ix, s).some((c) => c.id === other))) return "Niece or nephew";
-  if (partnersOf(ix, me).some((pr) => parentsOf(ix, pr.id).some((x) => x.id === other))) return "Parent-in-law";
-  if (partnersOf(ix, me).some((pr) => { const s = siblingsOf(ix, pr.id); return [...s.full, ...s.half].includes(other); })) return "Sibling-in-law";
-  if (sibs.some((s) => partnersOf(ix, s).some((x) => x.id === other))) return "Sibling-in-law";
+  // in-laws only through a marriage that still stands (or a couple of unknown kind)
+  const current = (id) => partnersOf(ix, id).filter((pr) => !isFormerUnion(pr.union) && pr.union.kind !== "partner");
+  if (current(me).some((pr) => parentsOf(ix, pr.id).some((x) => x.id === other))) return "Parent-in-law";
+  if (current(me).some((pr) => { const s = siblingsOf(ix, pr.id); return [...s.full, ...s.half].includes(other); })) return "Sibling-in-law";
+  if (sibs.some((s) => current(s).some((x) => x.id === other))) return "Sibling-in-law";
   return "";
 }
 

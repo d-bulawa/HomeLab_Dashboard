@@ -5,7 +5,7 @@
 // step-siblings. The words are built here (not in the i18n dictionary) because the degrees
 // combine freely.
 
-import { parentsOf, partnersOf, genderOf, displayName, multipleBirthOf } from "./model.js";
+import { parentsOf, partnersOf, genderOf, displayName, multipleBirthOf, isFormerUnion } from "./model.js";
 import { relationLabel } from "./focus.js";
 import { t, getLang } from "../i18n.js";
 
@@ -111,29 +111,43 @@ export function kinship(ix, me, other) {
   const blood = bloodOf(ix, me, other);
   if (blood) return blood;
 
+  // In-law words only through a marriage that still stands (or a couple of unknown kind);
+  // otherwise "partner of", "former husband of" ...
+  const inLaw = (u) => u.kind === "married" || u.kind === "unknown";
+  const roleWord = (u) => {
+    if (u.kind === "divorced") return de ? pick(gender, "Ex-Frau", "Ex-Mann", "Ex-Ehepartner") : pick(gender, "Former wife", "Former husband", "Former spouse");
+    if (u.kind === "separated") return de ? pick(gender, "Ex-Partnerin", "Ex-Partner", "Ex-Partner") : "Former partner";
+    if (u.kind === "partner") return de ? pick(gender, "Partnerin", "Partner", "Partner") : "Partner";
+    return de ? pick(gender, "Ehefrau", "Ehemann", "Partner") : pick(gender, "Wife", "Husband", "Partner");
+  };
+  const currentFirst = (list) => [...list].sort((x, y) => isFormerUnion(x.union) - isFormerUnion(y.union));
+
   // partner of one of my blood relatives
-  for (const pr of partnersOf(ix, other)) {
+  for (const pr of currentFirst(partnersOf(ix, other))) {
     const d = bloodDistance(ix, me, pr.id);
     if (!d || (d.up === 0 && d.down === 0)) continue;
     const rel = bloodWord(d.up, d.down, genderOf(ix.tree.people[pr.id]));
-    if (d.up === 0 && d.down === 1) return de ? pick(gender, "Schwiegertochter", "Schwiegersohn", "Schwiegerkind") : pick(gender, "Daughter-in-law", "Son-in-law", "Child-in-law");
-    if (d.up === 1 && d.down === 1) return de ? pick(gender, "Schwägerin", "Schwager", "Schwager oder Schwägerin") : pick(gender, "Sister-in-law", "Brother-in-law", "Sibling-in-law");
-    if (d.down === 1 && d.up >= 2) {
-      const w = bloodWord(d.up, d.down, gender);
-      return de ? `${w} (angeheiratet)` : `${w} by marriage`;
+    if (inLaw(pr.union)) {
+      if (d.up === 0 && d.down === 1) return de ? pick(gender, "Schwiegertochter", "Schwiegersohn", "Schwiegerkind") : pick(gender, "Daughter-in-law", "Son-in-law", "Child-in-law");
+      if (d.up === 1 && d.down === 1) return de ? pick(gender, "Schwägerin", "Schwager", "Schwager oder Schwägerin") : pick(gender, "Sister-in-law", "Brother-in-law", "Sibling-in-law");
+      if (d.down === 1 && d.up >= 2) {
+        const w = bloodWord(d.up, d.down, gender);
+        return de ? `${w} (angeheiratet)` : `${w} by marriage`;
+      }
     }
     const who = displayName(ix.tree.people[pr.id]);
-    const role = de ? pick(gender, "Ehefrau", "Ehemann", "Partner") : pick(gender, "Wife", "Husband", "Partner");
-    const of = pr.union.kind === "married" ? role : de ? pick(gender, "Partnerin", "Partner", "Partner") : "Partner";
+    const of = roleWord(pr.union);
     return de ? `${of} von ${who} (${rel})` : `${of} of ${who} (${rel.toLowerCase()})`;
   }
 
   // blood relative of my partner
-  for (const pr of partnersOf(ix, me)) {
+  for (const pr of currentFirst(partnersOf(ix, me))) {
     const d = bloodDistance(ix, pr.id, other);
     if (!d || (d.up === 0 && d.down === 0)) continue;
-    if (d.up === 1 && d.down === 0) return de ? pick(gender, "Schwiegermutter", "Schwiegervater", "Schwiegerelternteil") : pick(gender, "Mother-in-law", "Father-in-law", "Parent-in-law");
-    if (d.up === 1 && d.down === 1) return de ? pick(gender, "Schwägerin", "Schwager", "Schwager oder Schwägerin") : pick(gender, "Sister-in-law", "Brother-in-law", "Sibling-in-law");
+    if (inLaw(pr.union)) {
+      if (d.up === 1 && d.down === 0) return de ? pick(gender, "Schwiegermutter", "Schwiegervater", "Schwiegerelternteil") : pick(gender, "Mother-in-law", "Father-in-law", "Parent-in-law");
+      if (d.up === 1 && d.down === 1) return de ? pick(gender, "Schwägerin", "Schwager", "Schwager oder Schwägerin") : pick(gender, "Sister-in-law", "Brother-in-law", "Sibling-in-law");
+    }
     const rel = bloodWord(d.up, d.down, gender);
     const who = displayName(ix.tree.people[pr.id]);
     return de ? `${rel} von ${who}` : `${rel} of ${who}`;

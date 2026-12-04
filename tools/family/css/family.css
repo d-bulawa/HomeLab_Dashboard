@@ -336,3 +336,7 @@ body { margin: 0; overflow: hidden; }
 .fam-tip-main { font-weight: 600; }
 .fam-tip-sub { color: var(--text-2); font-size: 12px; margin-top: 2px; }
 .fam-rownee { color: var(--text-2); font-weight: 500; }
+
+/* separated (a couple that was not married and is no longer together): dash-dot line, dashed dot */
+.fam-world .m-edge[data-kind="separated"] { stroke-dasharray: 7 4 1.5 4; stroke-linecap: round; }
+.fam-world .m-union[data-kind="separated"] { border-style: dashed; }

@@ -12,7 +12,7 @@ import {
 } from "../model/model.js";
 
 const REL_LABEL = { biological: "Biological", adopted: "Adopted", foster: "Foster", step: "Step" };
-const KIND_LABEL = { married: "Married", partner: "Partners", divorced: "Divorced", unknown: "Unknown" };
+const KIND_LABEL = { married: "Married", partner: "Partners", divorced: "Divorced", separated: "Separated", unknown: "Unknown" };
 
 export function openAddDialog(app, anchorId = null, rel = null) {
   

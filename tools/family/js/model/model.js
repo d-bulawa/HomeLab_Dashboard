@@ -13,7 +13,7 @@
 //           occupation, residence, notes,
 //           photo (file id), photos: [file id], attachments: [file id],
 //           tags: [], immichId, private, createdAt, updatedAt, updatedBy }
-// Union:  { id, partners: [personId, personId | null], kind: "married" | "partner" | "divorced" | "unknown",
+// Union:  { id, partners: [personId, personId | null], kind: "married" | "partner" | "divorced" | "separated" | "unknown",
 //           start: date, end: date,
 //           children: [{ id: personId, rel: { [parentId]: "biological" | "adopted" | "foster" | "step" } }] }
 //         A union with one partner (second null) holds children whose other parent is unknown.
@@ -25,7 +25,9 @@
 import { sortKey, surelyBefore, yearsBetween, isDate, range, precision } from "./dates.js";
 
 export const SCHEMA = 1;
-export const UNION_KINDS = ["married", "partner", "divorced", "unknown"];
+export const UNION_KINDS = ["married", "partner", "divorced", "separated", "unknown"];
+/** Couples that are no longer together: divorced (were married) or separated (were not). */
+export const isFormerUnion = (u) => u?.kind === "divorced" || u?.kind === "separated";
 export const CHILD_RELS = ["biological", "adopted", "foster", "step"];
 
 export function emptyTree() {

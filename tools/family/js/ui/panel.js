@@ -18,7 +18,7 @@ import { relationLabel, genderedLabel } from "../model/focus.js";
 import { checkFile } from "../data/store.js";
 
 export const GENDER_LABEL = { female: "Female", male: "Male", diverse: "Diverse" };
-const KIND = { married: "Married", partner: "Partners", divorced: "Divorced", unknown: "Unknown" };
+const KIND = { married: "Married", partner: "Partners", divorced: "Divorced", separated: "Separated", unknown: "Unknown" };
 const REL = { biological: "Biological", adopted: "Adopted", foster: "Foster", step: "Step" };
 
 export function mountPanel(app, root) {
@@ -146,7 +146,7 @@ export function mountPanel(app, root) {
     for (const pr of partnersOf(ix, p.id)) {
       const u = pr.union;
       const s = isDate(u.start) ? formatYear(u.start, lang) : "", e = isDate(u.end) ? formatYear(u.end, lang) : "";
-      let sub = t(genderedLabel(u.kind === "married" ? "Spouse" : u.kind === "divorced" ? "Former partner" : "Partner", app.ctl.tree.people[pr.id]));
+      let sub = t(genderedLabel(u.kind === "married" ? "Spouse" : u.kind === "divorced" ? "Former spouse" : u.kind === "separated" ? "Former partner" : "Partner", app.ctl.tree.people[pr.id]));
       if (u.kind === "married" && s) sub += ` · ${e ? t("married {a}–{b}", { a: s, b: e }) : t("married since {a}", { a: s })}`;
       else if (s || e) sub += ` · ${s || "?"}–${e || ""}`;
       rows.push(relRow(pr.id, sub));

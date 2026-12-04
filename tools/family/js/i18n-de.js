@@ -495,4 +495,9 @@ export const DE = {
   "No surname": "Ohne Nachname",
   "Family {name}": "Familie {name}",
   "née {name}": "geb. {name}",
+  "Separated": "Getrennt",
+  "Separated: {names}": "Getrennt: {names}",
+  "Former spouse": "Ex-Ehepartner",
+  "Former wife": "Ex-Frau",
+  "Former husband": "Ex-Mann",
 };

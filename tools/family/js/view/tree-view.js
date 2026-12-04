@@ -149,7 +149,7 @@ export function mountTree(app, root) {
       let p = edgeEls.get(e.id);
       if (!p) { p = document.createElementNS(SVGNS, "path"); p.setAttribute("class", "m-edge"); p.setAttribute("vector-effect", "non-scaling-stroke"); edgeEls.set(e.id, p); edgeLayer.append(p); }
       p.setAttribute("d", e.d);
-      const kind = e.type === "partner" ? (e.kind === "married" ? "" : e.kind === "divorced" ? "divorced" : "partner") : (e.kind === "biological" ? "" : e.kind);
+      const kind = e.type === "partner" ? (e.kind === "married" ? "" : e.kind === "divorced" || e.kind === "separated" ? e.kind : "partner") : (e.kind === "biological" ? "" : e.kind);
       if (kind) p.dataset.kind = kind; else delete p.dataset.kind;
       const ends = e.type === "partner" ? [e.a, e.b] : [e.child, ...e.parents];
       const foc = !!focus && ends.every((id) => focus.has(id)) && ends.includes(focusCenter());
@@ -172,7 +172,7 @@ export function mountTree(app, root) {
       let el = unionEls.get(u.id);
       if (!el) { el = h("i", { class: "m-union" }); unionEls.set(u.id, el); unionLayer.append(el); }
       el.style.transform = `translate(${u.x}px, ${u.y}px) scale(${Math.min(1.6, 1 / s)})`;
-      if (u.kind === "divorced") el.dataset.kind = "divorced"; else delete el.dataset.kind;
+      if (u.kind === "divorced" || u.kind === "separated") el.dataset.kind = u.kind; else delete el.dataset.kind;
       el.toggleAttribute("data-focus", !!focus && u.partners.every((p) => focus.has(p)) && u.partners.includes(focusCenter()));
       el.toggleAttribute("data-dim", !!focus && others === "dim" && !u.partners.every(inFocus));
     }
@@ -373,7 +373,7 @@ export function mountTree(app, root) {
   const joinNames = (ids) => { const n = ids.map(nameOf); return n.length > 1 ? `${n.slice(0, -1).join(", ")} ${t("and")} ${n[n.length - 1]}` : n[0] || ""; };
   function edgeTip(e) {
     if (e.type === "partner") {
-      const key = e.kind === "married" ? "Married: {names}" : e.kind === "divorced" ? "Divorced: {names}" : "Partners: {names}";
+      const key = e.kind === "married" ? "Married: {names}" : e.kind === "divorced" ? "Divorced: {names}" : e.kind === "separated" ? "Separated: {names}" : "Partners: {names}";
       const u = app.ctl.tree.unions[e.union];
       const lines = [t(key, { names: joinNames([e.a, e.b]) })];
       const from = u?.start ? yearOf(u.start) : null, to = u?.end ? yearOf(u.end) : null;
