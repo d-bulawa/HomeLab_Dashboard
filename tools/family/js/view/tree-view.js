@@ -416,6 +416,11 @@ export function mountTree(app, root) {
     hideTip(); setHover([], []);
   });
   vpEl.addEventListener("pointerdown", hideTip);
+  // a click on the empty background (not a drag) clears the selection and closes the panel
+  vpEl.addEventListener("click", (ev) => {
+    if (vp.moved || ev.target.closest?.(".m-person, .fam-add, .fam-fold, button, a, input")) return;
+    if (store.get().selected || store.get().panel) store.set({ selected: null, panel: false });
+  });
   vpEl.addEventListener("wheel", hideTip, { passive: true });
 
   // ── keyboard: arrows move to the nearest person in that direction ──
