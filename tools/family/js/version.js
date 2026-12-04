@@ -25,4 +25,5 @@
 // 0.14.0 "My Family": highlight the direct blood line (ancestors and descendants by birth)
 // 0.14.1 family filter and list family groups by surname or birth name only, without partners
 // 0.14.2 list grouping "Familie" instead of "Herkunft" in German
-export const VERSION = "0.14.2";
+// 0.14.3 step-parent line: no second birth line when the child is also under the birth parents' union; the dashed line drops straight onto the birth bar
+export const VERSION = "0.14.3";

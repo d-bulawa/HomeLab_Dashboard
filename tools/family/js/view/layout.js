@@ -58,10 +58,14 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
       }
       if (bio.size !== 2) continue;
       const home = byPair.get(pairKey(...bio));
-      if (!home || home.children.includes(c)) continue;
-      home.children.push(c);
+      if (!home) continue;
+      // also when the child is already entered under the birth parents' union: the other
+      // couple (mother and step-father, say) must not draw a second birth line
+      if (xs.length < 2 && home.children.includes(c)) continue;
+      if (!home.children.includes(c)) home.children.push(c);
       homeUnionOf.set(c, home.u.id);
       for (const x of xs) {
+        if (x === home) continue;
         if (x.partners.every((p) => bio.has(p))) x.children = x.children.filter((k) => k !== c);
         else stepOnly.add(`${x.u.id}:${c}`);
       }
@@ -351,6 +355,8 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
     return mid - ((n - 1) * step) / 2 + lane * step;
   };
   const rowOfUnion = new Map(info.map((it) => [it.x.u.id, it.g]));
+  const startOfUnion = new Map(info.map((it) => [it.x.u.id, it.uy]));
+  const xOfUnion = new Map(info.map((it) => [it.x.u.id, it.ux]));
   // a line that ends in a person card: straight down when the card is (nearly) below the start
   const STRAIGHT = NODE_W / 2 - 22;
   for (const { x, pts, ux, uy, single, g } of info) {
@@ -376,8 +382,14 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
           // that joins it at the same height (no step where the two lines meet)
           const others = x.partners.filter((p, i) => kinds[i] !== "biological");
           const hu = homeUnionOf.get(c);
-          const hb = hu != null ? Math.max(startY + 10, Math.min(laneY(rowOfUnion.get(hu) ?? g, laneOf.get(hu) || 0), childTop - 12)) : bar;
-          edges.push({ id: `s:${x.u.id}:${c}`, type: "child", union: x.u.id, child: c, parents: others, kind: rel[others[0]] || "step", d: `M${ux} ${startY}V${hb}H${cn.x}`, barY: hb,
+          // the same height as the birth line's bar (same formula as below, from that union's start)
+          const hb = hu != null ? Math.max((startOfUnion.get(hu) ?? startY) + 10, Math.min(laneY(rowOfUnion.get(hu) ?? g, laneOf.get(hu) || 0), childTop - 12)) : bar;
+          // down to the birth bar; sideways only as far as needed to reach it (never along it)
+          const hx = hu != null ? xOfUnion.get(hu) ?? cn.x : cn.x;
+          const lo = Math.min(hx, cn.x), hi = Math.max(hx, cn.x);
+          const end = ux < lo ? lo : ux > hi ? hi : ux;
+          const sd = end === ux ? `M${ux} ${startY}V${hb}` : `M${ux} ${startY}V${hb}H${end}`;
+          edges.push({ id: `s:${x.u.id}:${c}`, type: "child", union: x.u.id, child: c, parents: others, kind: rel[others[0]] || "step", d: sd, barY: hb,
             box: { minX: Math.min(ux, cn.x), maxX: Math.max(ux, cn.x), minY: startY, maxY: cn.y } });
           continue;
         }
