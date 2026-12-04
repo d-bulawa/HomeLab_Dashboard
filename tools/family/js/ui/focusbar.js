@@ -5,7 +5,7 @@ import { h, icon, clear } from "./dom.js";
 import { openPopover } from "./popover.js";
 import { t } from "../i18n.js";
 import { photo } from "./person.js";
-import { displayName, searchText } from "../model/model.js";
+import { displayName, searchText, partnersOf, childrenOf, isFormerUnion } from "../model/model.js";
 import { EXTENSIONS, familyNames } from "../model/focus.js";
 
 const EXT_LABEL = {
@@ -75,6 +75,21 @@ export function mountFocusbar(app, root) {
       },
     });
   }
+  // Favourites at the top of the home person picker, per browser (fam-favorites). Until the
+  // first change: the home person's own household (home person, current partners, children).
+  function favorites(tree) {
+    let ids = null;
+    try { ids = JSON.parse(localStorage.getItem("fam-favorites")); } catch { /* ignore */ }
+    if (!Array.isArray(ids)) {
+      const home = tree.meta.homeId;
+      ids = home && tree.people[home] ? [home, ...partnersOf(app.ctl.ix, home).filter((x) => !isFormerUnion(x.union)).map((x) => x.id), ...childrenOf(app.ctl.ix, home).map((x) => x.id)] : [];
+      ids = [...new Set(ids)];
+      saveFavorites(ids);
+    }
+    return ids.filter((id) => tree.people[id]);
+  }
+  function saveFavorites(ids) { try { localStorage.setItem("fam-favorites", JSON.stringify(ids)); } catch { /* private mode */ } }
+
   // show the person in the chip, or pick another home person
   function homePicker(anchor, center) {
     const tree = app.ctl.tree;
@@ -87,14 +102,25 @@ export function mountFocusbar(app, root) {
           const words = q.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/\s+/).filter(Boolean);
           const ids = Object.keys(tree.people).filter((id) => id !== tree.meta.homeId && words.every((w) => searchText(tree.people[id]).includes(w)))
             .sort((a, b) => displayName(tree.people[a]).localeCompare(displayName(tree.people[b])));
-          clear(list, ids.length ? ids.slice(0, 40).map((id) => h("button", { type: "button", role: "option", class: "m-item fam-menuitem fam-homeitem",
-            onclick: () => { close(); app.setHome(id); } }, photo(app.ctl, tree.people[id]), h("span", { class: "m-item-name" }, displayName(tree.people[id]))))
+          const favs = favorites(tree);
+          const favSet = new Set(favs);
+          const row = (id) => h("div", { class: "fam-homerow" },
+            h("button", { type: "button", role: "option", class: "m-item fam-menuitem fam-homeitem", onclick: () => { close(); app.setHome(id); } },
+              photo(app.ctl, tree.people[id]), h("span", { class: "m-item-name" }, displayName(tree.people[id]))),
+            h("button", { type: "button", class: "fam-star", "aria-pressed": String(favSet.has(id)), tabindex: "-1",
+              title: favSet.has(id) ? t("Remove from Favorites") : t("Add to Favorites"), "aria-label": `${favSet.has(id) ? t("Remove from Favorites") : t("Add to Favorites")}: ${displayName(tree.people[id])}`,
+              onclick: () => { saveFavorites(favSet.has(id) ? favs.filter((x) => x !== id) : [...favs, id]); render(); } }, icon("star")));
+          const top = favs.filter((id) => ids.includes(id));
+          const rest = ids.filter((id) => !favSet.has(id));
+          clear(list, ids.length ? [
+            top.length ? h("div", { class: "m-pop-title" }, t("Favorites")) : null, ...top.map(row),
+            top.length && rest.length ? h("div", { class: "m-pop-title" }, t("Everyone")) : null, ...rest.slice(0, 40).map(row)].filter(Boolean)
             : h("p", { class: "m-pop-empty" }, t("No one matches the filter.")));
         };
         q.addEventListener("input", render);
-        q.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); list.querySelector("button")?.focus(); } });
+        q.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); list.querySelector("button.fam-homeitem")?.focus(); } });
         list.addEventListener("keydown", (e) => {
-          const items = [...list.querySelectorAll("button")], i = items.indexOf(document.activeElement);
+          const items = [...list.querySelectorAll("button.fam-homeitem")], i = items.indexOf(document.activeElement);
           if (e.key === "ArrowDown") { e.preventDefault(); items[Math.min(items.length - 1, i + 1)]?.focus(); }
           else if (e.key === "ArrowUp") { e.preventDefault(); (i <= 0 ? q : items[i - 1]).focus(); }
         });

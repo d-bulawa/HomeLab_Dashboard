@@ -141,6 +141,10 @@ export function mountTree(app, root) {
       placeNode(el, n, s);
       el.setAttribute("aria-selected", String(sel === n.id));
       el.toggleAttribute("data-home", home === n.id);
+      // focus on someone else: the home person steps back (grey), the focus person carries the frame
+      const fc = focusCenter();
+      el.toggleAttribute("data-muted", home === n.id && fc !== home);
+      el.toggleAttribute("data-focusperson", fc === n.id && fc !== home);
       const onLine = !!line?.has(n.id);
       el.toggleAttribute("data-line", onLine);
       el.toggleAttribute("data-dim", !inFocus(n.id) && others === "dim" && sel !== n.id && !onLine);
@@ -216,7 +220,9 @@ export function mountTree(app, root) {
       onclick: () => app.select(id, { open: true }),
       onfocus: () => { roving = id; },
     });
+    const fc = focusCenter();
     if (app.ctl?.tree.meta.homeId === id && lod !== "far") el.append(h("span", { class: "m-person-badge", "aria-hidden": "true" }, t("Home")));
+    else if (fc === id && lod !== "far") el.append(h("span", { class: "m-person-badge", "aria-hidden": "true" }, t("Focus")));
     el.append(photo(app.ctl, p));
     const name = lod === "near" ? displayName(p) : firstName(p);
     el.append(h("span", { class: "m-person-text" }, h("span", { class: "m-person-name" }, name), lod === "near" ? h("span", { class: "m-person-dates" }, years) : null));
@@ -423,7 +429,7 @@ export function mountTree(app, root) {
     setHover(L.edges.filter((e) => (e.type === "partner" ? [e.a, e.b] : [e.child, ...e.parents]).includes(id)).map((e) => e.id), []);
     clearTimeout(tipTimer);
     const at = { clientX: ev.clientX, clientY: ev.clientY };
-    tipTimer = setTimeout(() => showTip(personTip(app.ctl.ix, app.ctl.tree.meta.homeId, id), at), 350);
+    tipTimer = setTimeout(() => showTip(personTip(app.ctl.ix, focusCenter(), id), at), 350);
   });
   nodeLayer.addEventListener("pointermove", (ev) => { if (ev.target.closest?.(".m-person")) moveTip(ev); });
   nodeLayer.addEventListener("pointerout", (ev) => {

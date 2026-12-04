@@ -571,4 +571,7 @@ export const DE = {
   "Highlight": "Hervorheben",
   "Direct Blood Line": "Direkte Blutlinie",
   "Ancestors and Descendants by Birth": "Vorfahren und Nachkommen durch Geburt",
+  "Favorites": "Favoriten",
+  "Add to Favorites": "Zu Favoriten hinzufügen",
+  "Remove from Favorites": "Aus Favoriten entfernen",
 };

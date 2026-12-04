@@ -475,3 +475,23 @@ body { margin: 0; overflow: hidden; }
   .fam-kpivalue { font-size: 20px; }
   .fam-chart { padding: 14px; }
 }
+
+/* focus on someone other than the home person: home steps back in grey, the focus person gets the frame and pill */
+.fam-world .m-person[data-home][data-muted] { border-color: var(--border); }
+.fam-world .m-person[data-home][data-muted] .m-person-photo { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--border); }
+.fam-world .m-person[data-muted] .m-person-badge { background: var(--surface-2); color: var(--text-2); box-shadow: inset 0 0 0 1px var(--border); }
+.fam-world .m-person[data-lod="far"][data-home][data-muted] .m-person-photo { background: var(--surface-2); color: var(--text-2); }
+.fam-world .m-person[data-focusperson] { border: 2px solid var(--accent); }
+.fam-world .m-person[data-focusperson] .m-person-photo { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.fam-world .m-person[data-lod="far"][data-focusperson] .m-person-photo { background: linear-gradient(135deg, var(--accent-from), var(--accent-to)); color: var(--accent-ink); box-shadow: none; }
+.fam-world .m-person[data-lod="far"][data-focusperson] { border: 0; }
+/* home person picker: favourites with a star */
+.fam-homerow { display: flex; align-items: center; gap: 2px; }
+.fam-homerow .fam-homeitem { flex: 1; min-width: 0; }
+.fam-star { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: var(--radius-pill); background: none; color: var(--muted); cursor: pointer; }
+.fam-star svg { width: 15px; height: 15px; }
+.fam-star:hover { background: var(--surface-2); color: var(--text); }
+.fam-star[aria-pressed="true"] { color: var(--accent-text); }
+.fam-star[aria-pressed="true"] svg { fill: currentColor; }
+.fam-star:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.fam-homelist .m-pop-title { padding: 10px 10px 4px; }
