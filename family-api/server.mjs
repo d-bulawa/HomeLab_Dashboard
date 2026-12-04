@@ -19,11 +19,12 @@
 // Settings (environment): FAMILY_PORT, FAMILY_DATA_DIR, FAMILY_ALLOWED_ORIGINS,
 // FAMILY_AUTH (none | password | homeassistant), FAMILY_PASSWORD (with homeassistant: the
 // emergency password, accepted only while Home Assistant is unreachable), FAMILY_HA_URL,
-// FAMILY_HA_USERS, FAMILY_IMMICH_URL, FAMILY_MAX_FILE_MB.
+// FAMILY_HA_USERS, FAMILY_IMMICH_URL, FAMILY_MAX_FILE_MB, FAMILY_UID/FAMILY_GID (when started
+// as root: owner of the data folder and the user the server then runs as).
 
 import http from "node:http";
 import fs from "node:fs/promises";
-import { createReadStream } from "node:fs";
+import { createReadStream, mkdirSync, statSync, readdirSync, chownSync, lstatSync, accessSync, constants as fsConstants } from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
@@ -41,6 +42,26 @@ const IMMICH_URL = String(env.FAMILY_IMMICH_URL || "").replace(/\/+$/, "");
 const MAX_FILE = Number(env.FAMILY_MAX_FILE_MB || 20) * 1024 * 1024;
 const MAX_TREE = 16 * 1024 * 1024;
 const VERSION = "1";
+
+// Started as root with FAMILY_UID (the compose file does this): make the data folder ours,
+// then drop to that user for good. Docker creates a missing bind-mount folder as root, which
+// the PUID user could not write to.
+if (process.getuid?.() === 0 && env.FAMILY_UID) {
+  const uid = Number(env.FAMILY_UID), gid = Number(env.FAMILY_GID || env.FAMILY_UID);
+  mkdirSync(DATA, { recursive: true });
+  const own = (p) => {
+    const st = lstatSync(p);
+    if (st.uid !== uid || st.gid !== gid) chownSync(p, uid, gid);
+    if (st.isDirectory()) for (const n of readdirSync(p)) own(path.join(p, n));
+  };
+  // Docker Desktop on Windows may refuse chown on its drive mounts; those are writable anyway
+  try { if (statSync(DATA).uid !== uid) own(DATA); } catch (err) { console.warn(`family-api: could not take over ${DATA} (${err.code}), continuing`); }
+  process.setgroups?.([gid]);
+  process.setgid(gid);
+  process.setuid(uid);
+}
+if (process.getuid?.() === 0) console.warn("family-api: running as root; set FAMILY_UID to drop privileges");
+try { accessSync(DATA, fsConstants.W_OK); } catch { console.error(`family-api: ${DATA} is not writable for uid ${process.getuid?.()}; create it as the PUID user or fix its owner`); }
 
 const TREE = path.join(DATA, "tree.json");
 const FILES = path.join(DATA, "files");

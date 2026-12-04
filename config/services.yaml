@@ -89,7 +89,7 @@
     # Gleiche Origin wie das Dashboard → teilt Sprache/Theme.
     - Mace Family:
         icon: mdi-family-tree
-        href: /tools/family/
+        href: /tools/family/index.html
         description: Family tree with photos, documents and dates.
 
     - Music Assistant:
@@ -113,7 +113,7 @@
     # Steuert Music Assistant per WebSocket; URL/Token siehe README „Music Player“.
     - Music Player:
         icon: mdi-playlist-music
-        href: /tools/music-player/
+        href: /tools/music-player/index.html
         description: Browse the library, build playlists and control playback.
 
     - PDF Editor:

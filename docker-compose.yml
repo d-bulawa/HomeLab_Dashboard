@@ -41,16 +41,18 @@ services:
 
   # Mace Family: kleines Backend für den Stammbaum (tools/family/). Kein eigenes Image,
   # nur das offizielle Node-Image mit server.mjs (read-only eingehängt). Daten liegen in
-  # ./family-data (tree.json, files/, backups/, changes.jsonl) – Ordner vorher anlegen,
-  # damit er dem PUID-User gehört. Nur im LAN/VPN erreichbar machen.
+  # ./family-data (tree.json, files/, backups/, changes.jsonl). Der Server startet als root,
+  # übergibt den Ordner an PUID:PGID und läuft danach nur noch als dieser Benutzer.
+  # Nur im LAN/VPN erreichbar machen.
   family-api:
     image: node:22-alpine
     container_name: family-api
-    user: "${PUID:-1000}:${PGID:-1000}"
     working_dir: /app
     command: ["node", "server.mjs"]
     environment:
       - TZ=${TZ:-Europe/Berlin}
+      - FAMILY_UID=${PUID:-1000}
+      - FAMILY_GID=${PGID:-1000}
       - FAMILY_PORT=8787
       - FAMILY_DATA_DIR=/data
       - FAMILY_ALLOWED_ORIGINS=${FAMILY_ALLOWED_ORIGINS:-http://localhost:3000}
@@ -68,6 +70,10 @@ services:
     read_only: true
     cap_drop:
       - ALL
+    cap_add:          # nur für den Start: Datenordner übernehmen, dann Rechte abgeben
+      - CHOWN
+      - SETUID
+      - SETGID
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped

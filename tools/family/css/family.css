@@ -229,6 +229,20 @@ body { margin: 0; overflow: hidden; }
 .fam-fab { display: none; }
 
 /* ── phone ── */
+/* Tablet (iPad portrait/landscape): compact header so brand, tabs and actions fit */
+@media (min-width: 761px) and (max-width: 1280px) {
+  .fam-header { padding: 10px 18px; column-gap: 12px; }
+  .fam-header .m-actions { gap: 6px; }
+  .fam-viewtabs .m-tab { padding: 8px 12px; }
+  .fam-viewtabs .m-tab span, .fam-addbtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fam-addbtn { width: 46px; padding: 0; }
+  .fam-editgroup .fam-save { font-size: 0; gap: 0; padding: 0 10px; }
+}
+/* small tablets (iPad mini portrait): redo moves into the "…" menu, home link goes */
+@media (min-width: 761px) and (max-width: 900px) {
+  .fam-redo, .fam-header .m-actions > a { display: none; }
+}
+
 @media (max-width: 760px) {
   .fam-header { min-height: 64px; padding: 8px 12px; column-gap: 8px; grid-template-columns: minmax(0, 1fr) auto; }
   .fam-header .m-brand { --t: 18px; --s: 11px; gap: 10px; }

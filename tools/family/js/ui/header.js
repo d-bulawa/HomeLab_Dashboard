@@ -3,7 +3,7 @@
 // import), link back to the dashboard and the avatar with the profile popover
 // (dark mode, EN/DE, connection).
 
-import { h, icon, iconButton, clear, nextId, isPhone } from "./dom.js";
+import { h, icon, iconButton, clear, nextId } from "./dom.js";
 import { openPopover, closePopover, menuKeys } from "./popover.js";
 import { t, tn, getLang, setLang, setTheme } from "../i18n.js";
 import { displayName, searchText } from "../model/model.js";
@@ -165,7 +165,7 @@ export function mountHeader(app, root) {
       content: (close) => {
         const item = (ic, text, fn) => h("button", { type: "button", role: "menuitem", class: "m-item fam-menuitem", onclick: () => { close(); fn(); } }, icon(ic), h("span", { class: "m-item-name" }, text));
         const m = h("div", { role: "none" },
-          isPhone() && store.get().canRedo ? item("redo", t("Redo"), () => app.redo()) : null,
+          window.matchMedia("(max-width: 900px)").matches && store.get().canRedo ? item("redo", t("Redo"), () => app.redo()) : null,
           item("history", t("Changes and backups"), () => app.openHistory()),
           item("download", t("Export archive"), () => app.exportArchive()),
           item("upload", t("Import archive"), () => app.importArchive()));
