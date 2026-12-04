@@ -5,6 +5,7 @@ import { h, clear } from "./dom.js";
 import { openDialog } from "./dialogs.js";
 import { field, input, select, dateInput, optionGroup } from "./forms.js";
 import { t } from "../i18n.js";
+import { genderField } from "./panel.js";
 import {
   addPerson, addParent, ensureUnion, findUnion, linkChild, displayName, firstName,
   partnersOf, parentUnionsOf, wouldCycle, UNION_KINDS, CHILD_RELS, buildIndex,
@@ -27,7 +28,8 @@ export function openAddDialog(app, anchorId = null, rel = null) {
   const surname = input("");
   const birthName = input("");
   const birthPlace = input("");
-  const gender = input("", { list: "fam-genders" });
+  let gender = "";
+  const genderEl = genderField("", (g) => { gender = g; });
   const birth = dateInput(null, { label: t("Born") });
   const start = dateInput(null, { label: t("Since") });
   const error = h("div", { class: "fam-formerror", role: "alert" });
@@ -49,10 +51,10 @@ export function openAddDialog(app, anchorId = null, rel = null) {
   function renderPerson() {
     if (mode === "new") {
       clear(personBox,
-        h("div", { class: "fam-grid2" }, field(t("Given names"), given), field(t("Surname"), surname)),
-        h("div", { class: "fam-grid2" }, field(t("Birth name"), birthName, { hint: t("If the surname changed") }), field(t("Gender"), gender, { hint: t("Optional, free text") })),
-        h("div", { class: "fam-grid2" }, birth.el, field(t("Birthplace"), birthPlace)),
-        h("datalist", { id: "fam-genders" }, ["Female", "Male", "Non-binary"].map((g) => h("option", { value: t(g) }))));
+        h("div", { class: "fam-grid2" }, field(t("First name"), given), field(t("Surname"), surname)),
+        field(t("Birth name"), birthName, { hint: t("If the surname changed") }),
+        genderEl,
+        birth.el, field(t("Birthplace"), birthPlace));
     } else {
       fillExisting();
       clear(personBox, field(t("Find a person"), filter), existing);
@@ -119,7 +121,7 @@ export function openAddDialog(app, anchorId = null, rel = null) {
         if (mode === "new") {
           const bd = birth.value();
           id = addPerson(d, {
-            given: given.value.trim(), surname: surname.value.trim(), birthName: birthName.value.trim(), gender: gender.value.trim(),
+            given: given.value.trim(), surname: surname.value.trim(), birthName: birthName.value.trim(), gender,
             birth: { date: bd, place: birthPlace.value.trim() }, updatedBy: app.userName,
           }).id;
         }

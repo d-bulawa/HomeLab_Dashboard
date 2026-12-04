@@ -8,9 +8,9 @@
 //   files:  { [id]: FileMeta },  // attachments and photos stored by the backend
 // }
 //
-// Person: { id, given, surname, birthName, nickname, gender,
+// Person: { id, given, middle, surname, birthName, nickname, gender ("female" | "male" | "diverse" | ""),
 //           birth: { date, place }, death: { date, place } | null, deceased,
-//           occupation, residence, notes, contact: { phone, email, address },
+//           occupation, residence, notes,
 //           photo (file id), photos: [file id], attachments: [file id],
 //           tags: [], immichId, private, createdAt, updatedAt, updatedBy }
 // Union:  { id, partners: [personId, personId | null], kind: "married" | "partner" | "divorced" | "unknown",
@@ -22,7 +22,7 @@
 // Functions named like verbs (addPerson, linkChild…) mutate the tree they get; callers
 // work on a draft copy (see history.js), so undo and conflict handling stay simple.
 
-import { sortKey, surelyBefore, yearsBetween, isDate, range } from "./dates.js";
+import { sortKey, surelyBefore, yearsBetween, isDate, range, precision } from "./dates.js";
 
 export const SCHEMA = 1;
 export const UNION_KINDS = ["married", "partner", "divorced", "unknown"];
@@ -42,10 +42,9 @@ const str = (v) => (typeof v === "string" ? v.trim() : "");
 export function blankPerson(fields = {}) {
   return {
     id: fields.id || newId("p"),
-    given: "", surname: "", birthName: "", nickname: "", gender: "",
+    given: "", middle: "", surname: "", birthName: "", nickname: "", gender: "",
     birth: { date: null, place: "" }, death: null, deceased: false,
     occupation: "", residence: "", notes: "",
-    contact: { phone: "", email: "", address: "" },
     photo: null, photos: [], attachments: [], tags: [],
     immichId: null, private: false,
     ...fields,
@@ -140,7 +139,7 @@ export function sortByBirth(tree, list) {
 export function multipleBirthOf(ix, pid) {
   const me = ix.tree.people[pid];
   const d = me?.birth?.date;
-  if (!d || d.q !== "exact" || d.v.length < 10) return [];
+  if (!d || d.q !== "exact" || precision(d.v) !== "day") return [];
   return siblingsOf(ix, pid).full.filter((id) => {
     const o = ix.tree.people[id].birth?.date;
     return o && o.q === "exact" && o.v === d.v;
@@ -166,20 +165,40 @@ export const wouldCycle = (ix, parent, child) => parent === child || isAncestor(
 
 // ── names and labels ──
 
+/** The name used in the tree, the list and messages: nickname (else first name) and surname. */
 export function displayName(p) {
   if (!p) return "";
-  const name = [str(p.given), str(p.surname)].filter(Boolean).join(" ");
-  return name || str(p.nickname) || str(p.birthName) || "?";
+  const name = [str(p.nickname) || str(p.given), str(p.surname)].filter(Boolean).join(" ");
+  return name || str(p.birthName) || "?";
 }
-export function firstName(p) { return str(p?.given).split(/\s+/)[0] || str(p?.nickname) || displayName(p); }
+/** First, middle and surname, for the detail panel. */
+export function fullName(p) {
+  if (!p) return "";
+  return [str(p.given), str(p.middle), str(p.surname)].filter(Boolean).join(" ") || displayName(p);
+}
+export function firstName(p) { return str(p?.nickname) || str(p?.given).split(/\s+/)[0] || displayName(p); }
 export function initials(p) {
-  const g = str(p?.given)[0] || "", s = str(p?.surname)[0] || str(p?.birthName)[0] || "";
+  const g = (str(p?.nickname) || str(p?.given))[0] || "", s = str(p?.surname)[0] || str(p?.birthName)[0] || "";
   return ((g + s) || displayName(p).slice(0, 2)).toUpperCase();
+}
+
+export const GENDERS = ["female", "male", "diverse"];
+const GENDER_WORDS = {
+  female: ["female", "weiblich", "w", "f", "frau", "woman"],
+  male: ["male", "männlich", "maennlich", "m", "mann", "man"],
+  diverse: ["diverse", "divers", "d", "x", "non-binary", "nonbinary", "non binary", "nicht-binär", "nichtbinär"],
+};
+/** "female" | "male" | "diverse" | "" — also understands free text from older entries. */
+export function genderOf(p) {
+  const g = str(p?.gender).toLowerCase();
+  if (!g) return "";
+  for (const [k, words] of Object.entries(GENDER_WORDS)) if (words.includes(g)) return k;
+  return "";
 }
 export const isDeceased = (p) => !!(p && (p.deceased || p.death?.date || p.death?.place));
 
 export function searchText(p) {
-  return [p.given, p.surname, p.birthName, p.nickname, p.birth?.place, p.residence, p.occupation, ...(p.tags || [])]
+  return [p.given, p.middle, p.surname, p.birthName, p.nickname, p.birth?.place, p.residence, p.occupation, ...(p.tags || [])]
     .filter(Boolean).join(" ").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
@@ -199,6 +218,7 @@ export function updatePerson(tree, id, patch) {
   const p = tree.people[id];
   if (!p) return null;
   Object.assign(p, patch, { updatedAt: now() });
+  delete p.contact; // contact details are no longer kept
   return p;
 }
 
@@ -361,6 +381,7 @@ export function validateTree(input) {
   for (const [id, p] of Object.entries(input.people || {})) {
     if (!p || typeof p !== "object" || p.id !== id) throw new Error("Broken person entry");
     t.people[id] = blankPerson({ ...p, id });
+    delete t.people[id].contact;
   }
   for (const [id, u] of Object.entries(input.unions || {})) {
     if (!u || u.id !== id || !Array.isArray(u.partners) || !Array.isArray(u.children)) throw new Error("Broken relationship entry");

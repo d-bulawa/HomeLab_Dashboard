@@ -86,6 +86,11 @@ async function start() {
       store.set({ focusId: null });
     },
     openAdd(anchor, rel) { openAddDialog(app, anchor, rel); },
+    toggleFold(id) {
+      const c = new Set(store.get().collapsed);
+      if (c.has(id)) c.delete(id); else c.add(id);
+      store.set({ collapsed: [...c] });
+    },
     undo() { const e = ctl.undo(); if (e) toast(t("Undone: {what}", { what: e.label })); },
     redo() { const e = ctl.redo(); if (e) toast(t("Redone: {what}", { what: e.label })); },
     retrySave() { ctl.retryNow(); },

@@ -48,7 +48,6 @@ const P = [
   ["clara", "Clara", "Mace", "", D("1987-07-19"), "Hamburg", null, "", { occupation: "Doctor", residence: "Berlin" }],
   ["jonas", "Jonas", "Mace", "", D("1989-03-14"), "Hamburg", null, "", {
     occupation: "Mechanical engineer", residence: "Lübeck", tags: ["Engineer"], immichId: "im-jonas",
-    contact: { phone: "+49 170 0000000", email: "jonas@example.org", address: "" },
   }],
   ["lea", "Lea", "Mace", "Berger", D("1991-09-02"), "Lübeck", null, "", { occupation: "Teacher", residence: "Lübeck", immichId: "im-lea" }],
   ["paul", "Paul", "Berger", "", D("1996-12-01"), "Lübeck", null, "", { occupation: "Student", residence: "Kiel" }],
@@ -95,7 +94,7 @@ export function mockFamily() {
     tree.people[pid] = {
       id: pid, given, surname, birthName, nickname: "", gender: "",
       birth: { date: bd, place: bp }, death: dd || dp ? { date: dd, place: dp } : null, deceased: !!dd,
-      occupation: "", residence: "", notes: "", contact: { phone: "", email: "", address: "" },
+      occupation: "", residence: "", notes: "",
       photo: null, photos: [], attachments: [], tags: [], immichId: null, private: false,
       createdAt: "2026-11-20T18:00:00.000Z", updatedAt: now, updatedBy: "Jonas",
       ...extra,
@@ -128,6 +127,12 @@ export function mockFamily() {
   F("f_peter_photo", "peter.jpg", "image/jpeg", 46100, "Portrait", D("2020"), "Photo");
   F("f_anna_photo", "anna.jpg", "image/jpeg", 45800, "Portrait", D("2020"), "Photo");
   const p = tree.people;
+  // genders (most people; a few stay open, as in real data)
+  const FEMALE = ["grete", "erna", "luise", "marta", "hilde", "ruth", "ida", "anna", "rita", "elise", "marie", "sabine", "petra", "clara", "lea", "nora", "sofie", "mara", "emma", "mila", "ida2", "lina"];
+  const MALE = ["wilhelm", "ernst", "friedrich", "heinrich", "walter", "karlv", "hans", "karlw", "peter", "uwe", "thomas", "jens", "jonas", "paul", "finn", "ben", "tim", "jakob", "theo"];
+  for (const x of FEMALE) p[`p_${x}`].gender = "female";
+  for (const x of MALE) p[`p_${x}`].gender = "male";
+  p.p_jonas.middle = "Peter";
   p.p_heinrich.photo = "f_heinrich_photo";
   p.p_heinrich.attachments = ["f_heinrich_death", "f_heinrich_wedding", "f_heinrich_letter"];
   p.p_heinrich.photos = ["f_heinrich_wedding"];

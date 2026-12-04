@@ -7,6 +7,7 @@ const PERSIST = {
   ext: "fam-ext",            // extension chips
   others: "fam-others",      // dim | hide
   focusId: "fam-focus",
+  collapsed: "fam-collapsed", // people whose descendants are folded away in the tree
 };
 
 function load(key, fallback) {
@@ -34,6 +35,7 @@ export function createStore(initial = {}) {
     ext: load(PERSIST.ext, []),
     others: load(PERSIST.others, "dim"),
     focusId: load(PERSIST.focusId, null),
+    collapsed: load(PERSIST.collapsed, []),
     canUndo: false, canRedo: false, undoLabel: "", redoLabel: "",
     ...initial,
   };

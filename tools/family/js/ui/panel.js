@@ -3,27 +3,28 @@
 
 import { h, icon, iconButton, clear, isPhone, nextId } from "./dom.js";
 import { confirmInline, openCrop } from "./dialogs.js";
-import { field, input, textarea, select, dateInput } from "./forms.js";
+import { field, input, textarea, select, dateInput, keyDate } from "./forms.js";
 import { attachmentsSection } from "./attachments.js";
 import { immichSection } from "./immich-ui.js";
 import { photo, lifeLine } from "./person.js";
 import { t, getLang, formatStamp } from "../i18n.js";
 import {
-  displayName, firstName, isDeceased, partnersOf, childrenOf, parentsOf, siblingsOf, stepParentsOf,
+  displayName, fullName, firstName, genderOf, GENDERS, isDeceased, partnersOf, childrenOf, parentsOf, siblingsOf, stepParentsOf,
   anomaliesOf, updatePerson, deletePerson, removeUnion, unlinkChild, setChildRel, multipleBirthOf, UNION_KINDS, CHILD_RELS,
 } from "../model/model.js";
 import { formatDate, formatYear, isDate, age, today, yearOf } from "../model/dates.js";
 import { aroundBirth } from "../model/events.js";
-import { relationLabel } from "../model/focus.js";
+import { relationLabel, genderedLabel } from "../model/focus.js";
 import { checkFile } from "../data/store.js";
 
+export const GENDER_LABEL = { female: "Female", male: "Male", diverse: "Diverse" };
 const KIND = { married: "Married", partner: "Partners", divorced: "Divorced", unknown: "Unknown" };
 const REL = { biological: "Biological", adopted: "Adopted", foster: "Foster", step: "Step" };
 
 export function mountPanel(app, root) {
   const { store } = app;
   const panel = h("aside", { class: "m-panel fam-panel", "aria-labelledby": "fam-panel-name", tabindex: "-1" });
-  root.append(panel);
+  clear(root, panel); // remount (language change) replaces the old panel
   let lastId = null;
 
   function render() {
@@ -68,7 +69,7 @@ export function mountPanel(app, root) {
     return h("div", { class: "m-panel-head fam-panelhead" },
       photo(app.ctl, p, { cls: "m-panel-photo" }),
       h("div", { class: "fam-headtext" },
-        h("h2", { class: "m-panel-name", id: "fam-panel-name" }, displayName(p)),
+        h("h2", { class: "m-panel-name", id: "fam-panel-name" }, fullName(p)),
         sub ? h("div", { class: "m-panel-sub" }, sub) : null,
         h("div", { class: "fam-tags" }, tags)),
       h("div", { class: "fam-headactions" }, iconButton("x", t("Close details"), () => app.closePanel(), { size: "xs", cls: "fam-close" }), tabs));
@@ -92,15 +93,12 @@ export function mountPanel(app, root) {
     }
     if (p.birthName && p.birthName !== p.surname) fact(t("Birth name"), p.birthName);
     fact(t("Nickname"), p.nickname);
-    fact(t("Gender"), p.gender);
+    fact(t("Gender"), genderOf(p) ? t(GENDER_LABEL[genderOf(p)]) : p.gender);
     fact(t("Occupation"), p.occupation);
     fact(t("Lives in"), isDeceased(p) ? "" : p.residence);
     fact(t("Lived in"), isDeceased(p) ? p.residence : "");
     const mb = multipleBirthOf(app.ctl.ix, p.id);
     if (mb.length) fact(mb.length === 1 ? t("Twin of") : t("Multiple birth with"), mb.map((id) => displayName(app.ctl?.tree.people[id])).join(", "));
-    fact(t("Phone"), p.contact?.phone);
-    fact(t("Email"), p.contact?.email);
-    fact(t("Address"), p.contact?.address);
     fact(t("Notes"), p.notes ? h("span", { class: "fam-notes" }, p.notes) : "");
     if (facts.length) out.push(section(t("Details"), h("dl", { class: "m-facts" }, facts)));
 
@@ -148,19 +146,20 @@ export function mountPanel(app, root) {
     for (const pr of partnersOf(ix, p.id)) {
       const u = pr.union;
       const s = isDate(u.start) ? formatYear(u.start, lang) : "", e = isDate(u.end) ? formatYear(u.end, lang) : "";
-      let sub = t(u.kind === "married" ? "Spouse" : u.kind === "divorced" ? "Former partner" : "Partner");
+      let sub = t(genderedLabel(u.kind === "married" ? "Spouse" : u.kind === "divorced" ? "Former partner" : "Partner", app.ctl.tree.people[pr.id]));
       if (u.kind === "married" && s) sub += ` · ${e ? t("married {a}–{b}", { a: s, b: e }) : t("married since {a}", { a: s })}`;
       else if (s || e) sub += ` · ${s || "?"}–${e || ""}`;
       rows.push(relRow(pr.id, sub));
     }
     for (const { id: c, rel } of childrenOf(ix, p.id)) {
-      rows.push(relRow(c, [t(rel === "biological" ? "Child" : rel === "adopted" ? "Adopted child" : rel === "foster" ? "Foster child" : "Stepchild"), yr(c)].filter(Boolean).join(" · ")));
+      rows.push(relRow(c, [t(genderedLabel(rel === "biological" ? "Child" : rel === "adopted" ? "Adopted child" : rel === "foster" ? "Foster child" : "Stepchild", app.ctl.tree.people[c])), yr(c)].filter(Boolean).join(" · ")));
     }
-    for (const par of parentsOf(ix, p.id)) rows.push(relRow(par.id, t(par.rel === "biological" ? "Parent" : par.rel === "adopted" ? "Adoptive parent" : par.rel === "foster" ? "Foster parent" : "Step-parent")));
-    for (const sp of stepParentsOf(ix, p.id)) rows.push(relRow(sp, t("Step-parent")));
+    const g = (label, id) => t(genderedLabel(label, app.ctl.tree.people[id]));
+    for (const par of parentsOf(ix, p.id)) rows.push(relRow(par.id, g(par.rel === "biological" ? "Parent" : par.rel === "adopted" ? "Adoptive parent" : par.rel === "foster" ? "Foster parent" : "Step-parent", par.id)));
+    for (const sp of stepParentsOf(ix, p.id)) rows.push(relRow(sp, g("Step-parent", sp)));
     const sib = siblingsOf(ix, p.id);
-    for (const s of sib.full) rows.push(relRow(s, [t("Sibling"), yr(s)].filter(Boolean).join(" · ")));
-    for (const s of sib.half) rows.push(relRow(s, [t("Half-sibling"), yr(s)].filter(Boolean).join(" · ")));
+    for (const s of sib.full) rows.push(relRow(s, [g("Sibling", s), yr(s)].filter(Boolean).join(" · ")));
+    for (const s of sib.half) rows.push(relRow(s, [g("Half-sibling", s), yr(s)].filter(Boolean).join(" · ")));
     if (!rows.length) return section(t("Relationships"), h("p", { class: "m-hint" }, t("No relationships yet.")),
       app.readOnly ? null : h("button", { type: "button", class: "m-pill", onclick: () => app.openAdd(p.id, null) }, t("Add a relative")));
     return section(t("Relationships"), h("div", { class: "fam-rels" }, rows));
@@ -175,11 +174,11 @@ export function mountPanel(app, root) {
   function editBody(p) {
     const name = displayName(p);
     const set = (patch, label = { code: "Edited {name}", vars: { name } }) => app.ctl.edit(label, (d) => updatePerson(d, p.id, { ...patch, updatedBy: app.userName }));
-    const text = (label, key, value, setter, attrs = {}) => {
+    const text = (label, key, value, setter, attrs = {}, hint = "") => {
       const el = input(value || "", { "data-k": key, ...attrs });
       // deferred, so that Tab has moved focus before the panel re-renders (focus is then restored)
       el.addEventListener("change", () => setTimeout(() => setter(el.value.trim())));
-      return field(label, el);
+      return field(label, el, hint ? { hint } : undefined);
     };
     const area = (label, key, value, setter) => {
       const el = textarea(value || "", { "data-k": key, rows: "4" });
@@ -213,34 +212,29 @@ export function mountPanel(app, root) {
 
     // names
     out.push(section(t("Name"),
-      h("div", { class: "fam-grid2" }, text(t("Given names"), "given", p.given, (v) => set({ given: v })), text(t("Surname"), "surname", p.surname, (v) => set({ surname: v }))),
-      h("div", { class: "fam-grid2" }, text(t("Birth name"), "birthName", p.birthName, (v) => set({ birthName: v })), text(t("Nickname"), "nickname", p.nickname, (v) => set({ nickname: v }))),
-      text(t("Gender"), "gender", p.gender, (v) => set({ gender: v }), { list: "fam-genders" }),
-      h("datalist", { id: "fam-genders" }, ["Female", "Male", "Non-binary"].map((g) => h("option", { value: t(g) })))));
-
+      h("div", { class: "fam-grid2" }, text(t("First name"), "given", p.given, (v) => set({ given: v })), text(t("Middle names"), "middle", p.middle, (v) => set({ middle: v }))),
+      h("div", { class: "fam-grid2" }, text(t("Surname"), "surname", p.surname, (v) => set({ surname: v })), text(t("Birth name"), "birthName", p.birthName, (v) => set({ birthName: v }))),
+      text(t("Nickname"), "nickname", p.nickname, (v) => set({ nickname: v }), {}, t("Shown instead of the first name in the tree and the list.")),
+      genderField(genderOf(p), (g) => set({ gender: g }), "gender")));
     // life
     const bd = dateInput(p.birth?.date, { label: t("Birth date"), onChange: (v) => set({ birth: { ...p.birth, date: v } }) });
-    bd.el.querySelector("input").dataset.k = "birth";
+    keyDate(bd, "birth");
     const dec = h("button", { type: "button", class: "m-switch", role: "switch", "data-k": "deceased", "aria-checked": String(isDeceased(p)), "aria-labelledby": "fam-dec-l",
       onclick: () => { const on = !isDeceased(p); set(on ? { deceased: true, death: p.death || { date: null, place: "" } } : { deceased: false, death: null }); } });
     const life = [
-      h("div", { class: "fam-grid2" }, bd.el, text(t("Birthplace"), "birthPlace", p.birth?.place, (v) => set({ birth: { ...p.birth, place: v } }))),
+      bd.el, h("div", {}, text(t("Birthplace"), "birthPlace", p.birth?.place, (v) => set({ birth: { ...p.birth, place: v } }))),
       h("div", { class: "m-row fam-switchrow" }, h("span", { id: "fam-dec-l" }, t("Deceased")), dec),
     ];
     if (isDeceased(p)) {
       const dd = dateInput(p.death?.date, { label: t("Date of death"), onChange: (v) => set({ deceased: true, death: { ...(p.death || {}), date: v } }) });
-      dd.el.querySelector("input").dataset.k = "death";
-      life.push(h("div", { class: "fam-grid2" }, dd.el, text(t("Place of death"), "deathPlace", p.death?.place, (v) => set({ deceased: true, death: { ...(p.death || {}), place: v } }))));
+      keyDate(dd, "death");
+      life.push(dd.el, h("div", {}, text(t("Place of death"), "deathPlace", p.death?.place, (v) => set({ deceased: true, death: { ...(p.death || {}), place: v } }))));
     }
     life.push(h("div", { class: "fam-grid2" }, text(t("Occupation"), "occupation", p.occupation, (v) => set({ occupation: v })), text(isDeceased(p) ? t("Lived in") : t("Lives in"), "residence", p.residence, (v) => set({ residence: v }))));
     out.push(section(t("Life"), ...life));
 
     const hints = anomaliesOf(app.ctl.ix, p.id);
     if (hints.length) out.push(h("div", { class: "fam-hints" }, hints.map((x) => h("div", { class: "m-notice", "data-level": "warn" }, h("span", {}, h("b", {}, t("Please check: ")), t(x.code, x.vars))))));
-
-    out.push(section(t("Contact"), h("p", { class: "m-hint" }, t("Optional. Only for people who agreed.")),
-      h("div", { class: "fam-grid2" }, text(t("Phone"), "phone", p.contact?.phone, (v) => set({ contact: { ...p.contact, phone: v } }), { type: "tel" }), text(t("Email"), "email", p.contact?.email, (v) => set({ contact: { ...p.contact, email: v } }), { type: "email" })),
-      text(t("Address"), "address", p.contact?.address, (v) => set({ contact: { ...p.contact, address: v } }))));
 
     out.push(section(t("Notes and tags"), area(t("Notes"), "notes", p.notes, (v) => set({ notes: v })),
       text(t("Tags"), "tags", (p.tags || []).join(", "), (v) => set({ tags: [...new Set(v.split(",").map((x) => x.trim()).filter(Boolean))] }), { placeholder: t("Separate with commas") })));
@@ -274,14 +268,14 @@ export function mountPanel(app, root) {
       const lab = { code: "Changed the relationship of {a} and {b}", vars: { a: name, b: other } };
       const kind = select(UNION_KINDS.map((k) => [k, t(KIND[k])]), u.kind, { "data-k": `kind-${u.id}`, "aria-label": t("Relationship with {name}", { name: other }) });
       kind.addEventListener("change", () => app.ctl.edit(lab, (d) => { d.unions[u.id].kind = kind.value; }));
-      const sd = dateInput(u.start, { label: t("From"), onChange: (v) => app.ctl.edit(lab, (d) => { d.unions[u.id].start = v; }) });
-      const ed = dateInput(u.end, { label: t("Until"), onChange: (v) => app.ctl.edit(lab, (d) => { d.unions[u.id].end = v; }) });
+      const sd = keyDate(dateInput(u.start, { label: t("From"), onChange: (v) => app.ctl.edit(lab, (d) => { d.unions[u.id].start = v; }) }), `start-${u.id}`);
+      const ed = keyDate(dateInput(u.end, { label: t("Until"), onChange: (v) => app.ctl.edit(lab, (d) => { d.unions[u.id].end = v; }) }), `end-${u.id}`);
       const rm = h("button", { type: "button", class: "m-pill", "data-k": `rm-${u.id}` }, t("Remove partnership"));
       rm.addEventListener("click", () => confirmInline(rm, {
         text: u.children.length ? t("Remove the partnership with {name}? Their children stay with each parent.", { name: other }) : t("Remove the partnership with {name}?", { name: other }),
         confirm: t("Remove"), onConfirm: () => app.ctl.edit({ code: "Removed the partnership of {a} and {b}", vars: { a: name, b: other } }, (d) => removeUnion(d, u.id)),
       }));
-      rows.push(h("div", { class: "fam-reledit" }, relRow(pr.id, t("Partner")), field(t("Relationship"), kind), h("div", { class: "fam-grid2" }, sd.el, ed.el), rm));
+      rows.push(h("div", { class: "fam-reledit" }, relRow(pr.id, t("Partner")), field(t("Relationship"), kind), sd.el, ed.el, rm));
     }
     for (const par of parentsOf(ix, p.id)) {
       const other = displayName(app.ctl?.tree.people[par.id]);
@@ -356,4 +350,19 @@ export function mountPanel(app, root) {
 
 function saveText(st) {
   return st === "saved" ? t("Changes are saved automatically") : st === "error" ? t("Not saved") : st === "conflict" ? t("Conflict") : t("Saving…");
+}
+
+/** Gender as a choice of three; selecting the chosen one again clears it. */
+export function genderField(value, onChange, key = "") {
+  const id = nextId("fam-gender");
+  let cur = value || "";
+  const seg = h("div", { class: "m-seg fam-genderseg", role: "group", "aria-labelledby": id });
+  const render = () => { for (const b of seg.children) b.setAttribute("aria-pressed", String(b.dataset.value === cur)); };
+  for (const g of GENDERS) {
+    seg.append(h("button", { type: "button", "data-value": g, "data-k": key ? `${key}-${g}` : null,
+      onclick: () => { cur = cur === g ? "" : g; render(); onChange(cur); } }, t(GENDER_LABEL[g])));
+  }
+  render();
+  return h("div", { class: "m-field" }, h("span", { class: "m-label", id }, t("Gender")), seg,
+    h("span", { class: "m-hint" }, t("Optional. Used for words like aunt or uncle.")));
 }

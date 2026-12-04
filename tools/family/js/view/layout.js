@@ -174,11 +174,17 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
   function flipBlocks(row) {
     for (const b of row) {
       if (b.members.length < 2) continue;
+      // siblings of the blood member in this row: the blood member should face them
+      const g = groupOf(b);
+      const sibs = g.m ? row.filter((o) => o !== b && groupOf(o).key === g.key) : [];
+      const sibX = sibs.length ? sibs.reduce((acc, o) => acc + o.left + o.width / 2, 0) / sibs.length : null;
       const cost = (ms) => ms.reduce((acc, m, i) => {
+        const x = b.left + i * (NODE_W + PARTNER_GAP) + NODE_W / 2;
+        if (m === g.m && sibX != null) acc += 1.5 * Math.abs(x - sibX);
         const ps = unionsOfChild.get(m) || [];
         if (!ps.length) return acc;
         const px = ps.reduce((s, x) => s + unionPos(x).x, 0) / ps.length;
-        return acc + Math.abs(b.left + i * (NODE_W + PARTNER_GAP) + NODE_W / 2 - px);
+        return acc + Math.abs(x - px);
       }, 0);
       const rev = [...b.members].reverse();
       if (cost(rev) + 1 < cost(b.members)) b.members = rev;
@@ -221,7 +227,14 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
       gr.items.push(i); gr.s += (wishes[i].d + b.width / 2) * w; gr.w += w;
     });
     const list = [...groups.values()].sort((a, c) => a.comp - c.comp || a.s / a.w - c.s / c.w || a.first - c.first);
-    const idx = list.flatMap((gr) => gr.items.sort((i, j) => bloodBirth(row[i]) - bloodBirth(row[j]) || i - j));
+    // within a sibling group: married siblings whose partner stands on the left go first,
+    // those with the partner on the right last, so the siblings stay together on one side
+    const side = (b) => {
+      if (b.members.length < 2) return 1;
+      const i = b.members.indexOf(groupOf(b).m);
+      return i === 0 ? 2 : i === b.members.length - 1 ? 0 : 1;
+    };
+    const idx = list.flatMap((gr) => gr.items.sort((i, j) => side(row[i]) - side(row[j]) || bloodBirth(row[i]) - bloodBirth(row[j]) || i - j));
     const r2 = idx.map((i) => row[i]), w2 = idx.map((i) => wishes[i]);
     rows[g] = r2;
     place(r2, w2.map((w) => w.d), w2.map((w) => w.w));
@@ -269,11 +282,27 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
         const cn = nodes.get(c);
         const childTop = cn.y - NODE_H / 2;
         const barY = cn.y - ROW_H + NODE_H / 2 + 34 + (n % 4) * 9;
-        const startY = single ? uy : uy;
+        const startY = uy;
         const bar = Math.max(startY + 10, Math.min(barY, childTop - 12));
-        const d = `M${ux} ${startY}V${bar}H${cn.x}V${cn.y}`;
         const rel = x.u.children.find((k) => k.id === c)?.rel || {};
         const kinds = x.partners.map((p) => rel[p] || "biological");
+        const bio = x.partners.filter((p, i) => kinds[i] === "biological");
+        if (!single && bio.length === 1) {
+          // one parent by birth, the other a step / adoptive / foster parent: a solid line
+          // from the birth parent, and a dashed one from the couple that joins it
+          const other = x.partners.find((p) => p !== bio[0]);
+          const kind = rel[other];
+          const bn = nodes.get(bio[0]);
+          const by = bn.y + NODE_H / 2;
+          const bar2 = Math.max(by + 12, bar);
+          edges.push({ id: `c:${x.u.id}:${c}`, type: "child", union: x.u.id, child: c, parents: [bio[0]], kind: "biological", d: `M${bn.x} ${by}V${bar2}H${cn.x}V${cn.y}`, barY: bar2,
+            box: { minX: Math.min(bn.x, cn.x), maxX: Math.max(bn.x, cn.x), minY: by, maxY: cn.y } });
+          edges.push({ id: `s:${x.u.id}:${c}`, type: "child", union: x.u.id, child: c, parents: [other], kind, d: `M${ux} ${startY}V${bar2}H${bn.x}`, barY: bar2,
+            label: { x: (ux + bn.x) / 2, y: bar2 - 12 },
+            box: { minX: Math.min(ux, bn.x), maxX: Math.max(ux, bn.x), minY: startY, maxY: bar2 } });
+          continue;
+        }
+        const d = `M${ux} ${startY}V${bar}H${cn.x}V${cn.y}`;
         const kind = kinds.every((k) => k === "biological") ? "biological" : kinds.find((k) => k !== "biological");
         edges.push({ id: `c:${x.u.id}:${c}`, type: "child", union: x.u.id, child: c, parents: x.partners, kind, d, barY: bar,
           box: { minX: Math.min(ux, cn.x), maxX: Math.max(ux, cn.x), minY: startY, maxY: cn.y } });

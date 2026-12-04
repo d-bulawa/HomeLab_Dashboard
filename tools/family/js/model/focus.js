@@ -2,7 +2,41 @@
 // partners (current and former), children (any kind), parents and siblings including
 // half-siblings. Extensions add rings around it.
 
-import { partnersOf, childrenOf, parentsOf, siblingsOf, stepParentsOf } from "./model.js";
+import { partnersOf, childrenOf, parentsOf, siblingsOf, stepParentsOf, genderOf } from "./model.js";
+
+// Neutral relationship word → [female, male]. Used when the person's gender is known.
+// "Word|f" / "Word|m": same in English, different in German (t() drops the "|x").
+const GENDERED = {
+  "Spouse": ["Wife", "Husband"],
+  "Former partner": ["Former partner|f", "Former partner|m"],
+  "Partner": ["Partner|f", "Partner|m"],
+  "Child": ["Daughter", "Son"],
+  "Adopted child": ["Adopted daughter", "Adopted son"],
+  "Foster child": ["Foster daughter", "Foster son"],
+  "Stepchild": ["Stepdaughter", "Stepson"],
+  "Parent": ["Mother", "Father"],
+  "Adoptive parent": ["Adoptive mother", "Adoptive father"],
+  "Foster parent": ["Foster mother", "Foster father"],
+  "Step-parent": ["Stepmother", "Stepfather"],
+  "Sibling": ["Sister", "Brother"],
+  "Half-sibling": ["Half-sister", "Half-brother"],
+  "Grandparent": ["Grandmother", "Grandfather"],
+  "Great-grandparent": ["Great-grandmother", "Great-grandfather"],
+  "Grandchild": ["Granddaughter", "Grandson"],
+  "Aunt or uncle": ["Aunt", "Uncle"],
+  "Cousin": ["Cousin|f", "Cousin|m"],
+  "Niece or nephew": ["Niece", "Nephew"],
+  "Parent-in-law": ["Mother-in-law", "Father-in-law"],
+  "Sibling-in-law": ["Sister-in-law", "Brother-in-law"],
+};
+
+/** The gendered word for a neutral relationship label, by the other person's gender. */
+export function genderedLabel(label, person) {
+  const g = genderOf(person);
+  const pair = GENDERED[label];
+  if (!pair || (g !== "female" && g !== "male")) return label;
+  return pair[g === "female" ? 0 : 1];
+}
 
 export const EXTENSIONS = ["partnerFamily", "grandparents", "greatGrandparents", "cousins"];
 
@@ -49,8 +83,12 @@ export function focusSet(ix, id, { scope = "family", ext = [] } = {}) {
   return out;
 }
 
-/** The relationship of `other` to `me` in a few words, for the list and search results. */
+/** The relationship of `other` to `me` in a few words (gendered when known), for the tree, list and search. */
 export function relationLabel(ix, me, other) {
+  return genderedLabel(neutralRelation(ix, me, other), ix.tree.people[other]);
+}
+
+function neutralRelation(ix, me, other) {
   if (!me || !other) return "";
   if (me === other) return "Home person";
   const is = (list) => list.some((x) => (x.id ?? x) === other);
@@ -78,4 +116,34 @@ export function relationLabel(ix, me, other) {
   if (partnersOf(ix, me).some((pr) => { const s = siblingsOf(ix, pr.id); return [...s.full, ...s.half].includes(other); })) return "Sibling-in-law";
   if (sibs.some((s) => partnersOf(ix, s).some((x) => x.id === other))) return "Sibling-in-law";
   return "";
+}
+
+/**
+ * Folded branches: everyone below a collapsed person (children, their partners without own
+ * parents, and so on) is hidden. The line from `keepId` (the home person) up to its
+ * ancestors always stays, with everything below it. Returns { hidden: Set, count: Map }.
+ */
+export function collapsedHidden(ix, collapsed, keepId) {
+  const hidden = new Set(), count = new Map();
+  if (!collapsed?.length) return { hidden, count };
+  const keep = new Set();
+  const up = [keepId];
+  while (up.length) { const x = up.pop(); if (!x || keep.has(x)) continue; keep.add(x); for (const p of parentsOf(ix, x)) up.push(p.id); }
+  for (const c of collapsed) {
+    if (!ix.tree.people[c] || hidden.has(c)) continue;
+    const before = hidden.size;
+    const stack = childrenOf(ix, c).map((x) => x.id);
+    while (stack.length) {
+      const x = stack.pop();
+      if (hidden.has(x) || keep.has(x) || x === c) continue;
+      hidden.add(x);
+      for (const ch of childrenOf(ix, x)) stack.push(ch.id);
+      for (const pr of partnersOf(ix, x)) {
+        if (keep.has(pr.id) || pr.id === c || parentsOf(ix, pr.id).length) continue; // has a family of their own: stays
+        stack.push(pr.id);
+      }
+    }
+    count.set(c, hidden.size - before);
+  }
+  return { hidden, count };
 }

@@ -23,6 +23,7 @@ export const locale = () => (lang === "de" ? "de-DE" : "en-GB");
 /** Translate an exact English string and fill {placeholders}. */
 export function t(en, vars) {
   let s = (DICTS[lang] && DICTS[lang][en]) || en;
+  if (s.includes("|")) s = s.replace(/\|[a-z]$/, ""); // "Partner|f": context for German only
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
   return s;
 }

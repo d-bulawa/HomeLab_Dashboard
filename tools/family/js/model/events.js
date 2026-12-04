@@ -21,7 +21,7 @@ const evDay = (e) => (e.d.length >= 10 ? Number(e.d.slice(8, 10)) : null);
  * lang picks the text; formatting of `when` is up to the caller.
  */
 export function aroundBirth(birth, death, lang = "en", { max = 4 } = {}) {
-  if (!isDate(birth)) return { items: [], approx: false };
+  if (!isDate(birth) || !range(birth)) return { items: [], approx: false }; // no year: nothing to relate to
   const out = [];
   const txt = (e) => e[lang] || e.en;
   const exact = birth.q === "exact";

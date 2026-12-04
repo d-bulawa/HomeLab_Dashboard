@@ -6,8 +6,8 @@
 import { h, icon, iconButton, clear, isPhone } from "../ui/dom.js";
 import { layoutTree, NODE_W, NODE_H, ROW_H } from "./layout.js";
 import { Viewport } from "./viewport.js";
-import { focusSet, relationLabel } from "../model/focus.js";
-import { displayName, firstName, multipleBirthOf, isDeceased, parentsOf } from "../model/model.js";
+import { focusSet, relationLabel, collapsedHidden } from "../model/focus.js";
+import { displayName, firstName, multipleBirthOf, isDeceased, parentsOf, childrenOf } from "../model/model.js";
 import { sortKey, yearOf } from "../model/dates.js";
 import { spanInfo } from "../model/events.js";
 import { photo, lifeYears } from "../ui/person.js";
@@ -28,7 +28,8 @@ export function mountTree(app, root) {
   const labelLayer = h("div", { class: "fam-layer", "aria-hidden": "true" });
   const nodeLayer = h("div", { class: "fam-layer", role: "group" });
   const addLayer = h("div", { class: "fam-layer" });
-  world.append(svg, unionLayer, labelLayer, nodeLayer, addLayer);
+  const foldLayer = h("div", { class: "fam-layer" });
+  world.append(svg, unionLayer, labelLayer, nodeLayer, foldLayer, addLayer);
 
   const era = h("div", { class: "m-era", "aria-hidden": "true" });
   const zoomLevel = h("div", { class: "m-zoom-level", "aria-live": "off" });
@@ -48,6 +49,8 @@ export function mountTree(app, root) {
 
   const vp = new Viewport(vpEl);
   let L = null, focus = null, lod = null, firstFit = true;
+  let fold = { hidden: new Set(), count: new Map() };
+  const foldEls = new Map();
   const nodeEls = new Map(), edgeEls = new Map(), unionEls = new Map(), labelEls = new Map();
   let roving = null;
 
@@ -60,7 +63,11 @@ export function mountTree(app, root) {
     focus = focusSet(app.ctl.ix, centerId, { scope: s.scope, ext: s.ext });
     const keep = s.selected && L?.nodes.get(s.selected);
     const before = keep ? { x: keep.x, y: keep.y } : null;
-    L = layoutTree(tree, { visible: s.others === "hide" ? focus : null, homeId: tree.meta.homeId });
+    fold = collapsedHidden(app.ctl.ix, s.collapsed, tree.meta.homeId);
+    let visible = s.others === "hide" ? focus : null;
+    if (fold.hidden.size) visible = new Set([...(visible || Object.keys(tree.people))].filter((id) => !fold.hidden.has(id)));
+    L = layoutTree(tree, { visible, homeId: tree.meta.homeId });
+    clear(foldLayer); foldEls.clear();
     for (const el of nodeEls.values()) el.remove();
     nodeEls.clear(); clearEdges();
     if (firstFit) { firstFit = false; initialView(); }
@@ -161,6 +168,7 @@ export function mountTree(app, root) {
     for (const [id, el] of unionEls) if (!seenU.has(id)) { el.remove(); unionEls.delete(id); }
 
     drawLabels(r, s);
+    drawFold(r, s);
     drawAdd(s);
     drawEra();
     drawMinimap();
@@ -202,7 +210,9 @@ export function mountTree(app, root) {
     const want = new Map();
     if (lod !== "far") {
       for (const e of L.edges) {
-        if (e.type === "child" && e.kind !== "biological") {
+        if (e.type === "child" && e.kind !== "biological" && e.label) {
+          want.set(e.id, { x: e.label.x, y: e.label.y + (lod === "mid" ? -6 : 0), text: t(e.kind === "adopted" ? "Adopted" : e.kind === "foster" ? "Foster" : "Step") });
+        } else if (e.type === "child" && e.kind !== "biological") {
           const cn = L.nodes.get(e.child);
           want.set(e.id, { x: cn.x, y: e.barY + (cn.y - NODE_H / 2 - e.barY) / 2 + (lod === "mid" ? -14 : 0), text: t(e.kind === "adopted" ? "Adopted" : e.kind === "foster" ? "Foster" : "Step") });
         } else if (e.type === "partner" && e.kind === "divorced") {
@@ -229,6 +239,40 @@ export function mountTree(app, root) {
       if (!el) { el = h("span", { class: "m-edge-label fam-label" }, l.text); labelEls.set(id, el); labelLayer.append(el); }
       el.style.transform = `translate(${l.x}px, ${l.y}px) translate(-50%, -50%) scale(${Math.min(1.5, 1 / s)})`;
     }
+  }
+
+  // fold / unfold a branch: a small pill at the lower right of a person with children,
+  // always shown while folded, otherwise only for the selected person
+  function drawFold(r, s) {
+    const sel = store.get().selected;
+    const collapsed = new Set(store.get().collapsed);
+    const want = new Set();
+    if (lod !== "far") {
+      for (const n of L.nodes.values()) {
+        const folded = collapsed.has(n.id);
+        if (!folded && n.id !== sel) continue;
+        if (n.x + NODE_W < r.minX || n.x - NODE_W > r.maxX || n.y + ROW_H / 2 < r.minY || n.y - ROW_H / 2 > r.maxY) continue;
+        if (!childrenOf(app.ctl.ix, n.id).length) continue;
+        const key = `${n.id}:${folded ? fold.count.get(n.id) || 0 : "open"}`;
+        want.add(n.id);
+        let el = foldEls.get(n.id);
+        if (!el || el.dataset.key !== key) {
+          el?.remove();
+          const name = firstName(app.ctl?.tree.people[n.id]);
+          const hiddenN = fold.count.get(n.id) || 0;
+          const label = folded ? t("Show the branch below {name} ({n} hidden)", { name, n: hiddenN }) : t("Fold away the branch below {name}", { name });
+          el = h("button", { type: "button", class: "m-pill fam-fold", "data-folded": folded || null, "aria-label": label, title: label, "aria-expanded": String(!folded),
+            onclick: (e) => { e.stopPropagation(); app.toggleFold(n.id); } },
+            icon(folded ? "chevronDown" : "chevronUp", { cls: "" }), folded ? h("span", {}, `+${hiddenN}`) : null);
+          el.dataset.key = key;
+          foldEls.set(n.id, el); foldLayer.append(el);
+        }
+        const half = lod === "near" ? { w: NODE_W / 2, h: NODE_H / 2 } : { w: 52 * 0.85 / s, h: 46 * 0.85 / s };
+        const f = Math.min(1.6, 1 / s);
+        el.style.transform = `translate(${n.x + half.w - 22 * f}px, ${n.y + half.h}px) translate(-50%, -50%) scale(${f})`;
+      }
+    }
+    for (const [id, el] of foldEls) if (!want.has(id)) { if (el.contains(document.activeElement)) continue; el.remove(); foldEls.delete(id); }
   }
 
   // quick add around the selected person
@@ -317,11 +361,12 @@ export function mountTree(app, root) {
 
   function renderCount() {
     const total = Object.keys(app.ctl?.tree.people).length;
-    const s = store.get();
-    if (!focus) count.textContent = tn(total, "{n} person", "{n} people");
-    else count.textContent = t("{n} of {total} people in focus", { n: focus.size, total });
+    const text = !focus ? tn(total, "{n} person", "{n} people") : t("{n} of {total} people in focus", { n: focus.size, total });
+    const folded = fold.hidden.size;
+    clear(count, h("span", {}, text),
+      folded ? h("span", {}, ` · ${tn(folded, "{n} folded away", "{n} folded away")} `) : null,
+      folded ? h("button", { type: "button", class: "fam-linkbtn", onclick: () => store.set({ collapsed: [] }) }, t("Unfold all")) : null);
     count.hidden = !total;
-    void s;
   }
 
   // ── keyboard: arrows move to the nearest person in that direction ──
@@ -363,7 +408,7 @@ export function mountTree(app, root) {
   ro.observe(vpEl);
 
   const unsub = store.subscribe((changed) => {
-    if (["rev", "scope", "ext", "others", "focusId"].some((k) => changed.has(k))) {
+    if (["rev", "scope", "ext", "others", "focusId", "collapsed"].some((k) => changed.has(k))) {
       // the node labels depend on names and relations, so rebuild nodes too
       relayout();
     } else if (changed.has("selected")) { addLayer.dataset.key = ""; draw(); }
