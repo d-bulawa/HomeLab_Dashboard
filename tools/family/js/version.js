@@ -1,5 +1,6 @@
 // Version of Mace Family, shown small at the bottom right. Pre-launch: 0.MINOR.PATCH.
 // Bump MINOR for a round of new features, PATCH for fixes and small changes, and add a line below.
+// Also update the ?v= in index.html, so browsers do not mix a cached stylesheet with new code.
 //
 // 0.1.0  first version: tree, list, panel, attachments, Immich, family server
 // 0.2.0  emergency password while Home Assistant is down
@@ -12,4 +13,5 @@
 // 0.8.1  clicking the background clears the selection
 // 0.9.0  simpler panel head, home person picker, second parent question
 // 0.9.1  version number at the bottom right
-export const VERSION = "0.9.1";
+// 0.9.2  lines no longer drawn as black areas when an old stylesheet is cached (phones)
+export const VERSION = "0.9.2";

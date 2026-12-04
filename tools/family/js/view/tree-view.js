@@ -147,7 +147,7 @@ export function mountTree(app, root) {
       if (e.box.maxX < r.minX || e.box.minX > r.maxX || e.box.maxY < r.minY || e.box.minY > r.maxY) continue;
       seenE.add(e.id);
       let p = edgeEls.get(e.id);
-      if (!p) { p = document.createElementNS(SVGNS, "path"); p.setAttribute("class", "m-edge"); p.setAttribute("vector-effect", "non-scaling-stroke"); edgeEls.set(e.id, p); edgeLayer.append(p); }
+      if (!p) { p = document.createElementNS(SVGNS, "path"); p.setAttribute("class", "m-edge"); p.setAttribute("fill", "none"); p.setAttribute("vector-effect", "non-scaling-stroke"); edgeEls.set(e.id, p); edgeLayer.append(p); }
       p.setAttribute("d", e.d);
       const kind = e.type === "partner" ? (e.kind === "married" ? "" : e.kind === "divorced" || e.kind === "separated" ? e.kind : "partner") : (e.kind === "biological" ? "" : e.kind);
       if (kind) p.dataset.kind = kind; else delete p.dataset.kind;
@@ -158,7 +158,7 @@ export function mountTree(app, root) {
       p.toggleAttribute("data-hover", hoverEdges.has(e.id));
       // a wider, invisible copy that takes the pointer for the tooltip
       let hp = hitEls.get(e.id);
-      if (!hp) { hp = document.createElementNS(SVGNS, "path"); hp.setAttribute("class", "fam-edgehit"); hp.setAttribute("vector-effect", "non-scaling-stroke"); hp.dataset.edge = e.id; hitEls.set(e.id, hp); hitLayer.append(hp); }
+      if (!hp) { hp = document.createElementNS(SVGNS, "path"); hp.setAttribute("class", "fam-edgehit"); hp.setAttribute("fill", "none"); hp.setAttribute("stroke", "transparent"); hp.setAttribute("stroke-width", "14"); hp.setAttribute("vector-effect", "non-scaling-stroke"); hp.dataset.edge = e.id; hitEls.set(e.id, hp); hitLayer.append(hp); }
       hp.setAttribute("d", e.d);
     }
     for (const [id, el] of edgeEls) if (!seenE.has(id)) { el.remove(); edgeEls.delete(id); }
