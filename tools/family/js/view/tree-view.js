@@ -70,6 +70,8 @@ export function mountTree(app, root) {
     let visible = s.others === "hide" ? focus : null;
     if (fold.hidden.size) visible = new Set([...(visible || Object.keys(tree.people))].filter((id) => !fold.hidden.has(id)));
     L = layoutTree(tree, { visible, homeId: tree.meta.homeId });
+    vp.limits = L.bounds;
+    vp.settle();
     clear(foldLayer); foldEls.clear();
     for (const el of nodeEls.values()) el.remove();
     nodeEls.clear(); clearEdges();
@@ -311,7 +313,10 @@ export function mountTree(app, root) {
     const g = mmCanvas.getContext("2d");
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
-    const b = L.bounds, pad = 10;
+    // the overview covers the tree and the visible area, so the frame is right even zoomed far out
+    const vr = vp.worldRect(), lb = L.bounds;
+    const b = { minX: Math.min(lb.minX, vr.minX), minY: Math.min(lb.minY, vr.minY), maxX: Math.max(lb.maxX, vr.maxX), maxY: Math.max(lb.maxY, vr.maxY) };
+    const pad = 10;
     mmScale = Math.min((W - pad * 2) / Math.max(1, b.maxX - b.minX), (H - pad * 2) / Math.max(1, b.maxY - b.minY));
     mmOff = { x: pad + ((W - pad * 2) - (b.maxX - b.minX) * mmScale) / 2 - b.minX * mmScale, y: pad + ((H - pad * 2) - (b.maxY - b.minY) * mmScale) / 2 - b.minY * mmScale };
     const cs = getComputedStyle(root);
@@ -458,7 +463,7 @@ export function mountTree(app, root) {
   }
 
   vp.addEventListener("change", draw);
-  const ro = new ResizeObserver(() => draw());
+  const ro = new ResizeObserver(() => { vp.settle(); draw(); });
   ro.observe(vpEl);
 
   const unsub = store.subscribe((changed) => {

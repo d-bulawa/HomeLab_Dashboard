@@ -16,14 +16,47 @@ export class Viewport extends EventTarget {
     this.anim = null;
     this.raf = 0;
     this.moved = false;
+    this.limits = null; // world rectangle the view may not leave (the whole tree)
     this.bind();
   }
 
   get width() { return this.el.clientWidth; }
   get height() { return this.el.clientHeight; }
 
+  /**
+   * Keep the view on the tree: zoomed in, the visible area stays inside the tree (plus a
+   * margin); zoomed out so that the tree is smaller than the screen, the tree stays fully
+   * visible. Per axis, so a wide tree can be smaller than the screen in height only.
+   */
+  pads() { return { P: 40, PR: this.width > 760 ? 110 : 40 }; } // more room right on wide screens (zoom buttons)
+
+  /** Smallest zoom: the whole tree fits (never smaller than that, never above 100 %). */
+  minScale() {
+    const b = this.limits;
+    if (!b || !this.width || !this.height) return MIN_S;
+    const { P, PR } = this.pads();
+    const fit = Math.min((this.width - P - PR) / Math.max(1, b.maxX - b.minX), (this.height - 2 * P) / Math.max(1, b.maxY - b.minY));
+    return clamp(Math.min(fit, 1), MIN_S, MAX_S);
+  }
+
+  constrain(v) {
+    const b = this.limits;
+    if (!b || !this.width || !this.height) return v;
+    const { P, PR } = this.pads();
+    const s = clamp(v.s, this.minScale(), MAX_S);
+    const axis = (pos, lo, hi, size, p0, p1) => {
+      const A = size - p1 - hi * s, B = p0 - lo * s;
+      // tree smaller than the screen on this axis: centred; larger: the screen stays on the tree
+      return A > B ? (A + B) / 2 : clamp(pos, A, B);
+    };
+    return { s, x: axis(v.x, b.minX, b.maxX, this.width, P, PR), y: axis(v.y, b.minY, b.maxY, this.height, P, P) };
+  }
+
+  /** Re-apply the limits (after the tree or the viewport size changed). */
+  settle() { const c = this.constrain(this.v); if (c.x !== this.v.x || c.y !== this.v.y) { this.v = c; this.emit(); } }
+
   set(v, { animate = false } = {}) {
-    const next = { x: v.x ?? this.v.x, y: v.y ?? this.v.y, s: clamp(v.s ?? this.v.s, MIN_S, MAX_S) };
+    const next = this.constrain({ x: v.x ?? this.v.x, y: v.y ?? this.v.y, s: clamp(v.s ?? this.v.s, MIN_S, MAX_S) });
     cancelAnimationFrame(this.anim);
     if (!animate || prefersReducedMotion()) { this.v = next; this.emit(); return; }
     const from = { ...this.v }, t0 = performance.now(), dur = 380;
@@ -50,7 +83,7 @@ export class Viewport extends EventTarget {
 
   /** Zoom by factor around a screen point (default: centre). */
   zoomBy(f, px = this.width / 2, py = this.height / 2, opts) {
-    const s = clamp(this.v.s * f, MIN_S, MAX_S);
+    const s = clamp(this.v.s * f, this.minScale(), MAX_S);
     const k = s / this.v.s;
     this.set({ s, x: px - (px - this.v.x) * k, y: py - (py - this.v.y) * k }, opts);
   }

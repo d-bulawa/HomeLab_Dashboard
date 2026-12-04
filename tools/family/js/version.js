@@ -15,4 +15,5 @@
 // 0.9.1  version number at the bottom right
 // 0.9.2  lines no longer drawn as black areas when an old stylesheet is cached (phones)
 // 0.9.3  no steps in lines: step-parent line joins at the same height, straight line to an only child
-export const VERSION = "0.9.3";
+// 0.9.4  view stays on the tree (pan and zoom limited to it), overview frame correct when zoomed out
+export const VERSION = "0.9.4";
