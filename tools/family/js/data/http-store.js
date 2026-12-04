@@ -10,6 +10,7 @@ export class HttpStore {
     this.kind = "http";
     this.base = serviceBase(url);
     this.token = token;
+    this.emergency = ""; // emergency password, only while Home Assistant is down
   }
 
   get configured() { return !!this.base; }
@@ -20,7 +21,8 @@ export class HttpStore {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeout);
     const h = { ...headers };
-    if (this.token) h.Authorization = `Bearer ${this.token}`;
+    if (this.emergency) h.Authorization = `Emergency ${this.emergency}`;
+    else if (this.token) h.Authorization = `Bearer ${this.token}`;
     if (body !== undefined && !(body instanceof Blob) && typeof body !== "string") { h["Content-Type"] = "application/json"; body = JSON.stringify(body); }
     let res;
     try {
@@ -28,9 +30,9 @@ export class HttpStore {
     } catch (err) {
       throw new NetworkError(err?.name === "AbortError" ? "The server did not answer" : "Server unreachable");
     } finally { clearTimeout(timer); }
-    if (res.status === 401 || res.status === 403) throw new AuthError((await safeJson(res))?.error || "Not signed in");
+    if (res.status === 401 || res.status === 403) { const j = await safeJson(res); const e = new AuthError(j?.error || "Not signed in"); e.reason = j?.code || ""; throw e; }
     if (res.status === 409) { const j = await safeJson(res); throw new ConflictError({ tree: j?.tree, version: j?.version }); }
-    if (!res.ok) throw new ServerError((await safeJson(res))?.error || `Server error ${res.status}`, res.status);
+    if (!res.ok) { const j = await safeJson(res); throw new ServerError(j?.error || `Server error ${res.status}`, res.status, j?.code || ""); }
     return raw ? res : res.status === 204 ? null : res.json();
   }
 

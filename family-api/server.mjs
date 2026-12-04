@@ -2,7 +2,7 @@
 // node:22-alpine image, no build). Stores the family tree as JSON, uploaded files by
 // content hash, timestamped backups and a change log in FAMILY_DATA_DIR.
 //
-//   GET  /api/health                     no auth; { ok, auth, version, immich }
+//   GET  /api/health                     no auth; { ok, auth, version, immich, emergency }
 //   GET  /api/whoami                     { name }
 //   GET  /api/tree                       tree JSON, ETag = version
 //   PUT  /api/tree                       If-Match required; body { tree, changes: [{ summary }] }
@@ -17,7 +17,8 @@
 //   node server.mjs --gc                 delete files no tree or backup refers to
 //
 // Settings (environment): FAMILY_PORT, FAMILY_DATA_DIR, FAMILY_ALLOWED_ORIGINS,
-// FAMILY_AUTH (none | password | homeassistant), FAMILY_PASSWORD, FAMILY_HA_URL,
+// FAMILY_AUTH (none | password | homeassistant), FAMILY_PASSWORD (with homeassistant: the
+// emergency password, accepted only while Home Assistant is unreachable), FAMILY_HA_URL,
 // FAMILY_HA_USERS, FAMILY_IMMICH_URL, FAMILY_MAX_FILE_MB.
 
 import http from "node:http";
@@ -130,9 +131,10 @@ function haUser(token) {
     const ws = new WebSocket(`${HA_URL.replace(/^http/, "ws")}/api/websocket`);
     let done = false;
     const finish = (err, v) => { if (done) return; done = true; clearTimeout(timer); try { ws.close(); } catch { /* closed */ } err ? reject(err) : resolve(v); };
-    const timer = setTimeout(() => finish(new HttpError(503, "Home Assistant did not answer")), 8000);
-    ws.onerror = () => finish(new HttpError(503, "Home Assistant unreachable"));
-    ws.onclose = () => finish(new HttpError(503, "Home Assistant unreachable"));
+    const down = (msg) => new HttpError(503, msg, { code: "ha-unreachable" });
+    const timer = setTimeout(() => finish(down("Home Assistant did not answer")), 8000);
+    ws.onerror = () => finish(down("Home Assistant unreachable"));
+    ws.onclose = () => finish(down("Home Assistant unreachable"));
     ws.onmessage = (ev) => {
       let m; try { m = JSON.parse(ev.data); } catch { return; }
       if (m.type === "auth_required") ws.send(JSON.stringify({ type: "auth", access_token: token }));
@@ -143,12 +145,35 @@ function haUser(token) {
   });
 }
 
+// Is Home Assistant up? (it greets every WebSocket with auth_required). Cached 30 s.
+let haProbe = { at: 0, up: true };
+function haReachable() {
+  if (Date.now() - haProbe.at < 30_000) return Promise.resolve(haProbe.up);
+  return new Promise((resolve) => {
+    let ws, done = false;
+    const finish = (up) => { if (done) return; done = true; clearTimeout(timer); try { ws?.close(); } catch { /* closed */ } haProbe = { at: Date.now(), up }; resolve(up); };
+    const timer = setTimeout(() => finish(false), 5000);
+    try { ws = new WebSocket(`${HA_URL.replace(/^http/, "ws")}/api/websocket`); } catch { finish(false); return; }
+    ws.onmessage = (ev) => { try { finish(JSON.parse(ev.data).type === "auth_required"); } catch { finish(false); } };
+    ws.onerror = () => finish(false);
+    ws.onclose = () => finish(false);
+  });
+}
+
 const sha = (s) => crypto.createHash("sha256").update(s).digest();
 
 async function authenticate(req) {
   if (AUTH === "none") return { name: clean(req.headers["x-family-user"], 60) || "family" };
   const ip = req.socket.remoteAddress || "?";
   throttle(ip);
+  const em = /^Emergency\s+(.+)$/i.exec(req.headers.authorization || "");
+  if (em && AUTH === "homeassistant") {
+    // emergency password: only while Home Assistant is down, logged as "<name> (emergency)"
+    if (!PASSWORD || !HA_URL) throw new HttpError(403, "No emergency password is set", { code: "no-emergency" });
+    if (!crypto.timingSafeEqual(sha(em[1].trim()), sha(PASSWORD))) { failed(ip); throw new HttpError(401, "Wrong emergency password", { code: "emergency-wrong" }); }
+    if (await haReachable()) throw new HttpError(403, "Home Assistant is reachable again, sign in with your token", { code: "ha-reachable" });
+    return { name: `${clean(req.headers["x-family-user"], 60) || "family"} (emergency)` };
+  }
   const m = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || "");
   if (!m) throw new HttpError(401, "Not signed in");
   const token = m[1].trim();
@@ -161,7 +186,11 @@ async function authenticate(req) {
   const hit = haCache.get(key);
   if (hit && hit.exp > Date.now()) return hit.user;
   let user;
-  try { user = await haUser(token); } catch (err) { if (err.status === 401) failed(ip); throw err; }
+  try { user = await haUser(token); haProbe = { at: Date.now(), up: true }; } catch (err) {
+    if (err.status === 401) failed(ip);
+    if (err.status === 503) haProbe = { at: Date.now(), up: false };
+    throw err;
+  }
   if (HA_USERS.length && !HA_USERS.includes(user.name.toLowerCase()) && !HA_USERS.includes(user.id.toLowerCase())) throw new HttpError(403, "This Home Assistant user may not use the family tree");
   haCache.set(key, { user, exp: Date.now() + HA_TTL });
   return user;
@@ -273,7 +302,7 @@ async function immichProxy(req, res, sub, query) {
 async function handle(req, res) {
   const url = new URL(req.url, "http://x");
   const p = url.pathname;
-  if (p === "/api/health" && req.method === "GET") return send(res, 200, { ok: true, auth: AUTH, version: VERSION, immich: !!IMMICH_URL });
+  if (p === "/api/health" && req.method === "GET") return send(res, 200, { ok: true, auth: AUTH, version: VERSION, immich: !!IMMICH_URL, emergency: AUTH === "homeassistant" && !!PASSWORD });
   if (!p.startsWith("/api/")) throw new HttpError(404, "Not found");
   const user = await authenticate(req);
 
@@ -409,7 +438,7 @@ async function main() {
     try { await handle(req, res); } catch (err) {
       const status = err instanceof HttpError ? err.status : 500;
       if (status === 500) console.error("family-api:", err?.stack || err);
-      if (!res.headersSent) send(res, status, { error: err instanceof HttpError ? err.message : "Server error" });
+      if (!res.headersSent) send(res, status, { error: err instanceof HttpError ? err.message : "Server error", ...(err?.extra?.code ? { code: err.extra.code } : {}) });
       else res.destroy();
     }
   });

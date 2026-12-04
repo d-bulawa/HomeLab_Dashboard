@@ -154,6 +154,24 @@ async function start() {
       h("div", { class: "fam-row2" },
         h("button", { type: "button", class: "m-btn", onclick: () => connect() }, icon("refresh"), t("Try again")),
         h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => app.openProfile() }, icon("plug"), t("Connection")))));
+    if (kind === "hadown") {
+      const pw = h("input", { id: "fam-emergency", class: "m-input", type: "password", autocomplete: "off", "data-autofocus": "" });
+      const err = store.get().error;
+      const form = h("form", { class: "fam-connform" },
+        h("div", { class: "m-field" }, h("label", { class: "m-label", for: "fam-emergency" }, t("Emergency password")), pw,
+          h("span", { class: "m-hint" }, t("Kept only until this tab is closed. Changes are logged with “(emergency)”."))),
+        err ? h("div", { class: "m-notice", "data-level": "error", role: "alert" }, h("span", {}, err)) : null,
+        h("div", { class: "fam-row2" },
+          h("button", { type: "submit", class: "m-btn" }, icon("lock"), t("Open with emergency password")),
+          h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => connect() }, icon("refresh"), t("Try again"))));
+      form.addEventListener("submit", (e) => { e.preventDefault(); if (pw.value) app.useEmergency(pw.value); else pw.focus(); });
+      queueMicrotask(() => pw.focus());
+      return h("div", { class: "m-card fam-state fam-setup" },
+        h("h2", { class: "m-dialog-title" }, t("Home Assistant unreachable")),
+        h("div", { class: "m-notice", "data-level": "error", role: "alert" }, h("span", {}, t("The family server cannot check your Home Assistant sign-in right now."))),
+        h("p", { class: "m-hint" }, t("Until Home Assistant is back, the tree can be opened with the emergency password from the family server's settings.")),
+        form);
+    }
     // unconfigured, auth, insecure: the connection form right here
     const msg = kind === "auth" ? t("Not signed in: {msg}", { msg: store.get().error || "" }) : kind === "insecure" ? t("This page uses HTTPS, so the browser blocks an http address. Use an https address for the family server.") : t("Connect to the family server to see the tree.");
     return h("div", { class: "m-card fam-state fam-setup" },
@@ -167,6 +185,11 @@ async function start() {
   function renderBanners() {
     const s = store.get();
     const out = [];
+    if (app.emergency && s.status === "ready") {
+      out.push(h("div", { class: "m-notice fam-banner", "data-level": "warn", role: "status" },
+        h("span", {}, h("b", {}, t("Signed in with the emergency password.")), " ", t("Changes are logged with “(emergency)”.")),
+        h("button", { type: "button", class: "m-pill", onclick: () => app.leaveEmergency() }, t("Sign in normally"))));
+    }
     if (s.save === "error" && s.status === "ready") {
       out.push(h("div", { class: "m-notice fam-banner", "data-level": "error", role: "alert" },
         h("span", {}, h("b", {}, t("Not saved.")), " ", t("Your changes are kept in this page and saved again automatically. ({msg})", { msg: s.saveError || "" })),
@@ -197,9 +220,20 @@ async function start() {
   });
 
   // ── connect ──
+  // Emergency password (FAMILY_PASSWORD with FAMILY_AUTH=homeassistant): only while Home
+  // Assistant is down, kept in sessionStorage so it ends with the tab.
+  const ss = {
+    get() { try { return sessionStorage.getItem("fam-emergency") || ""; } catch { return ""; } },
+    set(v) { try { if (v) sessionStorage.setItem("fam-emergency", v); else sessionStorage.removeItem("fam-emergency"); } catch { /* private mode */ } },
+  };
+  app.useEmergency = (pw) => { ss.set(pw); connect(); };
+  app.leaveEmergency = () => { ss.set(""); connect(); };
+
   let connecting = 0;
   async function connect() {
     const my = ++connecting;
+    app.emergency = false;
+    let health = null;
     store.set({ status: "loading", error: null });
     app.immich?.dispose?.();
     if (MOCK) {
@@ -213,22 +247,27 @@ async function start() {
     ctl = createController({ store, data });
     app.immich = createImmich({ store: data, url: conn.immichUrl, apiKey: conn.immichKey, mock: MOCK });
     try {
-      const health = await data.health();
+      health = await data.health();
       if (my !== connecting) return;
       app.authMode = health.auth || "homeassistant";
       if (app.immich && "serverHasUrl" in app.immich) app.immich.serverHasUrl = !!health.immich;
       if (!MOCK) {
         const token = app.authMode === "password" ? conn.password : app.authMode === "homeassistant" ? conn.haToken : "";
-        if (app.authMode !== "none" && !token) { store.set({ status: "unconfigured" }); return; }
+        const emergency = app.authMode === "homeassistant" && health.emergency ? ss.get() : "";
+        if (app.authMode !== "none" && !token && !emergency) { store.set({ status: "unconfigured" }); return; }
         data.token = token;
+        if (emergency) { data.emergency = emergency; app.emergency = true; }
         // who am I: Home Assistant (name and picture) when set up, else the backend
-        if (app.authMode === "homeassistant" && conn.haUrl) {
+        if (app.authMode === "homeassistant" && conn.haUrl && !emergency) {
           new HomeAssistant({ url: conn.haUrl, token }).currentUser().then((u) => store.set({ user: u })).catch(() => data.whoami().then((u) => store.set({ user: u })).catch(() => {}));
         } else data.whoami().then((u) => store.set({ user: u })).catch(() => {});
       }
       await ctl.load();
     } catch (err) {
       if (my !== connecting) return;
+      if (err?.reason === "ha-reachable") { ss.set(""); connect(); return; }
+      if (err?.reason === "emergency-wrong") { ss.set(""); app.emergency = false; store.set({ status: "hadown", error: t("Wrong emergency password.") }); return; }
+      if (err?.reason === "ha-unreachable" && health?.emergency) { app.emergency = false; store.set({ status: "hadown", error: null }); return; }
       if (err instanceof AuthError) store.set({ status: "auth", error: err.message });
       else if (err instanceof NetworkError) store.set({ status: "offline", error: err.message });
       else store.set({ status: "offline", error: err?.message || String(err) });

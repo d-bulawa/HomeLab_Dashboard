@@ -4,7 +4,7 @@
 //
 // interface Store {
 //   kind: "http" | "mock"
-//   health(): Promise<{ ok, auth: "none"|"password"|"homeassistant", version, immich: boolean }>
+//   health(): Promise<{ ok, auth: "none"|"password"|"homeassistant", version, immich: boolean, emergency: boolean }>
 //   whoami(): Promise<{ name } | null>
 //   load(): Promise<{ tree, version }>
 //   save({ tree, changes: [{ summary }], version }): Promise<{ version }>
@@ -24,7 +24,7 @@ export class StoreError extends Error {
 export class ConflictError extends StoreError { constructor(remote) { super("Someone else saved first", "conflict"); this.remote = remote; } }
 export class AuthError extends StoreError { constructor(msg = "Not signed in") { super(msg, "auth"); } }
 export class NetworkError extends StoreError { constructor(msg = "Server unreachable") { super(msg, "network"); } }
-export class ServerError extends StoreError { constructor(msg = "Server error", status = 500) { super(msg, "server"); this.status = status; } }
+export class ServerError extends StoreError { constructor(msg = "Server error", status = 500, reason = "") { super(msg, "server"); this.status = status; this.reason = reason; } }
 
 // File limits (also enforced by the backend).
 export const MAX_FILE_MB = 20;
