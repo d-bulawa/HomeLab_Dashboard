@@ -21,4 +21,5 @@
 // 0.11.1 panning: the tree may leave the screen until one card is left (no longer held inside the overview), zoom free again
 // 0.11.2 relation pills for blood relatives of any degree (great-great-grandfather, grand-niece, cousins ...)
 // 0.12.0 Statistics view, cause of death, display translation of occupations, causes and places
-export const VERSION = "0.12.0";
+// 0.13.0 Title Case UI text, table layout in the list, short "Great²-" pills, more occupations, equal statistics cards, pyramid of the deceased
+export const VERSION = "0.13.0";

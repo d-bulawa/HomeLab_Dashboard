@@ -24,8 +24,8 @@ export class HomeAssistant {
       let id = 1, me = null, done = false;
       const finish = (err, val) => { if (done) return; done = true; clearTimeout(timer); try { ws.close(); } catch { /* closed */ } err ? reject(err) : resolve(val); };
       const timer = setTimeout(() => finish(new Error("Home Assistant did not answer")), timeout);
-      ws.onerror = () => finish(new Error("Home Assistant unreachable"));
-      ws.onclose = () => finish(new Error("Home Assistant unreachable"));
+      ws.onerror = () => finish(new Error("Home Assistant Unreachable"));
+      ws.onclose = () => finish(new Error("Home Assistant Unreachable"));
       ws.onmessage = (ev) => {
         let msg; try { msg = JSON.parse(ev.data); } catch { return; }
         if (msg.type === "auth_required") ws.send(JSON.stringify({ type: "auth", access_token: this.token }));

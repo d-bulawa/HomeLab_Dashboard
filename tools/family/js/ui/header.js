@@ -26,12 +26,12 @@ export function mountHeader(app, root) {
 
   // search
   const listId = nextId("fam-search-list");
-  const input = h("input", { type: "search", class: "m-input fam-search-input", placeholder: t("Search people"), "aria-label": t("Search people"),
+  const input = h("input", { type: "search", class: "m-input fam-search-input", placeholder: t("Search People"), "aria-label": t("Search People"),
     role: "combobox", "aria-expanded": "false", "aria-controls": listId, "aria-autocomplete": "list", autocomplete: "off", spellcheck: "false" });
-  const results = h("ul", { id: listId, class: "m-popover fam-results", role: "listbox", "aria-label": t("Search results"), hidden: true });
-  const searchBtn = iconButton("search", t("Search people"), () => openSearch(), { cls: "fam-searchbtn" });
+  const results = h("ul", { id: listId, class: "m-popover fam-results", role: "listbox", "aria-label": t("Search Results"), hidden: true });
+  const searchBtn = iconButton("search", t("Search People"), () => openSearch(), { cls: "fam-searchbtn" });
   const search = h("div", { class: "fam-search" }, searchBtn, h("div", { class: "fam-searchbox" }, icon("search"), input,
-    h("button", { type: "button", class: "fam-searchclose", "aria-label": t("Close search"), onclick: () => closeSearch(true) }, icon("x"))), results);
+    h("button", { type: "button", class: "fam-searchclose", "aria-label": t("Close Search"), onclick: () => closeSearch(true) }, icon("x"))), results);
   let hits = [], active = -1;
   function openSearch() { search.classList.add("is-open"); input.focus(); runSearch(); }
   function closeSearch(focusBtn) { search.classList.remove("is-open"); input.value = ""; results.hidden = true; input.setAttribute("aria-expanded", "false"); if (focusBtn) searchBtn.focus(); }
@@ -43,7 +43,7 @@ export function mountHeader(app, root) {
     hits = !words.length ? [] : Object.values(tree.people).filter((p) => { const s = searchText(p); return words.every((w) => s.includes(w)); })
       .sort((a, b) => displayName(a).localeCompare(displayName(b))).slice(0, 12);
     active = hits.length ? 0 : -1;
-    clear(results, words.length && !hits.length ? h("li", { class: "m-pop-empty", role: "option", "aria-disabled": "true" }, t("No one found")) : null,
+    clear(results, words.length && !hits.length ? h("li", { class: "m-pop-empty", role: "option", "aria-disabled": "true" }, t("No One Found")) : null,
       hits.map((p, i) => {
         const rel = relationTag(app.ctl.ix, tree.meta.homeId, p.id);
         return h("li", { id: `${listId}-${i}`, role: "option", class: "m-rel fam-hit", "aria-selected": String(i === active), onmousedown: (e) => e.preventDefault(), onclick: () => pick(i) },
@@ -84,8 +84,8 @@ export function mountHeader(app, root) {
   const undoBtn = iconButton("undo", t("Undo"), () => app.undo(), { size: "sm", cls: "fam-undo" });
   const redoBtn = iconButton("redo", t("Redo"), () => app.redo(), { size: "sm", cls: "fam-redo" });
   const save = h("button", { type: "button", class: "m-save fam-save", "aria-live": "polite", onclick: () => onSaveClick() });
-  const addBtn = h("button", { type: "button", class: "m-btn fam-addbtn", onclick: () => app.openAdd(store.get().selected, null) }, icon("plus"), h("span", {}, t("Add person")));
-  const moreBtn = iconButton("more", t("More: history, backups, export"), (e) => openMore(e.currentTarget), { size: "sm", haspopup: "menu", expanded: false });
+  const addBtn = h("button", { type: "button", class: "m-btn fam-addbtn", onclick: () => app.openAdd(store.get().selected, null) }, icon("plus"), h("span", {}, t("Add Person")));
+  const moreBtn = iconButton("more", t("More: History, Backups, Export"), (e) => openMore(e.currentTarget), { size: "sm", haspopup: "menu", expanded: false });
 
   const avatar = h("button", { type: "button", class: "m-avatar", "aria-haspopup": "dialog", "aria-expanded": "false", onclick: (e) => openProfile(e.currentTarget) });
   function renderAvatar() {
@@ -96,7 +96,7 @@ export function mountHeader(app, root) {
       img.addEventListener("error", fallback);
       clear(avatar, img);
     } else fallback();
-    const base = t("Profile: dark mode, language and connection");
+    const base = t("Profile: Dark Mode, Language and Connection");
     avatar.setAttribute("aria-label", u?.name ? `${base} (${u.name})` : base);
     avatar.title = base;
   }
@@ -110,21 +110,21 @@ export function mountHeader(app, root) {
       search,
       h("div", { class: "fam-editgroup" }, undoBtn, redoBtn, save),
       addBtn, moreBtn,
-      app.local && !app.config.dashboardUrl ? null : h("a", { class: "m-circle fam-home", "data-size": "sm", href: app.config.dashboardUrl || "/", "aria-label": t("Back to dashboard"), title: t("Back to dashboard") }, icon("home", { cls: "" })),
+      app.local && !app.config.dashboardUrl ? null : h("a", { class: "m-circle fam-home", "data-size": "sm", href: app.config.dashboardUrl || "/", "aria-label": t("Back to Dashboard"), title: t("Back to Dashboard") }, icon("home", { cls: "" })),
       avatar));
 
   function renderSubtitle() {
     const s = store.get();
     let text;
     if (s.status === "loading") text = t("Loading…");
-    else if (s.status === "offline") text = app.local ? t("Cannot store data") : t("Server unreachable");
-    else if (s.status === "auth") text = t("Not signed in");
-    else if (s.status === "unconfigured" || s.status === "insecure") text = t("Not set up yet");
+    else if (s.status === "offline") text = app.local ? t("Cannot Store Data") : t("Server Unreachable");
+    else if (s.status === "auth") text = t("Not Signed In");
+    else if (s.status === "unconfigured" || s.status === "insecure") text = t("Not Set Up Yet");
     else {
       const n = Object.keys(app.ctl?.tree?.people || {}).length;
       const gens = n ? layoutGens() : 0;
-      text = n ? `${tn(n, "{n} person", "{n} people")} · ${tn(gens, "{n} generation", "{n} generations")}` : t("No people yet");
-      if (app.mock) text = `${text} · ${t("sample data")}`;
+      text = n ? `${tn(n, "{n} Person", "{n} People")} · ${tn(gens, "{n} Generation", "{n} Generations")}` : t("No People Yet");
+      if (app.mock) text = `${text} · ${t("Sample Data")}`;
       if (app.local) text = `${text} · ${t("on this device")}`;
     }
     subtitle.textContent = text;
@@ -149,7 +149,7 @@ export function mountHeader(app, root) {
     redoBtn.setAttribute("aria-label", redoBtn.title);
     const st = s.save;
     save.dataset.state = st === "saved" ? "" : st === "error" ? "error" : "saving";
-    save.textContent = st === "saved" ? t("All changes saved") : st === "error" ? t("Not saved") : st === "conflict" ? t("Conflict") : t("Saving…");
+    save.textContent = st === "saved" ? t("All Changes Saved") : st === "error" ? t("Not Saved") : st === "conflict" ? t("Conflict") : t("Saving…");
     save.title = st === "error" ? t("Not saved: {msg}. Select to try again.", { msg: s.saveError || "" }) : save.textContent;
     const ready = s.status === "ready" || s.status === "empty";
     for (const el of [undoBtn, redoBtn, save, addBtn, moreBtn]) el.hidden = !ready || app.readOnly;
@@ -172,9 +172,9 @@ export function mountHeader(app, root) {
             .map(([v, ic, label]) => item(ic, t(label), () => store.set({ view: v }))) : [];
         const m = h("div", { role: "none" }, views,
           window.matchMedia("(max-width: 900px)").matches && store.get().canRedo ? item("redo", t("Redo"), () => app.redo()) : null,
-          item("history", t("Changes and backups"), () => app.openHistory()),
-          item("download", t("Export archive"), () => app.exportArchive()),
-          item("upload", t("Import archive"), () => app.importArchive()));
+          item("history", t("Changes and Backups"), () => app.openHistory()),
+          item("download", t("Export Archive"), () => app.exportArchive()),
+          item("upload", t("Import Archive"), () => app.importArchive()));
         menuKeys(m);
         return m;
       },
@@ -183,20 +183,20 @@ export function mountHeader(app, root) {
 
   function openProfile(anchor) {
     openPopover({
-      id: "profile", anchor, label: t("Profile: dark mode, language and connection"), width: 340,
+      id: "profile", anchor, label: t("Profile: Dark Mode, Language and Connection"), width: 340,
       content: () => {
         const dark = document.documentElement.dataset.theme === "dark";
-        const sw = h("button", { type: "button", class: "m-switch", role: "switch", "aria-checked": String(dark), "aria-label": t("Dark mode"),
+        const sw = h("button", { type: "button", class: "m-switch", role: "switch", "aria-checked": String(dark), "aria-label": t("Dark Mode"),
           onclick: () => { const on = sw.getAttribute("aria-checked") !== "true"; sw.setAttribute("aria-checked", String(on)); setTheme(on ? "dark" : "light"); app.themeChanged?.(); } });
         const seg = h("div", { class: "m-seg", role: "group", "aria-label": t("Language") },
           ["en", "de"].map((l) => h("button", { type: "button", "aria-pressed": String(getLang() === l), lang: l, text: l.toUpperCase(),
             onclick: () => { if (getLang() === l) return; setLang(l); closePopover({ restoreFocus: false }); app.remount(); } })));
         return h("div", {},
-          h("div", { class: "m-row" }, h("span", {}, t("Dark mode")), sw),
+          h("div", { class: "m-row" }, h("span", {}, t("Dark Mode")), sw),
           h("div", { class: "m-row" }, h("span", {}, t("Language")), seg),
-          store.get().user?.name && !app.local ? h("p", { class: "m-hint fam-signedin" }, t("Signed in as {name}", { name: store.get().user.name })) : null,
+          store.get().user?.name && !app.local ? h("p", { class: "m-hint fam-signedin" }, t("Signed In as {name}", { name: store.get().user.name })) : null,
           h("div", { class: "m-sep" }),
-          h("div", { class: "m-pop-title" }, app.local ? t("This device") : t("Connection")),
+          h("div", { class: "m-pop-title" }, app.local ? t("This Device") : t("Connection")),
           app.local ? deviceSection(app) : app.mock ? h("p", { class: "m-pop-empty" }, t("Sample data: nothing is saved and nothing leaves this page.")) : connectionForm(app, () => closePopover({ restoreFocus: false })));
       },
     });
@@ -217,30 +217,30 @@ function deviceSection(app) {
   const id = nextId("fam-f");
   const name = h("input", { id, class: "m-input", type: "text", value: app.localName, autocomplete: "name", placeholder: t("e.g. Jonas") });
   name.addEventListener("change", () => app.setLocalName(name.value));
-  const usage = h("p", { class: "m-hint fam-usage" }, t("Checking storage…"));
+  const usage = h("p", { class: "m-hint fam-usage" }, t("Checking Storage…"));
   app.data?.usage?.().then((u) => {
     const parts = [];
-    if (u.used != null) parts.push(u.quota ? t("{used} of {quota} used", { used: formatBytes(u.used), quota: formatBytes(u.quota) }) : formatBytes(u.used));
+    if (u.used != null) parts.push(u.quota ? t("{used} of {quota} Used", { used: formatBytes(u.used), quota: formatBytes(u.quota) }) : formatBytes(u.used));
     if (u.persisted === true) parts.push(t("kept permanently"));
     else if (u.persisted === false) parts.push(t("the browser may clear it if storage runs low"));
     usage.textContent = parts.join(" · ");
   }).catch(() => { usage.textContent = ""; });
   const last = app.lastExport;
-  const wipe = h("button", { type: "button", class: "m-pill fam-wipe" }, icon("trash"), t("Delete all data on this device"));
+  const wipe = h("button", { type: "button", class: "m-pill fam-wipe" }, icon("trash"), t("Delete All Data on This Device"));
   wipe.addEventListener("click", () => confirmInline(wipe, {
     text: t("Delete the tree, all files and backups from this browser? Export an archive first if you need it. This cannot be undone."),
-    confirm: t("Delete everything"),
+    confirm: t("Delete Everything"),
     onConfirm: async () => { closePopover({ restoreFocus: false }); await app.wipeDevice(); },
   }));
   return h("div", { class: "fam-device" },
-    h("div", { class: "m-field" }, h("label", { class: "m-label", for: id }, t("Your name")), name,
+    h("div", { class: "m-field" }, h("label", { class: "m-label", for: id }, t("Your Name")), name,
       h("span", { class: "m-hint" }, t("Shown in the change log."))),
     h("p", { class: "m-hint" }, t("The tree is stored only in this browser on this device. Nothing is sent anywhere.")),
     usage,
-    h("p", { class: "m-hint" }, last ? t("Last export: {date}", { date: formatStamp(last) }) : t("Not exported yet.")),
+    h("p", { class: "m-hint" }, last ? t("Last Export: {date}", { date: formatStamp(last) }) : t("Not exported yet.")),
     h("div", { class: "fam-row2" },
-      h("button", { type: "button", class: "m-btn", onclick: () => { closePopover({ restoreFocus: false }); app.exportArchive(); } }, icon("download"), t("Export archive")),
-      h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => { closePopover({ restoreFocus: false }); app.importArchive(); } }, icon("upload"), t("Import archive"))),
+      h("button", { type: "button", class: "m-btn", onclick: () => { closePopover({ restoreFocus: false }); app.exportArchive(); } }, icon("download"), t("Export Archive")),
+      h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => { closePopover({ restoreFocus: false }); app.importArchive(); } }, icon("upload"), t("Import Archive"))),
     h("div", { class: "m-sep" }),
     wipe);
 }
@@ -253,20 +253,20 @@ export function connectionForm(app, done) {
     const input = h("input", { id, class: "m-input", type, value: value || "", placeholder, autocomplete: "off", spellcheck: "false" });
     return { input, el: h("div", { class: "m-field" }, h("label", { class: "m-label", for: id }, label), input, hint ? h("span", { class: "m-hint" }, hint) : null) };
   };
-  const api = field(t("Family server"), c.apiUrl, { placeholder: app.defaultApiUrl, hint: t("Leave empty for {url}", { url: app.defaultApiUrl }) });
+  const api = field(t("Family Server"), c.apiUrl, { placeholder: app.defaultApiUrl, hint: t("Leave Empty for {url}", { url: app.defaultApiUrl }) });
   const mode = app.authMode;
-  const haUrl = field(t("Home Assistant address"), c.haUrl, { placeholder: "http://192.168.178.100:8123" });
-  const haToken = field(t("Your Home Assistant token"), c.haToken, { type: "password", hint: t("Home Assistant › Profile › Security › Long-lived access tokens") });
+  const haUrl = field(t("Home Assistant Address"), c.haUrl, { placeholder: "http://192.168.178.100:8123" });
+  const haToken = field(t("Your Home Assistant Token"), c.haToken, { type: "password", hint: t("Home Assistant › Profile › Security › Long-lived access tokens") });
   const pw = field(t("Password"), c.password, { type: "password" });
-  const imUrl = field(t("Immich address"), c.immichUrl, { placeholder: "http://192.168.178.20:2283", hint: t("May stay empty if the family server has FAMILY_IMMICH_URL; then there is no “Open in Immich” link.") });
-  const imKey = field(t("Immich API key"), c.immichKey, { type: "password", hint: t("Permissions: person.read, person.statistics, asset.read, asset.view, server.about") });
+  const imUrl = field(t("Immich Address"), c.immichUrl, { placeholder: "http://192.168.178.20:2283", hint: t("May stay empty if the family server has FAMILY_IMMICH_URL; then there is no “Open in Immich” link.") });
+  const imKey = field(t("Immich API Key"), c.immichKey, { type: "password", hint: t("Permissions: person.read, person.statistics, asset.read, asset.view, server.about") });
   const form = h("form", { class: "fam-connform" },
     api.el,
     mode === "password" ? pw.el : null,
     mode !== "password" && mode !== "none" ? [haUrl.el, haToken.el] : null,
     h("b", { class: "fam-formhead" }, "Immich"), imUrl.el, imKey.el,
     h("p", { class: "m-hint" }, t("Stored only in this browser.")),
-    h("div", { class: "fam-formbar" }, h("button", { type: "submit", class: "m-btn" }, t("Save and connect"))));
+    h("div", { class: "fam-formbar" }, h("button", { type: "submit", class: "m-btn" }, t("Save and Connect"))));
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const clean = (v) => v.value.trim().replace(/\/+$/, "");

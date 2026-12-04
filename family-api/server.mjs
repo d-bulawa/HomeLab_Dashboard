@@ -154,8 +154,8 @@ function haUser(token) {
     const finish = (err, v) => { if (done) return; done = true; clearTimeout(timer); try { ws.close(); } catch { /* closed */ } err ? reject(err) : resolve(v); };
     const down = (msg) => new HttpError(503, msg, { code: "ha-unreachable" });
     const timer = setTimeout(() => finish(down("Home Assistant did not answer")), 8000);
-    ws.onerror = () => finish(down("Home Assistant unreachable"));
-    ws.onclose = () => finish(down("Home Assistant unreachable"));
+    ws.onerror = () => finish(down("Home Assistant Unreachable"));
+    ws.onclose = () => finish(down("Home Assistant Unreachable"));
     ws.onmessage = (ev) => {
       let m; try { m = JSON.parse(ev.data); } catch { return; }
       if (m.type === "auth_required") ws.send(JSON.stringify({ type: "auth", access_token: token }));
@@ -196,7 +196,7 @@ async function authenticate(req) {
     return { name: `${clean(req.headers["x-family-user"], 60) || "family"} (emergency)` };
   }
   const m = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || "");
-  if (!m) throw new HttpError(401, "Not signed in");
+  if (!m) throw new HttpError(401, "Not Signed In");
   const token = m[1].trim();
   if (AUTH === "password") {
     if (!PASSWORD) throw new HttpError(500, "FAMILY_PASSWORD is not set");
@@ -310,7 +310,7 @@ async function immichProxy(req, res, sub, query) {
       method: req.method, body, redirect: "manual", signal: ctrl.signal,
       headers: { "x-api-key": key, Accept: "application/json, image/*", ...(body ? { "Content-Type": "application/json" } : {}) },
     });
-  } catch { throw new HttpError(502, "Immich unreachable"); } finally { clearTimeout(timer); }
+  } catch { throw new HttpError(502, "Immich Unreachable"); } finally { clearTimeout(timer); }
   const type = r.headers.get("content-type") || "application/octet-stream";
   const buf = Buffer.from(await r.arrayBuffer());
   if (!r.ok) throw new HttpError(r.status === 401 || r.status === 403 ? 502 : r.status >= 500 ? 502 : r.status, r.status === 401 || r.status === 403 ? "Immich rejected the API key" : `Immich answered ${r.status}`);
@@ -357,7 +357,7 @@ async function handle(req, res) {
     const buf = await readBody(req, MAX_FILE);
     if (!buf.length) throw new HttpError(400, "Empty file");
     const type = sniff(buf);
-    if (!type || !TYPES[type]) throw new HttpError(415, "File type not allowed");
+    if (!type || !TYPES[type]) throw new HttpError(415, "File Type Not Allowed");
     const id = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 32);
     const file = path.join(FILES, id);
     try { await fs.writeFile(file, buf, { flag: "wx" }); } catch (err) { if (err.code !== "EEXIST") throw err; } // same content, same id: never overwritten
@@ -370,7 +370,7 @@ async function handle(req, res) {
   if (m && req.method === "GET") {
     const file = path.join(FILES, m[1]);
     let head;
-    try { const fh = await fs.open(file); try { head = Buffer.alloc(4096); const { bytesRead } = await fh.read(head, 0, 4096, 0); head = head.subarray(0, bytesRead); } finally { await fh.close(); } } catch { throw new HttpError(404, "File not found"); }
+    try { const fh = await fs.open(file); try { head = Buffer.alloc(4096); const { bytesRead } = await fh.read(head, 0, 4096, 0); head = head.subarray(0, bytesRead); } finally { await fh.close(); } } catch { throw new HttpError(404, "File Not Found"); }
     const type = sniff(head) || "application/octet-stream";
     res.writeHead(200, {
       "Content-Type": type === "text/plain" ? "text/plain; charset=utf-8" : type,
@@ -396,7 +396,7 @@ async function handle(req, res) {
   if (m && req.method === "POST") {
     return serial(async () => {
       const b = await readJson(path.join(BACKUPS, `${m[1]}.json`), null);
-      if (!b?.tree) throw new HttpError(404, "Backup not found");
+      if (!b?.tree) throw new HttpError(404, "Backup Not Found");
       const cur = await loadState();
       await snapshot(cur);
       const next = { version: cur.version + 1, savedAt: new Date().toISOString(), savedBy: user.name, tree: b.tree };

@@ -8,27 +8,27 @@ import { partnersOf, childrenOf, parentsOf, siblingsOf, stepParentsOf, genderOf,
 // "Word|f" / "Word|m": same in English, different in German (t() drops the "|x").
 const GENDERED = {
   "Spouse": ["Wife", "Husband"],
-  "Former partner": ["Former partner|f", "Former partner|m"],
-  "Former spouse": ["Former wife", "Former husband"],
+  "Former Partner": ["Former Partner|f", "Former Partner|m"],
+  "Former Spouse": ["Former Wife", "Former Husband"],
   "Partner": ["Partner|f", "Partner|m"],
   "Child": ["Daughter", "Son"],
-  "Adopted child": ["Adopted daughter", "Adopted son"],
-  "Foster child": ["Foster daughter", "Foster son"],
+  "Adopted Child": ["Adopted Daughter", "Adopted Son"],
+  "Foster Child": ["Foster Daughter", "Foster Son"],
   "Stepchild": ["Stepdaughter", "Stepson"],
   "Parent": ["Mother", "Father"],
-  "Adoptive parent": ["Adoptive mother", "Adoptive father"],
-  "Foster parent": ["Foster mother", "Foster father"],
-  "Step-parent": ["Stepmother", "Stepfather"],
+  "Adoptive Parent": ["Adoptive Mother", "Adoptive Father"],
+  "Foster Parent": ["Foster Mother", "Foster Father"],
+  "Step-Parent": ["Stepmother", "Stepfather"],
   "Sibling": ["Sister", "Brother"],
-  "Half-sibling": ["Half-sister", "Half-brother"],
+  "Half-Sibling": ["Half-Sister", "Half-Brother"],
   "Grandparent": ["Grandmother", "Grandfather"],
-  "Great-grandparent": ["Great-grandmother", "Great-grandfather"],
+  "Great-Grandparent": ["Great-Grandmother", "Great-Grandfather"],
   "Grandchild": ["Granddaughter", "Grandson"],
-  "Aunt or uncle": ["Aunt", "Uncle"],
+  "Aunt or Uncle": ["Aunt", "Uncle"],
   "Cousin": ["Cousin|f", "Cousin|m"],
-  "Niece or nephew": ["Niece", "Nephew"],
-  "Parent-in-law": ["Mother-in-law", "Father-in-law"],
-  "Sibling-in-law": ["Sister-in-law", "Brother-in-law"],
+  "Niece or Nephew": ["Niece", "Nephew"],
+  "Parent-in-Law": ["Mother-in-Law", "Father-in-Law"],
+  "Sibling-in-Law": ["Sister-in-Law", "Brother-in-Law"],
 };
 
 /** The gendered word for a neutral relationship label, by the other person's gender. */
@@ -111,33 +111,33 @@ export function relationLabel(ix, me, other) {
 
 function neutralRelation(ix, me, other) {
   if (!me || !other) return "";
-  if (me === other) return "Home person";
+  if (me === other) return "Home Person";
   const is = (list) => list.some((x) => (x.id ?? x) === other);
   if (is(partnersOf(ix, me))) {
     const u = partnersOf(ix, me).find((x) => x.id === other).union;
-    return u.kind === "divorced" ? "Former spouse" : u.kind === "separated" ? "Former partner" : u.kind === "married" ? "Spouse" : "Partner";
+    return u.kind === "divorced" ? "Former Spouse" : u.kind === "separated" ? "Former Partner" : u.kind === "married" ? "Spouse" : "Partner";
   }
   const ch = childrenOf(ix, me).find((c) => c.id === other);
-  if (ch) return ch.rel === "biological" ? "Child" : ch.rel === "adopted" ? "Adopted child" : ch.rel === "foster" ? "Foster child" : "Stepchild";
+  if (ch) return ch.rel === "biological" ? "Child" : ch.rel === "adopted" ? "Adopted Child" : ch.rel === "foster" ? "Foster Child" : "Stepchild";
   const par = parentsOf(ix, me).find((c) => c.id === other);
-  if (par) return par.rel === "biological" ? "Parent" : par.rel === "adopted" ? "Adoptive parent" : par.rel === "foster" ? "Foster parent" : "Step-parent";
+  if (par) return par.rel === "biological" ? "Parent" : par.rel === "adopted" ? "Adoptive Parent" : par.rel === "foster" ? "Foster Parent" : "Step-Parent";
   const sib = siblingsOf(ix, me);
   if (sib.full.includes(other)) return "Sibling";
-  if (sib.half.includes(other)) return "Half-sibling";
-  if (stepParentsOf(ix, me).includes(other)) return "Step-parent";
+  if (sib.half.includes(other)) return "Half-Sibling";
+  if (stepParentsOf(ix, me).includes(other)) return "Step-Parent";
   const parents = parentsOf(ix, me).map((p) => p.id);
   if (parents.some((p) => parentsOf(ix, p).some((g) => g.id === other))) return "Grandparent";
-  if (parents.some((p) => parentsOf(ix, p).some((g) => parentsOf(ix, g.id).some((gg) => gg.id === other)))) return "Great-grandparent";
+  if (parents.some((p) => parentsOf(ix, p).some((g) => parentsOf(ix, g.id).some((gg) => gg.id === other)))) return "Great-Grandparent";
   if (childrenOf(ix, me).some((c) => childrenOf(ix, c.id).some((g) => g.id === other))) return "Grandchild";
-  if (parents.some((p) => { const s = siblingsOf(ix, p); return [...s.full, ...s.half].includes(other); })) return "Aunt or uncle";
+  if (parents.some((p) => { const s = siblingsOf(ix, p); return [...s.full, ...s.half].includes(other); })) return "Aunt or Uncle";
   if (parents.some((p) => { const s = siblingsOf(ix, p); return [...s.full, ...s.half].some((au) => childrenOf(ix, au).some((c) => c.id === other)); })) return "Cousin";
   const sibs = [...sib.full, ...sib.half];
-  if (sibs.some((s) => childrenOf(ix, s).some((c) => c.id === other))) return "Niece or nephew";
+  if (sibs.some((s) => childrenOf(ix, s).some((c) => c.id === other))) return "Niece or Nephew";
   // in-laws only through a marriage that still stands (or a couple of unknown kind)
   const current = (id) => partnersOf(ix, id).filter((pr) => !isFormerUnion(pr.union) && pr.union.kind !== "partner");
-  if (current(me).some((pr) => parentsOf(ix, pr.id).some((x) => x.id === other))) return "Parent-in-law";
-  if (current(me).some((pr) => { const s = siblingsOf(ix, pr.id); return [...s.full, ...s.half].includes(other); })) return "Sibling-in-law";
-  if (sibs.some((s) => current(s).some((x) => x.id === other))) return "Sibling-in-law";
+  if (current(me).some((pr) => parentsOf(ix, pr.id).some((x) => x.id === other))) return "Parent-in-Law";
+  if (current(me).some((pr) => { const s = siblingsOf(ix, pr.id); return [...s.full, ...s.half].includes(other); })) return "Sibling-in-Law";
+  if (sibs.some((s) => current(s).some((x) => x.id === other))) return "Sibling-in-Law";
   return "";
 }
 

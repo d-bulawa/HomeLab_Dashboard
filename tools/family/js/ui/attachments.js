@@ -31,7 +31,7 @@ export function attachmentsSection(app, person, { edit }) {
       thumb, h("span", { class: "m-attach-text" }, f.title || f.name, h("span", {}, items[i].sub)));
     const row = h("div", { class: "m-attach" }, open, f.tag ? h("span", { class: "m-tag" }, t(f.tag)) : null);
     if (edit) {
-      const editBtn = h("button", { type: "button", class: "m-circle", "data-size": "xs", "aria-label": t("Edit details of {title}", { title: f.title || f.name }), title: t("Edit details"),
+      const editBtn = h("button", { type: "button", class: "m-circle", "data-size": "xs", "aria-label": t("Edit Details of {title}", { title: f.title || f.name }), title: t("Edit Details"),
         onclick: () => editMeta(row, f) }, icon("pencil", { cls: "" }));
       const del = h("button", { type: "button", class: "m-circle", "data-size": "xs", "aria-label": t("Remove {title}", { title: f.title || f.name }), title: t("Remove") }, icon("trash", { cls: "" }));
       del.addEventListener("click", () => confirmInline(del, {
@@ -89,19 +89,19 @@ export function attachmentsSection(app, person, { edit }) {
           if (!p.attachments.includes(meta.id)) p.attachments.push(meta.id);
         });
       } catch (err) {
-        errors.push(t("{name} was not uploaded: {msg}", { name: file.name, msg: err?.message || "" }));
+        errors.push(t("{name} Was Not Uploaded: {msg}", { name: file.name, msg: err?.message || "" }));
       }
     }
     // the panel re-renders after each added file, so messages go to the page-level toast
     if (errors.length) toast(errors.join(" "), { error: true });
-    else if (list.length) toast(tn(list.length, "{n} file added", "{n} files added"));
+    else if (list.length) toast(tn(list.length, "{n} File Added", "{n} Files Added"));
   }
 
   const drop = edit ? h("div", { class: "m-dropzone fam-drop" },
     icon("upload"),
-    h("span", {}, t("Drop files here or")),
-    h("button", { type: "button", class: "m-pill", onclick: () => fileInput.click() }, t("Choose files")),
-    h("span", { class: "m-hint" }, t("PDF, TXT, JPG, PNG or WebP, up to {mb} MB each", { mb: MAX_FILE_MB })), fileInput) : null;
+    h("span", {}, t("Drop Files Here or")),
+    h("button", { type: "button", class: "m-pill", onclick: () => fileInput.click() }, t("Choose Files")),
+    h("span", { class: "m-hint" }, t("PDF, TXT, JPG, PNG or WebP, Up to {mb} MB Each", { mb: MAX_FILE_MB })), fileInput) : null;
   if (drop) {
     drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("is-over"); });
     drop.addEventListener("dragleave", () => drop.classList.remove("is-over"));

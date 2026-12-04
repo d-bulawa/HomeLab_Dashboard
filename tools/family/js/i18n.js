@@ -21,14 +21,24 @@ export function setLang(l) {
 export const locale = () => (lang === "de" ? "de-DE" : "en-GB");
 
 /** Translate an exact English string and fill {placeholders}. */
+// The English text is Title Case. Text that reaches t() in an older case (messages from a
+// backend not yet updated, stored values) is matched without case to its current key.
+let lowerKeys = null;
+const canonical = (en) => {
+  if (typeof en !== "string") return en;
+  lowerKeys ||= new Map(Object.keys(DE).map((k) => [k.toLowerCase(), k]));
+  return lowerKeys.get(en.toLowerCase()) || en;
+};
+
 export function t(en, vars) {
+  if (typeof en === "string" && !(DE[en] !== undefined)) en = canonical(en);
   let s = (DICTS[lang] && DICTS[lang][en]) || en;
   if (s.includes("|")) s = s.replace(/\|[a-z]+$/, ""); // "Partner|f": context for German only
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
   return s;
 }
 
-/** Plural helper: tn(3, "{n} person", "{n} people"). */
+/** Plural helper: tn(3, "{n} Person", "{n} People"). */
 export function tn(n, one, many) { return t(n === 1 ? one : many, { n: n.toLocaleString(locale()) }); }
 
 /** Date and time of a log entry. */
@@ -60,4 +70,18 @@ export function applyTheme(mode) {
 export function setTheme(mode) {
   applyTheme(mode);
   try { localStorage.setItem("theme-mode", mode); } catch { /* ignore */ }
+}
+
+// Title Case for English text built at run time (kinship words): every word capitalized
+// except short function words; hyphenated parts too ("Great-Grandfather", "Sister-in-Law").
+const MINOR = new Set("a an the and but or nor for of as at by in on to via per from with without through below into onto over under about vs".split(" "));
+export function titleCase(s) {
+  let first = true;
+  return s.replace(/[A-Za-zÀ-ÿ][\wÀ-ÿ'’]*/g, (w, at) => {
+    const lower = w.toLowerCase();
+    const isFirst = first; first = false;
+    if (!isFirst && MINOR.has(lower) && s[at - 1] !== "(") return lower;
+    if (/[A-Z]/.test(w.slice(1))) return w;
+    return w[0].toUpperCase() + w.slice(1);
+  });
 }

@@ -28,9 +28,9 @@ export class HttpStore {
     try {
       res = await fetch(`${this.base.http}${path}`, { method, headers: h, body, signal: ctrl.signal, cache: "no-store", credentials: "omit" });
     } catch (err) {
-      throw new NetworkError(err?.name === "AbortError" ? "The server did not answer" : "Server unreachable");
+      throw new NetworkError(err?.name === "AbortError" ? "The server did not answer" : "Server Unreachable");
     } finally { clearTimeout(timer); }
-    if (res.status === 401 || res.status === 403) { const j = await safeJson(res); const e = new AuthError(j?.error || "Not signed in"); e.reason = j?.code || ""; throw e; }
+    if (res.status === 401 || res.status === 403) { const j = await safeJson(res); const e = new AuthError(j?.error || "Not Signed In"); e.reason = j?.code || ""; throw e; }
     if (res.status === 409) { const j = await safeJson(res); throw new ConflictError({ tree: j?.tree, version: j?.version }); }
     if (!res.ok) { const j = await safeJson(res); throw new ServerError(j?.error || `Server error ${res.status}`, res.status, j?.code || ""); }
     return raw ? res : res.status === 204 ? null : res.json();

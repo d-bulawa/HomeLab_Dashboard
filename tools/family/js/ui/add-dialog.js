@@ -16,7 +16,7 @@ import { today } from "../model/dates.js";
 const REL_LABEL = { biological: "Biological", adopted: "Adopted", foster: "Foster", step: "Step" };
 const KIND_LABEL = { married: "Married", partner: "Partners", divorced: "Divorced", separated: "Separated", unknown: "Unknown" };
 // how a new partner relates to a child the anchor has alone; "step" = no link, a step-parent through the partnership
-const COPARENT = [["", "Please choose"], ["biological", "Biological parent"], ["adopted", "Adoptive parent"], ["foster", "Foster parent"], ["step", "Step-parent only"]];
+const COPARENT = [["", "Please Choose"], ["biological", "Biological Parent"], ["adopted", "Adoptive Parent"], ["foster", "Foster Parent"], ["step", "Step-Parent Only"]];
 
 export function openAddDialog(app, anchorId = null, rel = null) {
   
@@ -42,13 +42,13 @@ export function openAddDialog(app, anchorId = null, rel = null) {
   const occupation = input("");
   const residence = input("");
   const notes = textarea("", { rows: "3" });
-  const tags = input("", { placeholder: t("Separate with commas") });
+  const tags = input("", { placeholder: t("Separate with Commas") });
   let gender = "", deceased = false, isPrivate = false, photoBlob = null, photoUrl = "";
   const genderEl = genderField("", (g) => { gender = g; });
-  const birth = dateInput(null, { label: t("Birth date") });
-  const death = dateInput(null, { label: t("Date of death") });
-  const deathBox = h("div", { class: "fam-personbox", hidden: true }, death.el, field(t("Place of death"), deathPlace), field(t("Cause of Death"), deathCause));
-  const residenceField = field(t("Lives in"), residence);
+  const birth = dateInput(null, { label: t("Birth Date") });
+  const death = dateInput(null, { label: t("Date of Death") });
+  const deathBox = h("div", { class: "fam-personbox", hidden: true }, death.el, field(t("Place of Death"), deathPlace), field(t("Cause of Death"), deathCause));
+  const residenceField = field(t("Lives In"), residence);
   const switchRow = (label, hint, on) => {
     const id = `fam-add-${label.length}-${Math.random().toString(36).slice(2, 7)}`;
     const sw = h("button", { type: "button", class: "m-switch", role: "switch", "aria-checked": "false", "aria-labelledby": id,
@@ -57,7 +57,7 @@ export function openAddDialog(app, anchorId = null, rel = null) {
   };
   const decRow = switchRow(t("Deceased"), "", (v) => {
     deceased = v; deathBox.hidden = !v;
-    residenceField.querySelector(".m-label").textContent = v ? t("Lived in") : t("Lives in");
+    residenceField.querySelector(".m-label").textContent = v ? t("Lived In") : t("Lives In");
   });
   const privRow = switchRow(t("Private"), app.local ? t("Left out of exports unless you choose to include them.") : t("Left out of exported archives."), (v) => { isPrivate = v; });
   // photo: cropped now, uploaded when the person is added
@@ -79,7 +79,7 @@ export function openAddDialog(app, anchorId = null, rel = null) {
     photoBlob = blob; photoUrl = blob ? URL.createObjectURL(blob) : "";
     clear(photoBox,
       photoUrl ? h("img", { class: "fam-addphoto", src: photoUrl, alt: "" }) : h("span", { class: "fam-addphoto", "aria-hidden": "true" }, icon("user")),
-      h("button", { type: "button", class: "m-pill", onclick: () => fileIn.click() }, icon("crop"), photoBlob ? t("Change photo") : t("Add photo")),
+      h("button", { type: "button", class: "m-pill", onclick: () => fileIn.click() }, icon("crop"), photoBlob ? t("Change Photo") : t("Add Photo")),
       photoBlob ? h("button", { type: "button", class: "m-pill", onclick: () => setPhoto(null) }, t("Remove")) : null,
       fileIn);
   }
@@ -88,8 +88,8 @@ export function openAddDialog(app, anchorId = null, rel = null) {
   const error = h("div", { class: "fam-formerror", role: "alert" });
   const relBox = h("div", { class: "fam-relbox" });
   const personBox = h("div", { class: "fam-personbox" });
-  const filter = input("", { type: "search", placeholder: t("Type a name") });
-  const existing = select([], "", { size: "6", class: "m-select fam-pick", "aria-label": t("Person in the tree") });
+  const filter = input("", { type: "search", placeholder: t("Type a Name") });
+  const existing = select([], "", { size: "6", class: "m-select fam-pick", "aria-label": t("Person in the Tree") });
 
   const anchorSel = select(people.map((p) => [p.id, displayName(p)]), anchor || "", { "aria-label": t("Relative of") });
   anchorSel.addEventListener("change", () => { anchor = anchorSel.value; reset(); renderRel(); fillExisting(); });
@@ -107,18 +107,18 @@ export function openAddDialog(app, anchorId = null, rel = null) {
       const sec = (title, ...c) => h("section", { class: "fam-section" }, h("h3", { class: "m-section-title" }, title), ...c);
       clear(personBox,
         sec(t("Name"),
-          h("div", { class: "fam-grid2" }, field(t("First name"), given), field(t("Middle names"), middle)),
-          h("div", { class: "fam-grid2" }, field(t("Surname"), surname), field(t("Birth name"), birthName, { hint: t("If the surname changed") })),
+          h("div", { class: "fam-grid2" }, field(t("First Name"), given), field(t("Middle Names"), middle)),
+          h("div", { class: "fam-grid2" }, field(t("Surname"), surname), field(t("Birth Name"), birthName, { hint: t("If the Surname Changed") })),
           field(t("Nickname"), nickname, { hint: t("Shown instead of the first name in the tree and the list.") }),
           genderEl),
-        sec(t("Profile photo"), photoBox, photoErr),
+        sec(t("Profile Photo"), photoBox, photoErr),
         sec(t("Life"), birth.el, field(t("Birthplace"), birthPlace), decRow, deathBox,
           h("div", { class: "fam-grid2" }, field(t("Occupation"), occupation), residenceField)),
-        sec(t("Notes and tags"), field(t("Notes"), notes), field(t("Tags"), tags)),
+        sec(t("Notes and Tags"), field(t("Notes"), notes), field(t("Tags"), tags)),
         sec(t("Privacy"), privRow));
     } else {
       fillExisting();
-      clear(personBox, field(t("Find a person"), filter), existing);
+      clear(personBox, field(t("Find a Person"), filter), existing);
     }
   }
 
@@ -158,7 +158,7 @@ export function openAddDialog(app, anchorId = null, rel = null) {
           const [x, y] = couple.partners.filter(Boolean);
           const known = tgt && [x, y].find((q) => findUnion(tree, q, tgt));
           if (known) st.stepOf = known;
-          else parts.push(ask(t("Is this person the partner of one of the parents?"), select([["", t("Please choose")], [x, t("Yes, of {name}", { name: displayName(tree.people[x]) })], [y, t("Yes, of {name}", { name: displayName(tree.people[y]) })], ["none", t("No")]], st.stepOf,
+          else parts.push(ask(t("Is this person the partner of one of the parents?"), select([["", t("Please Choose")], [x, t("Yes, of {name}", { name: displayName(tree.people[x]) })], [y, t("Yes, of {name}", { name: displayName(tree.people[y]) })], ["none", t("No")]], st.stepOf,
             { "data-ask": "stepOf", onchange: (e) => { st.stepOf = e.target.value; renderRel(); } })));
           if (st.stepOf && st.stepOf !== "none" && !known) parts.push(kindField());
         } else if (lone) {
@@ -167,7 +167,7 @@ export function openAddDialog(app, anchorId = null, rel = null) {
           const xName = displayName(tree.people[x]);
           const known = tgt && findUnion(tree, x, tgt);
           if (known) st.together = "yes";
-          else parts.push(ask(t("Were {a} and this person a couple?", { a: xName }), select([["", t("Please choose")], ["yes", t("Yes")], ["no", t("No, only parents of {name}", { name: firstName(a) })]], st.together,
+          else parts.push(ask(t("Were {a} and this person a couple?", { a: xName }), select([["", t("Please Choose")], ["yes", t("Yes")], ["no", t("No, Only Parents of {name}", { name: firstName(a) })]], st.together,
             { "data-ask": "together", onchange: (e) => { st.together = e.target.value; renderRel(); } })));
           if (st.together === "yes") {
             if (!known) parts.push(kindField());
@@ -182,24 +182,24 @@ export function openAddDialog(app, anchorId = null, rel = null) {
         if (lone.length) parts.push(coParentAsk(lone, t("Children of {name}: is this person also their parent?", { name: firstName(a) })));
       } else if (relation === "child") {
         const ps = partnersOf(ix, anchor);
-        const opts = [...ps.map((p) => [p.union.id, t("With {name}", { name: displayName(tree.people[p.id]) })]), ["single", t("Other parent unknown or not in the tree")]];
+        const opts = [...ps.map((p) => [p.union.id, t("With {name}", { name: displayName(tree.people[p.id]) })]), ["single", t("Other Parent Unknown or Not in the Tree")]];
         if (!st.other) st.other = opts[0][0];
-        parts.push(field(t("Other parent"), select(opts, st.other, { onchange: (e) => { st.other = e.target.value; st.otherRel = ""; renderRel(); } })),
+        parts.push(field(t("Other Parent"), select(opts, st.other, { onchange: (e) => { st.other = e.target.value; st.otherRel = ""; renderRel(); } })),
           field(t("Relationship to {name}", { name: firstName(a) }), select(CHILD_RELS.map((r) => [r, t(REL_LABEL[r])]), st.relType, { onchange: (e) => (st.relType = e.target.value) })));
         const pu = ps.find((p) => p.union.id === st.other);
         if (pu) {
           // the anchor's partner is not automatically a birth parent
           parts.push(ask(t("Relationship to {name}", { name: displayName(tree.people[pu.id]) }),
-            select([["", t("Please choose")], ...CHILD_RELS.map((r) => [r, t(REL_LABEL[r])])], st.otherRel, { "data-ask": "otherRel", onchange: (e) => (st.otherRel = e.target.value) })));
+            select([["", t("Please Choose")], ...CHILD_RELS.map((r) => [r, t(REL_LABEL[r])])], st.otherRel, { "data-ask": "otherRel", onchange: (e) => (st.otherRel = e.target.value) })));
         }
       } else if (relation === "sibling") {
         const us = parentUnionsOf(ix, anchor);
         if (!us.length) parts.push(h("p", { class: "m-notice" }, t("Siblings are linked through their parents. An unknown parent will be added for both, which you can fill in later.")));
         else {
           const opts = us.map((u) => [u.id, u.partners.filter(Boolean).length === 2
-            ? t("Same parents: {a} and {b}", { a: firstName(tree.people[u.partners[0]]), b: firstName(tree.people[u.partners[1]]) })
+            ? t("Same Parents: {a} and {b}", { a: firstName(tree.people[u.partners[0]]), b: firstName(tree.people[u.partners[1]]) })
             : t("Only {a}", { a: firstName(tree.people[u.partners.find(Boolean)]) })]);
-          for (const u of us) for (const p of u.partners.filter(Boolean)) if (u.partners.filter(Boolean).length === 2) opts.push([`half:${p}`, t("Half-sibling through {a}", { a: firstName(tree.people[p]) })]);
+          for (const u of us) for (const p of u.partners.filter(Boolean)) if (u.partners.filter(Boolean).length === 2) opts.push([`half:${p}`, t("Half-Sibling through {a}", { a: firstName(tree.people[p]) })]);
           if (!st.parents) st.parents = opts[0][0];
           parts.push(field(t("Parents"), select(opts, st.parents, { onchange: (e) => (st.parents = e.target.value) })));
         }
@@ -208,7 +208,7 @@ export function openAddDialog(app, anchorId = null, rel = null) {
     clear(relBox, parts);
   }
 
-  const relOptions = [["parent", t("Parent")], ["partner", t("Partner")], ["child", t("Child")], ["sibling", t("Sibling")], ["none", t("No relationship yet")]];
+  const relOptions = [["parent", t("Parent")], ["partner", t("Partner")], ["child", t("Child")], ["sibling", t("Sibling")], ["none", t("No Relationship Yet")]];
 
   async function submit(close, btn) {
     error.textContent = "";
@@ -239,7 +239,7 @@ export function openAddDialog(app, anchorId = null, rel = null) {
     if (mode === "new" && photoBlob) {
       btn.disabled = true;
       try { photoMeta = await app.data.uploadFile(photoBlob, `${given.value.trim() || "photo"}.jpg`); }
-      catch (err) { btn.disabled = false; error.textContent = t("Photo not saved: {msg}", { msg: err?.message || "" }); return; }
+      catch (err) { btn.disabled = false; error.textContent = t("Photo Not Saved: {msg}", { msg: err?.message || "" }); return; }
       btn.disabled = false;
     }
     try {
@@ -247,7 +247,7 @@ export function openAddDialog(app, anchorId = null, rel = null) {
         let id = target;
         if (mode === "new") {
           const v = (el) => el.value.trim();
-          if (photoMeta) d.files[photoMeta.id] = { id: photoMeta.id, name: photoMeta.name, type: photoMeta.type, size: photoMeta.size, title: t("Profile photo"), date: today(), tag: "Photo", uploadedAt: new Date().toISOString() };
+          if (photoMeta) d.files[photoMeta.id] = { id: photoMeta.id, name: photoMeta.name, type: photoMeta.type, size: photoMeta.size, title: t("Profile Photo"), date: today(), tag: "Photo", uploadedAt: new Date().toISOString() };
           id = addPerson(d, {
             given: v(given), middle: v(middle), surname: v(surname), birthName: v(birthName), nickname: v(nickname), gender,
             birth: { date: birth.value(), place: v(birthPlace) },
@@ -322,11 +322,11 @@ export function openAddDialog(app, anchorId = null, rel = null) {
   }
 
   openDialog({
-    title: empty ? t("Add the first person") : t("Add person or relationship"), wide: true,
+    title: empty ? t("Add the First Person") : t("Add Person or Relationship"), wide: true,
     onClose: () => { if (photoUrl) URL.revokeObjectURL(photoUrl); },
     content: (close) => {
       const modeSeg = empty ? null : h("div", { class: "m-seg fam-modeseg", role: "group", "aria-label": t("Who") },
-        [["new", t("New person")], ["existing", t("Person in the tree")]].map(([v, label]) => h("button", { type: "button", "aria-pressed": String(mode === v),
+        [["new", t("New Person")], ["existing", t("Person in the Tree")]].map(([v, label]) => h("button", { type: "button", "aria-pressed": String(mode === v),
           onclick: (e) => { mode = v; for (const b of e.currentTarget.parentNode.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); renderPerson(); st.together = ""; st.stepOf = ""; renderRel(); } }, label)));
       const relGroup = empty ? null : optionGroup(t("Relationship"), relOptions.map(([v, l]) => [v, l]), relation, (v) => { relation = v; renderRel(); });
       renderPerson(); renderRel();

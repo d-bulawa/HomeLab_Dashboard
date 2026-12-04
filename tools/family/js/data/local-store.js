@@ -28,8 +28,8 @@ function openDb() {
       if (!db.objectStoreNames.contains("backups")) db.createObjectStore("backups");
     };
     r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(new StoreError(r.error?.message || "Could not open the local database", "no-idb"));
-    r.onblocked = () => reject(new StoreError("Close other tabs with Mace Family and reload", "blocked"));
+    r.onerror = () => reject(new StoreError(r.error?.message || "Could Not Open the Local Database", "no-idb"));
+    r.onblocked = () => reject(new StoreError("Close Other Tabs with Mace Family and Reload", "blocked"));
   });
 }
 
@@ -51,7 +51,7 @@ export class LocalStore {
   }
 
   async open() {
-    if (this.wiped) throw new StoreError("Data on this device was deleted", "wiped");
+    if (this.wiped) throw new StoreError("Data on This Device Was Deleted", "wiped");
     if (!this.db) this.db = await openDb();
     return this.db;
   }
@@ -106,9 +106,9 @@ export class LocalStore {
   }
 
   async uploadFile(blob, name) {
-    if (blob.size > MAX_FILE_MB * 1024 * 1024) throw new StoreError("File too large", "too-big");
+    if (blob.size > MAX_FILE_MB * 1024 * 1024) throw new StoreError("File Too Large", "too-big");
     const type = await sniffType(blob);
-    if (!type || !FILE_TYPES[type]) throw new StoreError("File type not allowed", "type");
+    if (!type || !FILE_TYPES[type]) throw new StoreError("File Type Not Allowed", "type");
     const id = await fileId(blob);
     const t = await this.tx(["files"], "readwrite");
     const st = t.objectStore("files");
@@ -120,7 +120,7 @@ export class LocalStore {
   async fileBlob(id) {
     const t = await this.tx(["files"]);
     const f = await req(t.objectStore("files").get(id));
-    if (!f) throw new StoreError("File not found", "missing");
+    if (!f) throw new StoreError("File Not Found", "missing");
     return f.blob;
   }
 
@@ -140,7 +140,7 @@ export class LocalStore {
     const t = await this.tx(["backups", "kv"]);
     const b = await req(t.objectStore("backups").get(id));
     const version = String((await req(t.objectStore("kv").get("version"))) || 0);
-    if (!b) throw new StoreError("Backup not found", "missing");
+    if (!b) throw new StoreError("Backup Not Found", "missing");
     await this.save({ tree: validateTree(b.tree), version, changes: [{ summary: `Restored backup from ${b.at.slice(0, 16).replace("T", " ")}` }] });
     return this.load();
   }
@@ -189,5 +189,5 @@ export class LocalStore {
     return { used: est?.usage ?? null, quota: est?.quota ?? null, persisted: persisted ?? null };
   }
 
-  async immich() { throw new StoreError("Immich needs the family server", "no-immich"); }
+  async immich() { throw new StoreError("Immich Needs the Family Server", "no-immich"); }
 }

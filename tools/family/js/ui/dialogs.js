@@ -109,7 +109,7 @@ export function openLightbox(items, index = 0, { title = t("Preview") } = {}) {
         clear(stage, h("pre", { class: "fam-lbtext", tabindex: "0" }, text));
       }
     } catch (err) {
-      if (my === token) clear(stage, h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Could not load the file: {msg}", { msg: err?.message || "" })));
+      if (my === token) clear(stage, h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Could Not Load the File: {msg}", { msg: err?.message || "" })));
     }
   }
   show(i);
@@ -154,7 +154,7 @@ export function openCrop(file) {
     });
     range.addEventListener("input", () => { zoom = Number(range.value); layout(); });
     const { close } = openDialog({
-      title: t("Crop profile photo"),
+      title: t("Crop Profile Photo"),
       onClose: () => { URL.revokeObjectURL(url); resolve(result); },
       content: (close) => [
         h("div", { class: "fam-dialogbody" }, area, h("label", { class: "fam-rangerow" }, icon("zoomOut"), range, icon("zoomIn")),
@@ -165,7 +165,7 @@ export function openCrop(file) {
             const side = side0 / zoom;
             result = await cropSquare(img, { sx: cx - side / 2, sy: cy - side / 2, ss: side }, 512);
             close();
-          } }, t("Use photo"))),
+          } }, t("Use Photo"))),
       ],
     });
     layout();

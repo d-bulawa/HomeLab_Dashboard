@@ -21,12 +21,12 @@ export function immichSection(app, person, { edit }) {
   if (!im?.configured) {
     if (!edit && !person.immichId) return null;
     clear(body, h("div", { class: "m-notice" }, h("span", {}, t("Immich is not set up. Add its address and an API key under Profile › Connection."),
-      " ", h("button", { type: "button", class: "m-pill", onclick: () => app.openProfile() }, t("Set up")))));
+      " ", h("button", { type: "button", class: "m-pill", onclick: () => app.openProfile() }, t("Set Up")))));
     return sec;
   }
   if (!person.immichId) {
     if (!edit) return null;
-    clear(body, h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => openLinkDialog(app, person) }, icon("link"), t("Link to a person in Immich")));
+    clear(body, h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => openLinkDialog(app, person) }, icon("link"), t("Link to a Person in Immich")));
     return sec;
   }
 
@@ -41,7 +41,7 @@ export function immichSection(app, person, { edit }) {
       text: t("Unlink {name} from Immich? The photos stay in Immich.", { name: displayName(person) }), confirm: t("Unlink"),
       onConfirm: () => app.ctl.edit({ code: "Unlinked {name} from Immich", vars: { name: displayName(person) } }, (d) => { d.people[person.id].immichId = null; }),
     }));
-    body.append(h("div", { class: "fam-imbar" }, h("button", { type: "button", class: "m-pill", onclick: () => openLinkDialog(app, person) }, t("Change link")), unlink));
+    body.append(h("div", { class: "fam-imbar" }, h("button", { type: "button", class: "m-pill", onclick: () => openLinkDialog(app, person) }, t("Change Link")), unlink));
   }
 
   (async () => {
@@ -55,10 +55,10 @@ export function immichSection(app, person, { edit }) {
         const b = h("button", { type: "button", class: "m-thumb fam-thumb", "aria-label": t("Photo from {date}", { date: fmtDate(a.date) }), onclick: () => openLightbox(items, i, { title: t("Photos in Immich") }) });
         im.assetThumb(a.id).then((u) => b.append(h("img", { src: u, alt: "" }))).catch(() => {});
         return b;
-      }), count > 8 ? h("button", { type: "button", class: "m-thumb m-thumb-more fam-thumb", "aria-label": t("Show all {n} photos", { n: count }), onclick: () => openGallery(app, person) }, `+${(count - 7).toLocaleString(locale())}`) : null);
+      }), count > 8 ? h("button", { type: "button", class: "m-thumb m-thumb-more fam-thumb", "aria-label": t("Show All {n} Photos", { n: count }), onclick: () => openGallery(app, person) }, `+${(count - 7).toLocaleString(locale())}`) : null);
     } catch (err) {
       clear(strip);
-      strip.replaceWith(h("div", { class: "m-notice", "data-level": "error", role: "alert" }, h("span", {}, h("b", {}, t("Immich unreachable")), " ", t("Check the address and the API key under Profile › Connection."))));
+      strip.replaceWith(h("div", { class: "m-notice", "data-level": "error", role: "alert" }, h("span", {}, h("b", {}, t("Immich Unreachable")), " ", t("Check the address and the API key under Profile › Connection."))));
     }
   })();
   return sec;
@@ -81,11 +81,11 @@ function openLinkDialog(app, person) {
         const pic = h("span", { class: "m-person-photo" }, (p.name || "?").slice(0, 2).toUpperCase());
         im.personThumb(p.id).then((u) => pic.replaceChildren(h("img", { src: u, alt: "" }))).catch(() => {});
         return h("li", {}, h("button", { type: "button", class: "m-rel", onclick: () => pick(p) }, pic,
-          h("span", { class: "m-rel-text" }, p.name || t("Unnamed"), h("span", {}, p.birthDate ? t("b. {date}", { date: fmtDate(p.birthDate) }) : t("No birth date in Immich"))),
+          h("span", { class: "m-rel-text" }, p.name || t("Unnamed"), h("span", {}, p.birthDate ? t("b. {date}", { date: fmtDate(p.birthDate) }) : t("No Birth Date in Immich"))),
           person.immichId === p.id ? h("span", { class: "m-tag", "data-accent": "" }, t("Linked")) : null));
       }));
     } catch (err) {
-      if (my === token) { clear(results); status.textContent = ""; results.append(h("li", { class: "m-notice", "data-level": "error", role: "alert" }, t("Immich unreachable"))); }
+      if (my === token) { clear(results); status.textContent = ""; results.append(h("li", { class: "m-notice", "data-level": "error", role: "alert" }, t("Immich Unreachable"))); }
     }
   };
   q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 250); });
@@ -105,7 +105,7 @@ function openLinkDialog(app, person) {
 function openGallery(app, person) {
   const im = app.immich;
   const grid = h("div", { class: "m-thumbs fam-gallery" });
-  const more = h("button", { type: "button", class: "m-btn", "data-variant": "ghost" }, t("Load more"));
+  const more = h("button", { type: "button", class: "m-btn", "data-variant": "ghost" }, t("Load More"));
   const items = [];
   let next = null;
   const load = async () => {
@@ -120,7 +120,7 @@ function openGallery(app, person) {
         im.assetThumb(a.id).then((u) => b.append(h("img", { src: u, alt: "", loading: "lazy" }))).catch(() => {});
         grid.append(b);
       }
-    } catch { grid.append(h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Immich unreachable"))); }
+    } catch { grid.append(h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Immich Unreachable"))); }
     more.disabled = false;
     more.hidden = !next;
   };

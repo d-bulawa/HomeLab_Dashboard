@@ -113,6 +113,28 @@ body { margin: 0; overflow: hidden; }
 .fam-rowtext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .fam-rowname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fam-rowsub { font: 500 11.5px/1.3 var(--font-sans); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* list as a table: one row per person, sticky column heads, scrolls sideways when narrow */
+.fam-layoutseg button { padding-inline: 10px; }
+.fam-layoutseg svg { width: 17px; height: 17px; }
+.fam-listscroll[data-layout="table"] { overflow-x: auto; padding-top: 0; }
+.fam-ptable { min-width: 1080px; }
+.fam-ptable thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); padding: 0; box-shadow: inset 0 -1px 0 var(--line); }
+.fam-ptable thead th.fam-num .fam-sortbtn { justify-content: flex-end; }
+.fam-sortbtn { display: flex; align-items: center; gap: 4px; width: 100%; padding: 12px 8px 9px; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; text-align: inherit; white-space: nowrap; }
+.fam-sortbtn:hover, .fam-ptable th[aria-sort="ascending"] .fam-sortbtn, .fam-ptable th[aria-sort="descending"] .fam-sortbtn { color: var(--text); }
+.fam-sortbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius-sm); }
+.fam-sortmark { font-size: 8px; color: var(--accent-text); }
+.fam-ptable .fam-tgroup th { padding: 16px 8px 6px; font: 700 12px/1.2 var(--font-sans); color: var(--text); border-bottom: 1px solid var(--line); background: var(--surface); }
+.fam-trow { cursor: pointer; }
+.fam-trow > * { vertical-align: middle; white-space: nowrap; }
+.fam-trow:hover > * { background: var(--surface-2); }
+.fam-trow[aria-current="true"] > * { background: var(--accent-soft); }
+.fam-trow:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.fam-trow[data-dim] > * { color: var(--muted); }
+.fam-trow[data-dim] .m-person-photo { opacity: .5; }
+.fam-tname { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.fam-tname .m-person-photo { width: 28px; height: 28px; font-size: 10px; flex: none; }
+.fam-trow .m-tag { white-space: nowrap; }
 
 /* states */
 .fam-state { flex: 1; display: grid; place-items: center; align-content: center; gap: 16px; padding: 40px; text-align: center; }
@@ -382,8 +404,10 @@ body { margin: 0; overflow: hidden; }
 .fam-statstop { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; padding: 16px 20px 10px; border-bottom: 1px solid var(--line); }
 .fam-statstitle { margin: 0; font: 700 17px/1.2 var(--font-sans); color: var(--text); }
 .fam-statsscroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 24px; }
-.fam-statsgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 16px; align-items: start; }
-.fam-kpis { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.fam-statsbody { display: flex; flex-direction: column; gap: 16px; }
+.fam-statsgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); grid-auto-rows: 1fr; gap: 16px; align-items: stretch; }
+.fam-statsgrid > .fam-chart > :last-child { flex: 1; min-height: 0; }
+.fam-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .fam-kpi { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; box-shadow: none; border: 1px solid var(--line); }
 .fam-kpilabel { font: 700 11px/1.2 var(--font-sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .fam-kpivalue { font: 700 24px/1.15 var(--font-sans); color: var(--text); font-variant-numeric: tabular-nums; }

@@ -40,18 +40,18 @@ export function openHistory(app) {
                   app.ctl.adopt(res);
                   toast(t("Backup from {date} restored.", { date: formatStamp(b.at) }));
                   load();
-                } catch (err) { toast(t("Restore failed: {msg}", { msg: err?.message || "" }), { error: true }); }
+                } catch (err) { toast(t("Restore Failed: {msg}", { msg: err?.message || "" }), { error: true }); }
               },
             }));
             return h("div", { class: "m-attach fam-backup" }, h("span", { class: "m-attach-text" }, formatStamp(b.at),
-              h("span", {}, [b.people != null ? tn(b.people, "{n} person", "{n} people") : "", formatBytes(b.size)].filter(Boolean).join(" · "))), btn);
+              h("span", {}, [b.people != null ? tn(b.people, "{n} Person", "{n} People") : "", formatBytes(b.size)].filter(Boolean).join(" · "))), btn);
           })) : h("p", { class: "m-pop-empty" }, t("No backups yet.")));
       }
     } catch (err) {
-      clear(body, h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Could not load: {msg}", { msg: err?.message || "" })));
+      clear(body, h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Could Not Load: {msg}", { msg: err?.message || "" })));
     }
   }
-  openDialog({ title: t("Changes and backups"), wide: true, content: () => [h("div", { class: "fam-dialogtabs" }, tabs), body] });
+  openDialog({ title: t("Changes and Backups"), wide: true, content: () => [h("div", { class: "fam-dialogtabs" }, tabs), body] });
   load();
 }
 
@@ -68,10 +68,10 @@ export function exportArchive(app) {
   const sw = h("button", { type: "button", class: "m-switch", role: "switch", "aria-checked": "true", "aria-labelledby": "fam-exp-private",
     onclick: () => sw.setAttribute("aria-checked", String(sw.getAttribute("aria-checked") !== "true")) });
   const { close } = openDialog({
-    title: t("Export archive"),
+    title: t("Export Archive"),
     content: (close) => [h("div", { class: "fam-dialogbody" },
       h("p", { class: "m-hint" }, t("A ZIP file with the tree, all photos and documents and the change log. Keep it somewhere safe: it is your backup and the way to move to the family server later.")),
-      nPrivate ? h("div", { class: "m-row" }, h("span", { id: "fam-exp-private" }, t("Include people marked private ({n})", { n: nPrivate })), sw) : null,
+      nPrivate ? h("div", { class: "m-row" }, h("span", { id: "fam-exp-private" }, t("Include People Marked Private ({n})", { n: nPrivate })), sw) : null,
       nPrivate ? h("p", { class: "m-hint" }, t("Only for your own backup or for moving. Do not pass such an archive on.")) : null),
       h("div", { class: "fam-dialogbar" },
         h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => close() }, t("Cancel")),
@@ -83,7 +83,7 @@ export function exportArchive(app) {
 async function writeArchive(app, { withPrivate, withLog = false }) {
   const tree = withPrivate ? structuredClone(app.ctl.tree) : withoutPrivate(app.ctl.tree);
   const skipped = Object.keys(app.ctl.tree.people).length - Object.keys(tree.people).length;
-  toast(t("Preparing the archive…"));
+  toast(t("Preparing the Archive…"));
   try {
     await app.ctl.flush();
     const entries = [];
@@ -101,7 +101,7 @@ async function writeArchive(app, { withPrivate, withLog = false }) {
     app.exported?.();
     toast(skipped ? t("Archive exported. {n} private people were left out.", { n: skipped }) : t("Archive exported."));
   } catch (err) {
-    toast(t("Export failed: {msg}", { msg: err?.message || "" }), { error: true });
+    toast(t("Export Failed: {msg}", { msg: err?.message || "" }), { error: true });
   }
 }
 
@@ -109,7 +109,7 @@ export function importArchive(app) {
   const fileIn = h("input", { type: "file", accept: ".zip,application/zip", class: "fam-sr" });
   const status = h("div", { "aria-live": "polite" });
   let parsed = null;
-  const go = h("button", { type: "button", class: "m-btn", disabled: true }, t("Replace tree"));
+  const go = h("button", { type: "button", class: "m-btn", disabled: true }, t("Replace Tree"));
   fileIn.addEventListener("change", async () => {
     const f = fileIn.files[0];
     parsed = null; go.disabled = true;
@@ -130,18 +130,18 @@ export function importArchive(app) {
       parsed = { tree, blobs, log };
       go.disabled = false;
       clear(status, h("div", { class: "m-notice", "data-level": "warn" }, h("span", {},
-        t("{p} and {f} in the archive.", { p: tn(Object.keys(tree.people).length, "{n} person", "{n} people"), f: tn(blobs.size, "{n} file", "{n} files") }),
+        t("{p} and {f} in the archive.", { p: tn(Object.keys(tree.people).length, "{n} Person", "{n} People"), f: tn(blobs.size, "{n} File", "{n} Files") }),
         missing ? ` ${t("{n} files are missing.", { n: missing })}` : "",
         " ", h("b", {}, app.local ? t("Importing replaces the whole tree. You can undo it, and a backup stays on this device.") : t("Importing replaces the whole tree. You can undo it, and the server keeps a backup.")))));
     } catch (err) {
-      clear(status, h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Not a Mace Family archive: {msg}", { msg: err?.message || "" })));
+      clear(status, h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Not a Mace Family Archive: {msg}", { msg: err?.message || "" })));
     }
   });
   let closeDlg = null;
   go.addEventListener("click", async () => {
     if (!parsed) return;
     go.disabled = true;
-    clear(status, h("p", { class: "m-hint" }, t("Uploading files…")));
+    clear(status, h("p", { class: "m-hint" }, t("Uploading Files…")));
     try {
       const { tree, blobs } = parsed;
       const remap = new Map();
@@ -165,14 +165,14 @@ export function importArchive(app) {
       closeDlg?.();
     } catch (err) {
       go.disabled = false;
-      clear(status, h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Import failed: {msg}", { msg: err?.message || "" })));
+      clear(status, h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Import Failed: {msg}", { msg: err?.message || "" })));
     }
   });
   const { close } = openDialog({
-    title: t("Import archive"),
+    title: t("Import Archive"),
     content: (close) => [h("div", { class: "fam-dialogbody" },
       h("p", { class: "m-hint" }, t("A ZIP file exported from Mace Family.")),
-      h("label", { class: "m-btn", "data-variant": "ghost", tabindex: "0", onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileIn.click(); } } }, icon("upload"), t("Choose archive"), fileIn),
+      h("label", { class: "m-btn", "data-variant": "ghost", tabindex: "0", onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileIn.click(); } } }, icon("upload"), t("Choose Archive"), fileIn),
       status),
       h("div", { class: "fam-dialogbar" }, h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => close() }, t("Cancel")), go)],
   });

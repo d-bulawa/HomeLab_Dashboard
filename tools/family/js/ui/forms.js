@@ -39,11 +39,11 @@ const MONTHS = (lang) => Array.from({ length: 12 }, (_, i) => new Intl.DateTimeF
 function dmy(value, { label, second = false } = {}) {
   const lang = getLang();
   const p = value ? dateParts(value) : { y: null, m: null, d: null };
-  const day = input(p.d ? String(p.d) : "", { inputmode: "numeric", maxlength: "2", placeholder: lang === "de" ? "TT" : "DD", "aria-label": t(second ? "{label}: second date, day" : "{label}: day", { label }), class: "m-input fam-dd" });
+  const day = input(p.d ? String(p.d) : "", { inputmode: "numeric", maxlength: "2", placeholder: lang === "de" ? "TT" : "DD", "aria-label": t(second ? "{label}: Second Date, Day" : "{label}: Day", { label }), class: "m-input fam-dd" });
   const month = select([["", lang === "de" ? "Monat" : "Month"], ...MONTHS(lang).map((n, i) => [String(i + 1), n])], p.m ? String(p.m) : "",
-    { "aria-label": t(second ? "{label}: second date, month" : "{label}: month", { label }), class: "m-select fam-mm" });
+    { "aria-label": t(second ? "{label}: Second Date, Month" : "{label}: Month", { label }), class: "m-select fam-mm" });
   monthField(month, lang);
-  const year = input(p.y ? String(p.y) : "", { inputmode: "numeric", maxlength: "4", placeholder: lang === "de" ? "JJJJ" : "YYYY", "aria-label": t(second ? "{label}: second date, year" : "{label}: year", { label }), class: "m-input fam-yy" });
+  const year = input(p.y ? String(p.y) : "", { inputmode: "numeric", maxlength: "4", placeholder: lang === "de" ? "JJJJ" : "YYYY", "aria-label": t(second ? "{label}: Second Date, Year" : "{label}: Year", { label }), class: "m-input fam-yy" });
   const parts = lang === "en" ? [month, day, year] : [day, month, year];
   const raw = () => ({ d: day.value.trim(), m: month.value, y: year.value.trim() });
   const empty = () => { const r = raw(); return !r.d && !r.m && !r.y; };
@@ -97,7 +97,7 @@ function monthField(sel, lang) {
  */
 export function dateInput(date, { label, onChange } = {}) {
   const id = nextId("fam-date");
-  const q = select(QUALIFIERS.map((x) => [x, t(QLABEL[x])]), date?.q || "exact", { id, "aria-label": t("{label}: precision", { label }) });
+  const q = select(QUALIFIERS.map((x) => [x, t(QLABEL[x])]), date?.q || "exact", { id, "aria-label": t("{label}: Precision", { label }) });
   const a = dmy(date?.v, { label });
   const b = dmy(date?.v2, { label, second: true });
   const bRow = h("div", { class: "fam-daterow2" }, h("span", { class: "m-hint" }, t("and")), b.el);

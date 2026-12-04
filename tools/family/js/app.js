@@ -157,7 +157,7 @@ export function createController({ store, data }) {
         again = true;
       } else {
         pending = [...changes, ...pending];
-        const msg = err instanceof AuthError ? t("Not signed in") : err?.message || String(err);
+        const msg = err instanceof AuthError ? t("Not Signed In") : err?.message || String(err);
         store.set({ save: "error", saveError: msg });
         if (err instanceof AuthError) store.set({ status: "auth", error: msg });
         else {

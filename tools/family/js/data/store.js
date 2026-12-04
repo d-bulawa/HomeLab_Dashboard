@@ -22,8 +22,8 @@ export class StoreError extends Error {
   constructor(message, code) { super(message); this.code = code; }
 }
 export class ConflictError extends StoreError { constructor(remote) { super("Someone else saved first", "conflict"); this.remote = remote; } }
-export class AuthError extends StoreError { constructor(msg = "Not signed in") { super(msg, "auth"); } }
-export class NetworkError extends StoreError { constructor(msg = "Server unreachable") { super(msg, "network"); } }
+export class AuthError extends StoreError { constructor(msg = "Not Signed In") { super(msg, "auth"); } }
+export class NetworkError extends StoreError { constructor(msg = "Server Unreachable") { super(msg, "network"); } }
 export class ServerError extends StoreError { constructor(msg = "Server error", status = 500, reason = "") { super(msg, "server"); this.status = status; this.reason = reason; } }
 
 // File limits (also enforced by the backend).

@@ -35,19 +35,19 @@ export function mountTree(app, root) {
   const era = h("div", { class: "m-era", "aria-hidden": "true" });
   const zoomLevel = h("div", { class: "m-zoom-level", "aria-live": "off" });
   const zoom = h("div", { class: "m-zoom fam-zoom", role: "toolbar", "aria-label": t("Zoom") },
-    iconButton("plus", t("Zoom in"), () => vp.zoomBy(1.3, undefined, undefined, { animate: true }), { size: "sm" }),
+    iconButton("plus", t("Zoom In"), () => vp.zoomBy(1.3, undefined, undefined, { animate: true }), { size: "sm" }),
     zoomLevel,
-    iconButton("minus", t("Zoom out"), () => vp.zoomBy(1 / 1.3, undefined, undefined, { animate: true }), { size: "sm" }),
-    iconButton("fit", t("Show everything"), () => fitAll(true), { size: "sm" }),
-    iconButton("target", t("Go to home person"), () => goHome(), { size: "sm" }));
+    iconButton("minus", t("Zoom Out"), () => vp.zoomBy(1 / 1.3, undefined, undefined, { animate: true }), { size: "sm" }),
+    iconButton("fit", t("Show Everything"), () => fitAll(true), { size: "sm" }),
+    iconButton("target", t("Go to Home Person"), () => goHome(), { size: "sm" }));
   const mmCanvas = h("canvas", { "aria-hidden": "true" });
   const mmView = h("div", { class: "m-minimap-view" });
-  const minimap = h("div", { class: "m-minimap fam-minimap", role: "img", "aria-label": t("Overview of the whole tree") }, mmCanvas, mmView);
+  const minimap = h("div", { class: "m-minimap fam-minimap", role: "img", "aria-label": t("Overview of the Whole Tree") }, mmCanvas, mmView);
   const count = h("div", { class: "fam-count", "aria-live": "polite" });
   const help = h("p", { id: "fam-tree-help", class: "fam-sr" }, t("Arrow keys move between people, Enter opens details, plus and minus zoom. The list view shows the same people as a list."));
   const vpEl = h("div", { class: "m-viewport fam-viewport", tabindex: "-1", "aria-describedby": "fam-tree-help" }, era, world);
   const tip = h("div", { class: "fam-tip", role: "tooltip", hidden: true });
-  const wrap = h("section", { class: "fam-treewrap", "aria-label": t("Family tree") }, vpEl, zoom, minimap, count, help, tip);
+  const wrap = h("section", { class: "fam-treewrap", "aria-label": t("Family Tree") }, vpEl, zoom, minimap, count, help, tip);
   clear(root, wrap);
 
   const vp = new Viewport(vpEl);
@@ -239,7 +239,7 @@ export function mountTree(app, root) {
           el?.remove();
           const name = firstName(app.ctl?.tree.people[n.id]);
           const hiddenN = fold.count.get(n.id) || 0;
-          const label = folded ? t("Show the branch below {name} ({n} hidden)", { name, n: hiddenN }) : t("Fold away the branch below {name}", { name });
+          const label = folded ? t("Show the Branch below {name} ({n} Hidden)", { name, n: hiddenN }) : t("Fold Away the Branch below {name}", { name });
           el = h("button", { type: "button", class: "m-pill fam-fold", "data-folded": folded || null, "aria-label": label, title: label, "aria-expanded": String(!folded),
             onclick: (e) => { e.stopPropagation(); app.toggleFold(n.id); } },
             icon(folded ? "chevronDown" : "chevronUp", { cls: "" }), folded ? h("span", {}, `+${hiddenN}`) : null);
@@ -265,7 +265,7 @@ export function mountTree(app, root) {
       const name = firstName(app.ctl?.tree.people[sel]);
       const mk = (rel, label) => h("button", { type: "button", class: "m-person-add fam-add", "data-rel": rel, "aria-label": t(label, { name }), title: t(label, { name }),
         onclick: () => app.openAdd(sel, rel) }, icon("plus", { cls: "" }));
-      clear(addLayer, mk("parent", "Add a parent of {name}"), mk("partner", "Add a partner of {name}"), mk("child", "Add a child of {name}"), mk("sibling", "Add a sibling of {name}"));
+      clear(addLayer, mk("parent", "Add a Parent of {name}"), mk("partner", "Add a Partner of {name}"), mk("child", "Add a Child of {name}"), mk("sibling", "Add a Sibling of {name}"));
     }
     const half = lod === "near" ? { w: NODE_W / 2, h: NODE_H / 2 } : { w: 52 * 0.85 / s, h: 46 * 0.85 / s };
     const f = Math.min(1.6, 1 / s);
@@ -343,11 +343,11 @@ export function mountTree(app, root) {
 
   function renderCount() {
     const total = Object.keys(app.ctl?.tree.people).length;
-    const text = !focus ? tn(total, "{n} person", "{n} people") : t("{n} of {total} people in focus", { n: focus.size, total });
+    const text = !focus ? tn(total, "{n} Person", "{n} People") : t("{n} of {total} People in Focus", { n: focus.size, total });
     const folded = fold.hidden.size;
     clear(count, h("span", {}, text),
-      folded ? h("span", {}, ` · ${tn(folded, "{n} folded away", "{n} folded away")} `) : null,
-      folded ? h("button", { type: "button", class: "fam-linkbtn", onclick: () => store.set({ collapsed: [] }) }, t("Unfold all")) : null);
+      folded ? h("span", {}, ` · ${tn(folded, "{n} Folded Away", "{n} Folded Away")} `) : null,
+      folded ? h("button", { type: "button", class: "fam-linkbtn", onclick: () => store.set({ collapsed: [] }) }, t("Unfold All")) : null);
     count.hidden = !total;
   }
 
@@ -387,7 +387,7 @@ export function mountTree(app, root) {
       if (from || to) lines.push([from, to].filter(Boolean).join("–"));
       return lines;
     }
-    const word = { biological: "Child", adopted: "Adopted child", foster: "Foster child", step: "Stepchild" }[e.kind] || "Child";
+    const word = { biological: "Child", adopted: "Adopted Child", foster: "Foster Child", step: "Stepchild" }[e.kind] || "Child";
     let rel = t(genderedLabel(word, app.ctl.tree.people[e.child]));
     if (getLang() !== "de") rel = rel.toLowerCase();
     return [t("{name}: {relation} of {parents}", { name: nameOf(e.child), relation: rel, parents: joinNames(e.parents) })];

@@ -7,7 +7,7 @@
 
 import { parentsOf, partnersOf, genderOf, displayName, multipleBirthOf, isFormerUnion } from "./model.js";
 import { relationLabel } from "./focus.js";
-import { t, getLang } from "../i18n.js";
+import { t, getLang, titleCase } from "../i18n.js";
 
 // per index, so that drawing many cards does not walk the same lines again
 const cache = new WeakMap();
@@ -52,6 +52,10 @@ const EN_TIMES = ["", "once", "twice", "three times", "four times", "five times"
 
 /** The blood relation as a phrase for generations up (from me) and down (to the other person). */
 export function bloodWord(up, down, gender, lang = getLang()) {
+  const w = bloodWordRaw(up, down, gender, lang);
+  return lang === "de" ? w : titleCase(w);
+}
+function bloodWordRaw(up, down, gender, lang) {
   const de = lang === "de";
   const greats = (n) => (de ? "Ur".repeat(n) : "great-".repeat(n));
   const deCap = (prefix, word) => { if (!prefix) return word; const w = (prefix + word).toLowerCase(); return w[0].toUpperCase() + w.slice(1); };
@@ -108,11 +112,11 @@ function bloodOf(ix, me, other) {
 /** Kinship of `other` seen from `me`, localized; "" when none is known. */
 export function kinship(ix, me, other) {
   if (!me || !other || !ix.tree.people[me] || !ix.tree.people[other]) return "";
-  if (me === other) return t("Home person");
+  if (me === other) return t("Home Person");
   const de = getLang() === "de";
   const gender = genderOf(ix.tree.people[other]);
   const close = relationLabel(ix, me, other);
-  if (close && close !== "Cousin" && close !== "Aunt or uncle" && close !== "Niece or nephew") return t(close);
+  if (close && close !== "Cousin" && close !== "Aunt or Uncle" && close !== "Niece or Nephew") return t(close);
   const blood = bloodOf(ix, me, other);
   if (blood) return blood;
 
@@ -120,8 +124,8 @@ export function kinship(ix, me, other) {
   // otherwise "partner of", "former husband of" ...
   const inLaw = (u) => u.kind === "married" || u.kind === "unknown";
   const roleWord = (u) => {
-    if (u.kind === "divorced") return de ? pick(gender, "Ex-Frau", "Ex-Mann", "Ex-Ehepartner") : pick(gender, "Former wife", "Former husband", "Former spouse");
-    if (u.kind === "separated") return de ? pick(gender, "Ex-Partnerin", "Ex-Partner", "Ex-Partner") : "Former partner";
+    if (u.kind === "divorced") return de ? pick(gender, "Ex-Frau", "Ex-Mann", "Ex-Ehepartner") : pick(gender, "Former Wife", "Former Husband", "Former Spouse");
+    if (u.kind === "separated") return de ? pick(gender, "Ex-Partnerin", "Ex-Partner", "Ex-Partner") : "Former Partner";
     if (u.kind === "partner") return de ? pick(gender, "Partnerin", "Partner", "Partner") : "Partner";
     return de ? pick(gender, "Ehefrau", "Ehemann", "Partner") : pick(gender, "Wife", "Husband", "Partner");
   };
@@ -133,16 +137,16 @@ export function kinship(ix, me, other) {
     if (!d || (d.up === 0 && d.down === 0)) continue;
     const rel = bloodWord(d.up, d.down, genderOf(ix.tree.people[pr.id]));
     if (inLaw(pr.union)) {
-      if (d.up === 0 && d.down === 1) return de ? pick(gender, "Schwiegertochter", "Schwiegersohn", "Schwiegerkind") : pick(gender, "Daughter-in-law", "Son-in-law", "Child-in-law");
-      if (d.up === 1 && d.down === 1) return de ? pick(gender, "Schwägerin", "Schwager", "Schwager oder Schwägerin") : pick(gender, "Sister-in-law", "Brother-in-law", "Sibling-in-law");
+      if (d.up === 0 && d.down === 1) return de ? pick(gender, "Schwiegertochter", "Schwiegersohn", "Schwiegerkind") : pick(gender, "Daughter-in-Law", "Son-in-Law", "Child-in-Law");
+      if (d.up === 1 && d.down === 1) return de ? pick(gender, "Schwägerin", "Schwager", "Schwager oder Schwägerin") : pick(gender, "Sister-in-Law", "Brother-in-Law", "Sibling-in-Law");
       if (d.down === 1 && d.up >= 2) {
         const w = bloodWord(d.up, d.down, gender);
-        return de ? `${w} (angeheiratet)` : `${w} by marriage`;
+        return de ? `${w} (angeheiratet)` : `${w} by Marriage`;
       }
     }
     const who = displayName(ix.tree.people[pr.id]);
     const of = roleWord(pr.union);
-    return de ? `${of} von ${who} (${rel})` : `${of} of ${who} (${rel.toLowerCase()})`;
+    return de ? `${of} von ${who} (${rel})` : `${of} of ${who} (${rel})`;
   }
 
   // blood relative of my partner
@@ -150,8 +154,8 @@ export function kinship(ix, me, other) {
     const d = bloodDistance(ix, pr.id, other);
     if (!d || (d.up === 0 && d.down === 0)) continue;
     if (inLaw(pr.union)) {
-      if (d.up === 1 && d.down === 0) return de ? pick(gender, "Schwiegermutter", "Schwiegervater", "Schwiegerelternteil") : pick(gender, "Mother-in-law", "Father-in-law", "Parent-in-law");
-      if (d.up === 1 && d.down === 1) return de ? pick(gender, "Schwägerin", "Schwager", "Schwager oder Schwägerin") : pick(gender, "Sister-in-law", "Brother-in-law", "Sibling-in-law");
+      if (d.up === 1 && d.down === 0) return de ? pick(gender, "Schwiegermutter", "Schwiegervater", "Schwiegerelternteil") : pick(gender, "Mother-in-Law", "Father-in-Law", "Parent-in-Law");
+      if (d.up === 1 && d.down === 1) return de ? pick(gender, "Schwägerin", "Schwager", "Schwager oder Schwägerin") : pick(gender, "Sister-in-Law", "Brother-in-Law", "Sibling-in-Law");
     }
     const rel = bloodWord(d.up, d.down, gender);
     const who = displayName(ix.tree.people[pr.id]);
@@ -161,7 +165,7 @@ export function kinship(ix, me, other) {
   // child of a step-parent: step-sibling
   for (const p of parentsOf(ix, other)) {
     for (const mine of parentsOf(ix, me)) {
-      if (partnersOf(ix, mine.id).some((x) => x.id === p.id)) return de ? pick(gender, "Stiefschwester", "Stiefbruder", "Stiefgeschwister") : pick(gender, "Stepsister", "Stepbrother", "Step-sibling");
+      if (partnersOf(ix, mine.id).some((x) => x.id === p.id)) return de ? pick(gender, "Stiefschwester", "Stiefbruder", "Stiefgeschwister") : pick(gender, "Stepsister", "Stepbrother", "Step-Sibling");
     }
   }
   return "";
@@ -179,17 +183,30 @@ export function relationTag(ix, me, other) {
   return bloodOf(ix, me, other);
 }
 
+/** Short form for long "great" chains (list view): "Great-Great-Grandfather" → "Great²-Grandfather",
+ *  "Urururgroßvater" → "Ur³-Großvater". One "great"/"Ur" stays as it is. */
+const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+const sup = (n) => String(n).split("").map((d) => SUP[d]).join("");
+export function compactGreats(label) {
+  if (!label) return label;
+  let m = /^((?:great-)+)(.*)$/i.exec(label);
+  if (m) { const n = m[1].length / 6; return n < 2 ? label : `Great${sup(n)}-${m[2][0].toUpperCase()}${m[2].slice(1)}`; }
+  m = /^Ur((?:ur)+)(.*)$/.exec(label);
+  if (m) { const n = 1 + m[1].length / 2; return `Ur${sup(n)}-${m[2][0].toUpperCase()}${m[2].slice(1)}`; }
+  return label;
+}
+
 /** Tooltip lines for a person card: kinship to the home person, twins. */
 export function personTip(ix, home, id) {
   const lines = [];
   const k = home ? kinship(ix, home, id) : "";
   if (k && id !== home) lines.push(k);
-  else if (home && id !== home) lines.push(t("No known relation to {name}", { name: displayName(ix.tree.people[home]) }));
-  else if (id === home) lines.push(t("Home person"));
+  else if (home && id !== home) lines.push(t("No Known Relation to {name}", { name: displayName(ix.tree.people[home]) }));
+  else if (id === home) lines.push(t("Home Person"));
   const twins = multipleBirthOf(ix, id);
   if (twins.length) {
     const names = twins.map((x) => displayName(ix.tree.people[x])).join(", ");
-    lines.push(t(twins.length === 1 ? "Twin of {name}" : "Multiple birth with {name}", { name: names }));
+    lines.push(t(twins.length === 1 ? "Twin of {name}" : "Multiple Birth with {name}", { name: names }));
   }
   return lines;
 }

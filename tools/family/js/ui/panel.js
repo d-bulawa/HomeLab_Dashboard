@@ -44,7 +44,7 @@ export function mountPanel(app, root) {
     const edit = s.panelMode === "edit" && !app.readOnly;
     panel.classList.toggle("m-sheet", isPhone());
     clear(panel,
-      isPhone() ? h("button", { type: "button", class: "fam-grip", "aria-label": t("Resize details"), onclick: toggleSheet }, h("span", { class: "m-sheet-grip" })) : null,
+      isPhone() ? h("button", { type: "button", class: "fam-grip", "aria-label": t("Resize Details"), onclick: toggleSheet }, h("span", { class: "m-sheet-grip" })) : null,
       head(p, edit),
       h("div", { class: "m-panel-body" }, edit ? editBody(p) : viewBody(p)),
       bar(p, edit));
@@ -61,7 +61,7 @@ export function mountPanel(app, root) {
   function head(p, edit) {
     const home = app.ctl?.tree.meta.homeId === p.id;
     const rel = relationTag(app.ctl.ix, app.ctl?.tree.meta.homeId, p.id);
-    const tags = [home ? h("span", { class: "m-tag", "data-accent": "" }, t("Home person")) : rel ? h("span", { class: "m-tag" }, t(rel)) : null,
+    const tags = [home ? h("span", { class: "m-tag", "data-accent": "" }, t("Home Person")) : rel ? h("span", { class: "m-tag" }, t(rel)) : null,
       p.private ? h("span", { class: "m-tag" }, icon("lock", { size: 11 }), t("Private")) : null,
       ...(p.tags || []).map((x) => h("span", { class: "m-tag" }, x))];
     // one button left of the close button: Edit, or Done while editing
@@ -72,7 +72,7 @@ export function mountPanel(app, root) {
       h("div", { class: "fam-headtext" },
         h("h2", { class: "m-panel-name", id: "fam-panel-name" }, fullName(p)),
         h("div", { class: "fam-tags" }, tags)),
-      h("div", { class: "fam-headactions" }, modeBtn, iconButton("x", t("Close details"), () => app.closePanel(), { size: "xs", cls: "fam-close" })));
+      h("div", { class: "fam-headactions" }, modeBtn, iconButton("x", t("Close Details"), () => app.closePanel(), { size: "xs", cls: "fam-close" })));
   }
 
   // ── view ──
@@ -98,14 +98,14 @@ export function mountPanel(app, root) {
       if (a) fact(t("Age"), a.approx ? t("about {n}", { n: a.years }) : String(a.years));
     }
     if (isDeceased(p)) fact(t("Cause of Death"), tr(d.cause, "cause"));
-    if (p.birthName && p.birthName !== p.surname) fact(t("Birth name"), p.birthName);
+    if (p.birthName && p.birthName !== p.surname) fact(t("Birth Name"), p.birthName);
     fact(t("Nickname"), p.nickname);
     fact(t("Gender"), genderOf(p) ? t(GENDER_LABEL[genderOf(p)]) : p.gender);
     fact(t("Occupation"), tr(p.occupation, "occupation"));
-    fact(t("Lives in"), isDeceased(p) ? "" : tr(p.residence, "place"));
-    fact(t("Lived in"), isDeceased(p) ? tr(p.residence, "place") : "");
+    fact(t("Lives In"), isDeceased(p) ? "" : tr(p.residence, "place"));
+    fact(t("Lived In"), isDeceased(p) ? tr(p.residence, "place") : "");
     const mb = multipleBirthOf(app.ctl.ix, p.id);
-    if (mb.length) fact(mb.length === 1 ? t("Twin of") : t("Multiple birth with"), mb.map((id) => displayName(app.ctl?.tree.people[id])).join(", "));
+    if (mb.length) fact(mb.length === 1 ? t("Twin of") : t("Multiple Birth with"), mb.map((id) => displayName(app.ctl?.tree.people[id])).join(", "));
     fact(t("Notes"), p.notes ? h("span", { class: "fam-notes" }, p.notes) : "");
     if (facts.length) out.push(section(t("Details"), h("dl", { class: "m-facts" }, facts)));
 
@@ -121,7 +121,7 @@ export function mountPanel(app, root) {
           : "";
         return h("div", { class: "m-history-item" }, h("b", {}, when), h("span", {}, x.text, ageTxt ? h("small", { class: "fam-age" }, ` · ${ageTxt}`) : null));
       });
-      out.push(section(t("Around the birth and later"), h("div", { class: "m-history" }, items,
+      out.push(section(t("Around the Birth and Later"), h("div", { class: "m-history" }, items,
         hist.approx ? h("p", { class: "m-hint" }, t("The birth date is not exact, so only events of the year and the times are shown.")) : null)));
     }
 
@@ -130,7 +130,7 @@ export function mountPanel(app, root) {
     if (im) out.push(im);
     const att = attachmentsSection(app, p, { edit: false });
     if (att) out.push(att);
-    if (p.updatedAt) out.push(h("p", { class: "m-hint fam-changed" }, p.updatedBy ? t("Last changed by {user} on {date}", { user: p.updatedBy, date: formatStamp(p.updatedAt) }) : t("Last changed on {date}", { date: formatStamp(p.updatedAt) })));
+    if (p.updatedAt) out.push(h("p", { class: "m-hint fam-changed" }, p.updatedBy ? t("Last Changed by {user} on {date}", { user: p.updatedBy, date: formatStamp(p.updatedAt) }) : t("Last Changed on {date}", { date: formatStamp(p.updatedAt) })));
     return out;
   }
 
@@ -153,22 +153,22 @@ export function mountPanel(app, root) {
     for (const pr of partnersOf(ix, p.id)) {
       const u = pr.union;
       const s = isDate(u.start) ? formatYear(u.start, lang) : "", e = isDate(u.end) ? formatYear(u.end, lang) : "";
-      let sub = t(genderedLabel(u.kind === "married" ? "Spouse" : u.kind === "divorced" ? "Former spouse" : u.kind === "separated" ? "Former partner" : "Partner", app.ctl.tree.people[pr.id]));
+      let sub = t(genderedLabel(u.kind === "married" ? "Spouse" : u.kind === "divorced" ? "Former Spouse" : u.kind === "separated" ? "Former Partner" : "Partner", app.ctl.tree.people[pr.id]));
       if (u.kind === "married" && s) sub += ` · ${e ? t("married {a}–{b}", { a: s, b: e }) : t("married since {a}", { a: s })}`;
       else if (s || e) sub += ` · ${s || "?"}–${e || ""}`;
       rows.push(relRow(pr.id, sub));
     }
     for (const { id: c, rel } of childrenOf(ix, p.id)) {
-      rows.push(relRow(c, [t(genderedLabel(rel === "biological" ? "Child" : rel === "adopted" ? "Adopted child" : rel === "foster" ? "Foster child" : "Stepchild", app.ctl.tree.people[c])), yr(c)].filter(Boolean).join(" · ")));
+      rows.push(relRow(c, [t(genderedLabel(rel === "biological" ? "Child" : rel === "adopted" ? "Adopted Child" : rel === "foster" ? "Foster Child" : "Stepchild", app.ctl.tree.people[c])), yr(c)].filter(Boolean).join(" · ")));
     }
     const g = (label, id) => t(genderedLabel(label, app.ctl.tree.people[id]));
-    for (const par of parentsOf(ix, p.id)) rows.push(relRow(par.id, g(par.rel === "biological" ? "Parent" : par.rel === "adopted" ? "Adoptive parent" : par.rel === "foster" ? "Foster parent" : "Step-parent", par.id)));
-    for (const sp of stepParentsOf(ix, p.id)) rows.push(relRow(sp, g("Step-parent", sp)));
+    for (const par of parentsOf(ix, p.id)) rows.push(relRow(par.id, g(par.rel === "biological" ? "Parent" : par.rel === "adopted" ? "Adoptive Parent" : par.rel === "foster" ? "Foster Parent" : "Step-Parent", par.id)));
+    for (const sp of stepParentsOf(ix, p.id)) rows.push(relRow(sp, g("Step-Parent", sp)));
     const sib = siblingsOf(ix, p.id);
     for (const s of sib.full) rows.push(relRow(s, [g("Sibling", s), yr(s)].filter(Boolean).join(" · ")));
-    for (const s of sib.half) rows.push(relRow(s, [g("Half-sibling", s), yr(s)].filter(Boolean).join(" · ")));
+    for (const s of sib.half) rows.push(relRow(s, [g("Half-Sibling", s), yr(s)].filter(Boolean).join(" · ")));
     if (!rows.length) return section(t("Relationships"), h("p", { class: "m-hint" }, t("No relationships yet.")),
-      app.readOnly ? null : h("button", { type: "button", class: "m-pill", onclick: () => app.openAdd(p.id, null) }, t("Add a relative")));
+      app.readOnly ? null : h("button", { type: "button", class: "m-pill", onclick: () => app.openAdd(p.id, null) }, t("Add a Relative")));
     return section(t("Relationships"), h("div", { class: "fam-rels" }, rows));
   }
 
@@ -207,24 +207,24 @@ export function mountPanel(app, root) {
       try {
         const meta = await app.data.uploadFile(blob, `${firstName(p)}.jpg`);
         app.ctl.edit({ code: "Changed the photo of {name}", vars: { name } }, (d) => {
-          d.files[meta.id] = { id: meta.id, name: meta.name, type: meta.type, size: meta.size, title: t("Profile photo"), date: today(), tag: "Photo", uploadedAt: new Date().toISOString() };
+          d.files[meta.id] = { id: meta.id, name: meta.name, type: meta.type, size: meta.size, title: t("Profile Photo"), date: today(), tag: "Photo", uploadedAt: new Date().toISOString() };
           updatePerson(d, p.id, { photo: meta.id, updatedBy: app.userName });
         });
-      } catch (err) { clear(photoErr, h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Photo not saved: {msg}", { msg: err?.message || "" }))); }
+      } catch (err) { clear(photoErr, h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Photo Not Saved: {msg}", { msg: err?.message || "" }))); }
     });
-    out.push(section(t("Profile photo"), h("div", { class: "fam-photorow" }, photo(app.ctl, p, { cls: "m-panel-photo" }),
-      h("button", { type: "button", class: "m-pill", "data-k": "photo", onclick: () => fileIn.click() }, icon("crop"), p.photo ? t("Change photo") : t("Add photo")),
+    out.push(section(t("Profile Photo"), h("div", { class: "fam-photorow" }, photo(app.ctl, p, { cls: "m-panel-photo" }),
+      h("button", { type: "button", class: "m-pill", "data-k": "photo", onclick: () => fileIn.click() }, icon("crop"), p.photo ? t("Change Photo") : t("Add Photo")),
       p.photo ? h("button", { type: "button", class: "m-pill", "data-k": "photo-rm", onclick: () => app.ctl.edit({ code: "Removed the photo of {name}", vars: { name } }, (d) => updatePerson(d, p.id, { photo: null })) }, t("Remove")) : null,
       fileIn), photoErr));
 
     // names
     out.push(section(t("Name"),
-      h("div", { class: "fam-grid2" }, text(t("First name"), "given", p.given, (v) => set({ given: v })), text(t("Middle names"), "middle", p.middle, (v) => set({ middle: v }))),
-      h("div", { class: "fam-grid2" }, text(t("Surname"), "surname", p.surname, (v) => set({ surname: v })), text(t("Birth name"), "birthName", p.birthName, (v) => set({ birthName: v }))),
+      h("div", { class: "fam-grid2" }, text(t("First Name"), "given", p.given, (v) => set({ given: v })), text(t("Middle Names"), "middle", p.middle, (v) => set({ middle: v }))),
+      h("div", { class: "fam-grid2" }, text(t("Surname"), "surname", p.surname, (v) => set({ surname: v })), text(t("Birth Name"), "birthName", p.birthName, (v) => set({ birthName: v }))),
       text(t("Nickname"), "nickname", p.nickname, (v) => set({ nickname: v }), {}, t("Shown instead of the first name in the tree and the list.")),
       genderField(genderOf(p), (g) => set({ gender: g }), "gender")));
     // life
-    const bd = dateInput(p.birth?.date, { label: t("Birth date"), onChange: (v) => set({ birth: { ...p.birth, date: v } }) });
+    const bd = dateInput(p.birth?.date, { label: t("Birth Date"), onChange: (v) => set({ birth: { ...p.birth, date: v } }) });
     keyDate(bd, "birth");
     const dec = h("button", { type: "button", class: "m-switch", role: "switch", "data-k": "deceased", "aria-checked": String(isDeceased(p)), "aria-labelledby": "fam-dec-l",
       onclick: () => { const on = !isDeceased(p); set(on ? { deceased: true, death: p.death || { date: null, place: "" } } : { deceased: false, death: null }); } });
@@ -233,19 +233,19 @@ export function mountPanel(app, root) {
       h("div", { class: "m-row fam-switchrow" }, h("span", { id: "fam-dec-l" }, t("Deceased")), dec),
     ];
     if (isDeceased(p)) {
-      const dd = dateInput(p.death?.date, { label: t("Date of death"), onChange: (v) => set({ deceased: true, death: { ...(p.death || {}), date: v } }) });
+      const dd = dateInput(p.death?.date, { label: t("Date of Death"), onChange: (v) => set({ deceased: true, death: { ...(p.death || {}), date: v } }) });
       keyDate(dd, "death");
-      life.push(dd.el, h("div", {}, text(t("Place of death"), "deathPlace", p.death?.place, (v) => set({ deceased: true, death: { ...(p.death || {}), place: v } }))),
+      life.push(dd.el, h("div", {}, text(t("Place of Death"), "deathPlace", p.death?.place, (v) => set({ deceased: true, death: { ...(p.death || {}), place: v } }))),
         h("div", {}, text(t("Cause of Death"), "deathCause", p.death?.cause, (v) => set({ deceased: true, death: { ...(p.death || {}), cause: v } }))));
     }
-    life.push(h("div", { class: "fam-grid2" }, text(t("Occupation"), "occupation", p.occupation, (v) => set({ occupation: v })), text(isDeceased(p) ? t("Lived in") : t("Lives in"), "residence", p.residence, (v) => set({ residence: v }))));
+    life.push(h("div", { class: "fam-grid2" }, text(t("Occupation"), "occupation", p.occupation, (v) => set({ occupation: v })), text(isDeceased(p) ? t("Lived In") : t("Lives In"), "residence", p.residence, (v) => set({ residence: v }))));
     out.push(section(t("Life"), ...life));
 
     const hints = anomaliesOf(app.ctl.ix, p.id);
     if (hints.length) out.push(h("div", { class: "fam-hints" }, hints.map((x) => h("div", { class: "m-notice", "data-level": "warn" }, h("span", {}, h("b", {}, t("Please check: ")), t(x.code, x.vars))))));
 
-    out.push(section(t("Notes and tags"), area(t("Notes"), "notes", p.notes, (v) => set({ notes: v })),
-      text(t("Tags"), "tags", (p.tags || []).join(", "), (v) => set({ tags: [...new Set(v.split(",").map((x) => x.trim()).filter(Boolean))] }), { placeholder: t("Separate with commas") })));
+    out.push(section(t("Notes and Tags"), area(t("Notes"), "notes", p.notes, (v) => set({ notes: v })),
+      text(t("Tags"), "tags", (p.tags || []).join(", "), (v) => set({ tags: [...new Set(v.split(",").map((x) => x.trim()).filter(Boolean))] }), { placeholder: t("Separate with Commas") })));
 
     out.push(relationsEdit(p));
     const im = immichSection(app, p, { edit: true });
@@ -261,9 +261,9 @@ export function mountPanel(app, root) {
       text: t("Delete {name} and all their relationships? You can undo this.", { name }), confirm: t("Delete"),
       onConfirm: () => { app.closePanel(); app.ctl.edit({ code: "Deleted {name}", vars: { name } }, (d) => deletePerson(d, p.id)); },
     }));
-    out.push(section(t("Privacy and more"),
+    out.push(section(t("Privacy and More"),
       h("div", { class: "m-row fam-switchrow" }, h("span", {}, h("span", { id: "fam-priv-l" }, t("Private")), h("span", { class: "m-hint", id: "fam-priv-h" }, app.local ? t("Left out of exports unless you choose to include them.") : t("Left out of exported archives."))), priv),
-      home ? h("p", { class: "m-hint" }, t("{name} is the home person.", { name: firstName(p) })) : h("button", { type: "button", class: "m-pill", "data-k": "home", onclick: () => app.setHome(p.id) }, icon("home"), t("Make home person")),
+      home ? h("p", { class: "m-hint" }, t("{name} is the home person.", { name: firstName(p) })) : h("button", { type: "button", class: "m-pill", "data-k": "home", onclick: () => app.setHome(p.id) }, icon("home"), t("Make Home Person")),
       del));
     return out;
   }
@@ -278,7 +278,7 @@ export function mountPanel(app, root) {
       kind.addEventListener("change", () => app.ctl.edit(lab, (d) => { d.unions[u.id].kind = kind.value; }));
       const sd = keyDate(dateInput(u.start, { label: t("From"), onChange: (v) => app.ctl.edit(lab, (d) => { d.unions[u.id].start = v; }) }), `start-${u.id}`);
       const ed = keyDate(dateInput(u.end, { label: t("Until"), onChange: (v) => app.ctl.edit(lab, (d) => { d.unions[u.id].end = v; }) }), `end-${u.id}`);
-      const rm = h("button", { type: "button", class: "m-pill", "data-k": `rm-${u.id}` }, t("Remove partnership"));
+      const rm = h("button", { type: "button", class: "m-pill", "data-k": `rm-${u.id}` }, t("Remove Partnership"));
       rm.addEventListener("click", () => confirmInline(rm, {
         text: u.children.length ? t("Remove the partnership with {name}? Their children stay with each parent.", { name: other }) : t("Remove the partnership with {name}?", { name: other }),
         confirm: t("Remove"), onConfirm: () => app.ctl.edit({ code: "Removed the partnership of {a} and {b}", vars: { a: name, b: other } }, (d) => removeUnion(d, u.id)),
@@ -287,9 +287,9 @@ export function mountPanel(app, root) {
     }
     for (const par of parentsOf(ix, p.id)) {
       const other = displayName(app.ctl?.tree.people[par.id]);
-      const rel = select(CHILD_RELS.map((r) => [r, t(REL[r])]), par.rel, { "data-k": `prel-${par.id}`, "aria-label": t("{a} is a parent of {b}: kind", { a: other, b: name }) });
+      const rel = select(CHILD_RELS.map((r) => [r, t(REL[r])]), par.rel, { "data-k": `prel-${par.id}`, "aria-label": t("{a} Is a Parent of {b}: Kind", { a: other, b: name }) });
       rel.addEventListener("change", () => app.ctl.edit({ code: "Changed the relationship of {a} and {b}", vars: { a: other, b: name } }, (d) => setChildRel(d, par.union.id, p.id, par.id, rel.value)));
-      const rm = h("button", { type: "button", class: "m-pill", "data-k": `prm-${par.id}` }, t("Remove link"));
+      const rm = h("button", { type: "button", class: "m-pill", "data-k": `prm-${par.id}` }, t("Remove Link"));
       rm.addEventListener("click", () => confirmInline(rm, {
         text: t("Remove {name} as a parent?", { name: other }), confirm: t("Remove"),
         onConfirm: () => app.ctl.edit({ code: "Removed the link between {a} and {b}", vars: { a: other, b: name } }, (d) => unlinkChild(d, par.union.id, p.id)),
@@ -298,12 +298,12 @@ export function mountPanel(app, root) {
     }
     for (const c of childrenOf(ix, p.id)) {
       const other = displayName(app.ctl?.tree.people[c.id]);
-      const rel = select(CHILD_RELS.map((r) => [r, t(REL[r])]), c.rel, { "data-k": `crel-${c.id}`, "aria-label": t("{a} is a parent of {b}: kind", { a: name, b: other }) });
+      const rel = select(CHILD_RELS.map((r) => [r, t(REL[r])]), c.rel, { "data-k": `crel-${c.id}`, "aria-label": t("{a} Is a Parent of {b}: Kind", { a: name, b: other }) });
       rel.addEventListener("change", () => app.ctl.edit({ code: "Changed the relationship of {a} and {b}", vars: { a: name, b: other } }, (d) => setChildRel(d, c.union.id, c.id, p.id, rel.value)));
       rows.push(h("div", { class: "fam-reledit" }, relRow(c.id, t("Child")), field(t("Kind"), rel)));
     }
     return section(t("Relationships"), rows.length ? h("div", { class: "fam-rels" }, rows) : h("p", { class: "m-hint" }, t("No relationships yet.")),
-      h("button", { type: "button", class: "m-pill", "data-k": "addrel", onclick: () => app.openAdd(p.id, null) }, icon("plus"), t("Add a relative or link a person")));
+      h("button", { type: "button", class: "m-pill", "data-k": "addrel", onclick: () => app.openAdd(p.id, null) }, icon("plus"), t("Add a Relative or Link a Person")));
   }
 
   // ── bottom bar ──
@@ -316,7 +316,7 @@ export function mountPanel(app, root) {
         h("button", { type: "button", class: "m-btn", onclick: () => store.set({ panelMode: "view" }) }, t("Done")));
     }
     return h("div", { class: "m-panel-bar" }, focusBtn, h("span", { class: "fam-flex" }),
-      h("button", { type: "button", class: "m-btn", "data-variant": "ink", onclick: () => app.openAdd(p.id, null) }, icon("plus"), t("Add relative")));
+      h("button", { type: "button", class: "m-btn", "data-variant": "ink", onclick: () => app.openAdd(p.id, null) }, icon("plus"), t("Add Relative")));
   }
 
   // phone: drag the grip to resize the sheet
@@ -357,7 +357,7 @@ export function mountPanel(app, root) {
 }
 
 function saveText(st) {
-  return st === "saved" ? t("Changes are saved automatically") : st === "error" ? t("Not saved") : st === "conflict" ? t("Conflict") : t("Saving…");
+  return st === "saved" ? t("Changes Are Saved Automatically") : st === "error" ? t("Not Saved") : st === "conflict" ? t("Conflict") : t("Saving…");
 }
 
 /** Gender as a choice of three; selecting the chosen one again clears it. */

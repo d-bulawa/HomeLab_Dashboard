@@ -132,9 +132,9 @@ async function start() {
   const focusEl = h("nav", { class: "m-focusbar fam-focusbar", "aria-label": t("Focus") });
   const stageEl = h("div", { class: "fam-stage" });
   const panelEl = h("div", { class: "fam-panelwrap" });
-  const fab = h("button", { type: "button", class: "m-btn fam-fab", "aria-label": t("Add person"), onclick: () => app.openAdd(store.get().selected, null) }, icon("plus"));
+  const fab = h("button", { type: "button", class: "m-btn fam-fab", "aria-label": t("Add Person"), onclick: () => app.openAdd(store.get().selected, null) }, icon("plus"));
   const mainEl = h("main", { class: "fam-main" }, stageEl, panelEl);
-  clear(document.getElementById("app"), h("a", { class: "fam-skip", href: "#fam-stage" }, t("Skip to the family tree")), headerEl, bannerEl, focusEl, mainEl, fab);
+  clear(document.getElementById("app"), h("a", { class: "fam-skip", href: "#fam-stage" }, t("Skip to the Family Tree")), headerEl, bannerEl, focusEl, mainEl, fab);
   stageEl.id = "fam-stage";
 
   let stageView = null, stageKind = null;
@@ -166,49 +166,49 @@ async function start() {
   }
 
   function stateCard(kind) {
-    if (kind === "loading") return h("div", { class: "m-card fam-state fam-loading", role: "status", "aria-label": t("Loading the family tree…") },
+    if (kind === "loading") return h("div", { class: "m-card fam-state fam-loading", role: "status", "aria-label": t("Loading the Family Tree…") },
       h("div", { class: "fam-skelrow2" }, [1, 2, 3].map(() => h("div", { class: "m-skel fam-skelnode" }))),
       h("div", { class: "fam-skelrow2" }, [1, 2, 3, 4].map(() => h("div", { class: "m-skel fam-skelnode" }))),
-      h("p", { class: "m-hint" }, t("Loading the family tree…")));
+      h("p", { class: "m-hint" }, t("Loading the Family Tree…")));
     if (kind === "empty") return h("div", { class: "m-card fam-state" }, h("div", { class: "m-empty" },
       h("span", { class: "fam-emptyicon", "aria-hidden": "true" }, icon("tree")),
-      h("h2", { class: "m-dialog-title" }, t("No one here yet")),
+      h("h2", { class: "m-dialog-title" }, t("No One Here Yet")),
       h("p", { class: "m-hint fam-emptytext" }, t("Start with yourself or anyone you know well. Partners, parents and children are added from there.")),
       h("div", { class: "fam-row2" },
-        h("button", { type: "button", class: "m-btn", onclick: () => app.openAdd(null, null) }, icon("plus"), t("Add the first person")),
-        h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => app.importArchive() }, icon("upload"), t("Import archive")))));
+        h("button", { type: "button", class: "m-btn", onclick: () => app.openAdd(null, null) }, icon("plus"), t("Add the First Person")),
+        h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => app.importArchive() }, icon("upload"), t("Import Archive")))));
     if (kind === "offline" && LOCAL) return h("div", { class: "m-card fam-state" }, h("div", { class: "m-empty" },
       h("div", { class: "m-notice", "data-level": "error", role: "alert" }, h("span", {}, h("b", {}, t("This browser cannot store the tree.")), " ", store.get().error ? t(store.get().error) : "")),
       h("p", { class: "m-hint fam-emptytext" }, t("Private browsing or blocked website data stops local storage. Open the page in a normal tab and allow website data.")),
-      h("div", { class: "fam-row2" }, h("button", { type: "button", class: "m-btn", onclick: () => connect() }, icon("refresh"), t("Try again")))));
+      h("div", { class: "fam-row2" }, h("button", { type: "button", class: "m-btn", onclick: () => connect() }, icon("refresh"), t("Try Again")))));
     if (kind === "offline") return h("div", { class: "m-card fam-state" }, h("div", { class: "m-empty" },
-      h("div", { class: "m-notice", "data-level": "error", role: "alert" }, h("span", {}, h("b", {}, t("Family server unreachable")), " ", [t("Server unreachable"), "Server unreachable"].includes(store.get().error) ? "" : store.get().error || "")),
+      h("div", { class: "m-notice", "data-level": "error", role: "alert" }, h("span", {}, h("b", {}, t("Family Server Unreachable")), " ", [t("Server Unreachable"), "Server Unreachable"].includes(store.get().error) ? "" : store.get().error || "")),
       h("p", { class: "m-hint fam-emptytext" }, t("The tree is stored on the family server ({url}). Check that the family-api container is running and that this address is right.", { url: data?.base?.http || conn.apiUrl || defaultApiUrl })),
       h("div", { class: "fam-row2" },
-        h("button", { type: "button", class: "m-btn", onclick: () => connect() }, icon("refresh"), t("Try again")),
+        h("button", { type: "button", class: "m-btn", onclick: () => connect() }, icon("refresh"), t("Try Again")),
         h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => app.openProfile() }, icon("plug"), t("Connection")))));
     if (kind === "hadown") {
       const pw = h("input", { id: "fam-emergency", class: "m-input", type: "password", autocomplete: "off", "data-autofocus": "" });
       const err = store.get().error;
       const form = h("form", { class: "fam-connform" },
-        h("div", { class: "m-field" }, h("label", { class: "m-label", for: "fam-emergency" }, t("Emergency password")), pw,
+        h("div", { class: "m-field" }, h("label", { class: "m-label", for: "fam-emergency" }, t("Emergency Password")), pw,
           h("span", { class: "m-hint" }, t("Kept only until this tab is closed. Changes are logged with “(emergency)”."))),
         err ? h("div", { class: "m-notice", "data-level": "error", role: "alert" }, h("span", {}, err)) : null,
         h("div", { class: "fam-row2" },
-          h("button", { type: "submit", class: "m-btn" }, icon("lock"), t("Open with emergency password")),
-          h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => connect() }, icon("refresh"), t("Try again"))));
+          h("button", { type: "submit", class: "m-btn" }, icon("lock"), t("Open with Emergency Password")),
+          h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => connect() }, icon("refresh"), t("Try Again"))));
       form.addEventListener("submit", (e) => { e.preventDefault(); if (pw.value) app.useEmergency(pw.value); else pw.focus(); });
       queueMicrotask(() => pw.focus());
       return h("div", { class: "m-card fam-state fam-setup" },
-        h("h2", { class: "m-dialog-title" }, t("Home Assistant unreachable")),
+        h("h2", { class: "m-dialog-title" }, t("Home Assistant Unreachable")),
         h("div", { class: "m-notice", "data-level": "error", role: "alert" }, h("span", {}, t("The family server cannot check your Home Assistant sign-in right now."))),
         h("p", { class: "m-hint" }, t("Until Home Assistant is back, the tree can be opened with the emergency password from the family server's settings.")),
         form);
     }
     // unconfigured, auth, insecure: the connection form right here
-    const msg = kind === "auth" ? t("Not signed in: {msg}", { msg: store.get().error || "" }) : kind === "insecure" ? t("This page uses HTTPS, so the browser blocks an http address. Use an https address for the family server.") : t("Connect to the family server to see the tree.");
+    const msg = kind === "auth" ? t("Not Signed In: {msg}", { msg: store.get().error || "" }) : kind === "insecure" ? t("This page uses HTTPS, so the browser blocks an http address. Use an https address for the family server.") : t("Connect to the family server to see the tree.");
     return h("div", { class: "m-card fam-state fam-setup" },
-      h("h2", { class: "m-dialog-title" }, t("Set up Mace Family")),
+      h("h2", { class: "m-dialog-title" }, t("Set Up Mace Family")),
       h("div", { class: "m-notice", "data-level": kind === "auth" || kind === "insecure" ? "error" : null, role: kind === "auth" ? "alert" : null }, h("span", {}, msg)),
       h("p", { class: "m-hint" }, app.authMode === "homeassistant" ? t("Every change is saved with your Home Assistant user. Use your own long-lived token.") : app.authMode === "password" ? t("The family server asks for a password.") : ""),
       connectionForm(app));
@@ -221,27 +221,27 @@ async function start() {
     if (app.emergency && s.status === "ready") {
       out.push(h("div", { class: "m-notice fam-banner", "data-level": "warn", role: "status" },
         h("span", {}, h("b", {}, t("Signed in with the emergency password.")), " ", t("Changes are logged with “(emergency)”.")),
-        h("button", { type: "button", class: "m-pill", onclick: () => app.leaveEmergency() }, t("Sign in normally"))));
+        h("button", { type: "button", class: "m-pill", onclick: () => app.leaveEmergency() }, t("Sign In Normally"))));
     }
     if (LOCAL && s.status === "ready" && exportDue()) {
       const last = app.lastExport;
       out.push(h("div", { class: "m-notice fam-banner", "data-level": "warn", role: "status" },
         h("span", {}, h("b", {}, last ? t("Last export {days} days ago.", { days: Math.floor((Date.now() - Date.parse(last)) / 86400e3) }) : t("Not exported yet.")),
           " ", t("The tree is stored only in this browser. Export an archive regularly as a backup.")),
-        h("button", { type: "button", class: "m-pill", "data-active": true, onclick: () => app.exportArchive() }, icon("download"), t("Export now")),
+        h("button", { type: "button", class: "m-pill", "data-active": true, onclick: () => app.exportArchive() }, icon("download"), t("Export Now")),
         h("button", { type: "button", class: "m-pill", onclick: () => app.snoozeExport() }, t("Later"))));
     }
     if (s.save === "error" && s.status === "ready") {
       out.push(h("div", { class: "m-notice fam-banner", "data-level": "error", role: "alert" },
         h("span", {}, h("b", {}, t("Not saved.")), " ", t("Your changes are kept in this page and saved again automatically. ({msg})", { msg: s.saveError || "" })),
-        h("button", { type: "button", class: "m-pill", onclick: () => ctl.retryNow() }, t("Try now"))));
+        h("button", { type: "button", class: "m-pill", onclick: () => ctl.retryNow() }, t("Try Now"))));
     }
     if (s.conflicts.length) {
       out.push(h("div", { class: "m-notice fam-banner fam-conflicts", "data-level": "warn", role: "alert" },
         h("div", {}, h("b", {}, t("Someone else changed the same entries at the same time.")), " ", t("Their version is shown. Choose for each:"),
           h("ul", { class: "fam-conflictlist" }, s.conflicts.map((c) => h("li", {}, h("span", {}, describe(c)),
-            h("button", { type: "button", class: "m-pill", onclick: () => ctl.resolve(c.key, "theirs") }, t("Keep theirs")),
-            h("button", { type: "button", class: "m-pill", "data-active": true, onclick: () => ctl.resolve(c.key, "mine") }, t("Use mine"))))))));
+            h("button", { type: "button", class: "m-pill", onclick: () => ctl.resolve(c.key, "theirs") }, t("Keep Theirs")),
+            h("button", { type: "button", class: "m-pill", "data-active": true, onclick: () => ctl.resolve(c.key, "mine") }, t("Use Mine"))))))));
     }
     clear(bannerEl, out);
   }
@@ -266,7 +266,7 @@ async function start() {
     if (m === "people") return displayName(ent) || id;
     if (m === "unions") return t("Relationship of {a}", { a: (ent?.partners || []).filter(Boolean).map((p) => displayName(ctl.tree.people[p])).join(" & ") });
     if (m === "files") return ent?.title || ent?.name || id;
-    return t("Home person");
+    return t("Home Person");
   }
 
   store.subscribe((c) => {

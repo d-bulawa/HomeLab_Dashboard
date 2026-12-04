@@ -14,7 +14,7 @@ const TOP = 8;
 
 export function mountStats(app, root) {
   const { store } = app;
-  const body = h("div", { class: "fam-statsgrid" });
+  const body = h("div", { class: "fam-statsbody" });
   const status = h("p", { class: "m-hint fam-liststatus", "aria-live": "polite" });
   const tip = h("div", { class: "fam-tip fam-stattip", role: "tooltip", hidden: true });
   clear(root, h("section", { class: "m-card fam-statscard", "aria-label": t("Statistics") },
@@ -53,7 +53,7 @@ export function mountStats(app, root) {
     const { ids, focus } = people();
     const ps = ids.map((id) => tree.people[id]);
     const total = Object.keys(tree.people).length;
-    status.textContent = focus ? t("{n} of {total} people in focus", { n: ids.length, total }) : tn(ids.length, "{n} person", "{n} people");
+    status.textContent = focus ? t("{n} of {total} People in Focus", { n: ids.length, total }) : tn(ids.length, "{n} Person", "{n} People");
     const now = today();
     const ageOf = (p) => (isDate(p.birth?.date) ? age(p.birth.date, isDeceased(p) ? (isDate(p.death?.date) ? p.death.date : null) : now) : null);
 
@@ -69,13 +69,13 @@ export function mountStats(app, root) {
       kpi(t("Living"), living.length),
       kpi(t("Deceased"), ps.length - living.length),
       kpi(t("Generations"), gens),
-      kpi(t("Average Lifespan"), avg(lifespans) != null ? t("{n} years", { n: avg(lifespans) }) : "–", lifespans.length ? tn(lifespans.length, "from {n} person", "from {n} people") : t("No dates yet")),
-      kpi(t("Oldest Living"), oldest ? t("{n} years", { n: oldest.a.years }) : "–", oldest ? displayName(oldest.p) : ""));
+      kpi(t("Average Lifespan"), avg(lifespans) != null ? t("{n} Years", { n: avg(lifespans) }) : "–", lifespans.length ? tn(lifespans.length, "from {n} person", "from {n} people") : t("No Dates Yet")),
+      kpi(t("Oldest Living"), oldest ? t("{n} Years", { n: oldest.a.years }) : "–", oldest ? displayName(oldest.p) : ""));
 
     // age pyramid
     const BANDS = Array.from({ length: 10 }, (_, i) => i * 10); // 0-9 … 90+
     const band = (y) => Math.min(9, Math.floor(y / 10));
-    const pool = pyramidMode === "living" ? living : ps;
+    const pool = pyramidMode === "living" ? living : pyramidMode === "deceased" ? ps.filter(isDeceased) : ps;
     const pyr = BANDS.map(() => ({ male: 0, female: 0 }));
     let other = 0, noDate = 0;
     for (const p of pool) {
@@ -87,12 +87,12 @@ export function mountStats(app, root) {
     const bandLabel = (i) => (i === 9 ? "90+" : `${i * 10}–${i * 10 + 9}`);
     const pyrMax = Math.max(1, ...pyr.flatMap((x) => [x.male, x.female]));
     const pyrRows = pyr.map((x, i) => ({ i, ...x })).reverse();
-    const notes = [other ? tn(other, "{n} person with diverse or no gender not shown", "{n} people with diverse or no gender not shown") : "",
-      noDate ? tn(noDate, "{n} person without birth date not shown", "{n} people without birth date not shown") : ""].filter(Boolean);
+    const notes = [other ? tn(other, "{n} Person with Diverse or No Gender Not Shown", "{n} People with Diverse or No Gender Not Shown") : "",
+      noDate ? tn(noDate, "{n} Person without Birth Date Not Shown", "{n} People without Birth Date Not Shown") : ""].filter(Boolean);
     const modeSeg = h("div", { class: "m-seg fam-statseg", role: "group", "aria-label": t("Age Pyramid") },
-      [["living", t("Living")], ["all", t("Everyone")]].map(([v, l]) => h("button", { type: "button", "aria-pressed": String(pyramidMode === v), onclick: () => { pyramidMode = v; render(); } }, l)));
+      [["living", t("Living")], ["deceased", t("Deceased")], ["all", t("Everyone")]].map(([v, l]) => h("button", { type: "button", "aria-pressed": String(pyramidMode === v), onclick: () => { pyramidMode = v; render(); } }, l)));
     const pyramid = chartCard("pyramid", t("Age Pyramid"),
-      pyramidMode === "living" ? t("Current age of the living") : t("Age reached: today or at death"),
+      pyramidMode === "living" ? t("Current Age of the Living") : pyramidMode === "deceased" ? t("Age at Death") : t("Age Reached: Today or at Death"),
       h("div", { class: "fam-pyramid" },
         h("div", { class: "fam-legend" }, legendItem("male", t("Male")), legendItem("female", t("Female"))),
         pyrRows.map((r) => h("div", { class: "fam-pyrrow" },
@@ -108,13 +108,13 @@ export function mountStats(app, root) {
     // occupations: the same job in either language counts once
     const occ = countBy(ps.map((p) => p.occupation).filter(Boolean), (v) => translateText(v, "en", "occupation").toLowerCase(),
       (v) => translateText(translateText(v, "en", "occupation"), lang, "occupation"));
-    const occChart = barCard("occupations", t("Occupations"), occ, ps.filter((p) => !p.occupation).length ? tn(ps.filter((p) => !p.occupation).length, "{n} person without occupation", "{n} people without occupation") : "");
+    const occChart = barCard("occupations", t("Occupations"), occ, ps.filter((p) => !p.occupation).length ? tn(ps.filter((p) => !p.occupation).length, "{n} Person without Occupation", "{n} People without Occupation") : "");
 
     // births per decade
     const decades = new Map();
     for (const p of ps) { const y = yearOf(p.birth?.date); if (y != null) { const d = Math.floor(y / 10) * 10; decades.set(d, (decades.get(d) || 0) + 1); } }
     const decList = fillDecades(decades).map(([d, n]) => ({ label: decadeLabel(d, lang), n }));
-    const births = columnCard("births", t("Births per Decade"), decList, t("Number of people born"));
+    const births = columnCard("births", t("Births per Decade"), decList, t("Number of People Born"));
 
     // lifespan by birth decade
     const life = new Map();
@@ -125,17 +125,18 @@ export function mountStats(app, root) {
       if (!life.has(d)) life.set(d, []);
       life.get(d).push(a.years);
     }
-    const lifeList = [...life].sort((a, b) => a[0] - b[0]).map(([d, xs]) => ({ label: decadeLabel(d, lang), n: avg(xs), note: tn(xs.length, "{n} person", "{n} people") }));
-    const lifeChart = columnCard("lifespan", t("Average Lifespan by Birth Decade"), lifeList, t("Age at death in years"));
+    const lifeList = [...life].sort((a, b) => a[0] - b[0]).map(([d, xs]) => ({ label: decadeLabel(d, lang), n: avg(xs), note: tn(xs.length, "{n} Person", "{n} People") }));
+    const lifeChart = columnCard("lifespan", t("Average Lifespan by Birth Decade"), lifeList, t("Age at Death in Years"));
 
     // places, families, causes of death
     const placeChart = barCard("places", t("Birthplaces"), countBy(ps.map((p) => p.birth?.place).filter(Boolean), (v) => translateText(v, "en", "place").toLowerCase(), (v) => translateText(v, lang, "place")));
     const fams = familyNames({ people: Object.fromEntries(ids.map((id) => [id, tree.people[id]])) }).map((f) => ({ label: t("{name} Family", { name: f.name }), n: f.count }));
-    const famChart = barCard("families", t("Largest Families"), fams, t("By surname or birth name"));
+    const famChart = barCard("families", t("Largest Families"), fams, t("By Surname or Birth Name"));
     const causes = countBy(ps.filter(isDeceased).map((p) => p.death?.cause).filter(Boolean), (v) => translateText(v, "en", "cause").toLowerCase(), (v) => translateText(translateText(v, "en", "cause"), lang, "cause"));
     const causeChart = causes.length ? barCard("causes", t("Causes of Death"), causes) : null;
 
-    clear(body, tiles, pyramid, occChart, births, lifeChart, placeChart, famChart, causeChart);
+    // every chart card has the same size: one grid, all rows as tall as the tallest
+    clear(body, tiles, h("div", { class: "fam-statsgrid" }, pyramid, occChart, births, lifeChart, placeChart, famChart, causeChart));
   }
 
   // ── pieces ──
@@ -170,7 +171,7 @@ export function mountStats(app, root) {
     { table: [[title, t("Count")], ...items.map((x) => [x.label, x.n])] });
   }
   function columnCard(id, title, items, sub = "") {
-    if (!items.length) return chartCard(id, title, sub, h("p", { class: "m-hint fam-statempty" }, t("No dates yet")));
+    if (!items.length) return chartCard(id, title, sub, h("p", { class: "m-hint fam-statempty" }, t("No Dates Yet")));
     const max = Math.max(1, ...items.map((x) => x.n));
     const step = Math.ceil(items.length / 8); // axis labels: at most about eight
     return chartCard(id, title, sub, h("div", { class: "fam-cols", style: `--n:${items.length}` }, items.map((x, i) => h("div", { class: "fam-col" },
