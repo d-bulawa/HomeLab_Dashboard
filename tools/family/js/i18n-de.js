@@ -519,4 +519,9 @@ export const DE = {
   "Please confirm, it is not certain from the tree.": "Bitte bestätigen, aus dem Stammbaum ist es nicht eindeutig.",
   "A step-parent is not linked as a parent; the partnership is enough.": "Ein Stiefelternteil wird nicht als Elternteil verknüpft, die Partnerschaft genügt.",
   "Please answer the questions about the relationship.": "Bitte beantworte die Fragen zur Verwandtschaft.",
+  "Other family": "Andere Familie",
+  "{name} Family": "Familie {name}",
+  "Families": "Familien",
+  "Show a family": "Familie zeigen",
+  "No family names yet.": "Noch keine Familiennamen.",
 };

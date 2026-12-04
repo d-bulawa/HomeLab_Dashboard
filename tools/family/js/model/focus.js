@@ -55,7 +55,8 @@ function coreOf(ix, id, out) {
  * People in focus around `id`. ext: Set/array of EXTENSIONS. Returns a Set of ids,
  * or null for "everyone".
  */
-export function focusSet(ix, id, { scope = "family", ext = [] } = {}) {
+export function focusSet(ix, id, { scope = "family", ext = [], family = "" } = {}) {
+  if (scope === "other") { const f = family ? familySet(ix, family) : null; return f?.size ? f : null; }
   if (scope === "all" || !id || !ix.tree.people[id]) return null;
   const e = new Set(ext);
   const out = coreOf(ix, id, new Set());
@@ -81,6 +82,25 @@ export function focusSet(ix, id, { scope = "family", ext = [] } = {}) {
       }
     }
   }
+  return out;
+}
+
+const famKey = (s) => (s || "").trim();
+
+/** Family names in the tree (surname or birth name), most members first: [{ name, count }]. */
+export function familyNames(tree) {
+  const n = new Map();
+  for (const p of Object.values(tree.people)) {
+    for (const k of new Set([famKey(p.surname), famKey(p.birthName)])) if (k) n.set(k, (n.get(k) || 0) + 1);
+  }
+  return [...n].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+/** A family by name: everyone with that surname or birth name, plus their partners. */
+export function familySet(ix, name) {
+  const out = new Set();
+  for (const [id, p] of Object.entries(ix.tree.people)) if (famKey(p.surname) === name || famKey(p.birthName) === name) out.add(id);
+  for (const id of [...out]) for (const pr of partnersOf(ix, id)) out.add(pr.id);
   return out;
 }
 

@@ -28,7 +28,7 @@ export function mountList(app, root) {
     const tree = app.ctl?.tree;
     if (!tree || !Object.keys(tree.people).length) { clear(list); return; }
     const center = s.focusId && tree.people[s.focusId] ? s.focusId : tree.meta.homeId;
-    const focus = focusSet(app.ctl.ix, center, { scope: s.scope, ext: s.ext });
+    const focus = focusSet(app.ctl.ix, center, { scope: s.scope, ext: s.ext, family: s.family });
     const L = layoutTree(tree, { visible: s.others === "hide" ? focus : null, homeId: tree.meta.homeId });
     const q = filter.value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
     const words = q.split(/\s+/).filter(Boolean);

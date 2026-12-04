@@ -17,4 +17,5 @@
 // 0.9.3  no steps in lines: step-parent line joins at the same height, straight line to an only child
 // 0.9.4  view stays on the tree (pan and zoom limited to it), overview frame correct when zoomed out
 // 0.10.0 add dialog with all fields of the edit form (photo, death, notes, tags, private); asks about unclear inherited relationships
-export const VERSION = "0.10.0";
+// 0.11.0 "Other family" tab (family by surname or birth name), double spacing between panel sections
+export const VERSION = "0.11.0";

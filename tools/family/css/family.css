@@ -343,7 +343,7 @@ body { margin: 0; overflow: hidden; }
 
 /* detail panel: more air between the sections (view and edit) */
 .fam-panel .m-panel-head { padding-bottom: 20px; }
-.fam-panel .m-panel-body { gap: 30px; padding-top: 4px; }
+.fam-panel .m-panel-body { gap: 60px; padding-top: 4px; }
 .fam-panel .fam-section { gap: 12px; }
 
 /* add dialog: "is this person also a parent of ..." */
@@ -367,4 +367,8 @@ body { margin: 0; overflow: hidden; }
 .fam-corow { display: grid; grid-template-columns: 1fr minmax(160px, 220px); align-items: center; gap: 10px; font: 500 14px/1.3 var(--font-sans); }
 .fam-addphoto { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; display: inline-grid; place-items: center; background: var(--surface-2); color: var(--text-2); }
 .fam-addphoto svg { width: 24px; height: 24px; }
-.fam-addform .fam-section + .fam-section { margin-top: 10px; }
+.fam-addform .fam-section + .fam-section { margin-top: 46px; } /* 60px with the form gap, as in the panel */
+/* focus bar: other family */
+.fam-othertab { display: inline-flex; align-items: center; gap: 5px; }
+.fam-familyitem .m-item-meta { margin-left: auto; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.fam-familyitem[aria-selected="true"] { background: var(--accent-soft); }

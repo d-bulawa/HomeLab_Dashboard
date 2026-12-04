@@ -63,7 +63,7 @@ export function mountTree(app, root) {
     const tree = app.ctl?.tree;
     if (!tree || !Object.keys(tree.people).length) { L = null; clearAll(); return; }
     const centerId = focusCenter();
-    focus = focusSet(app.ctl.ix, centerId, { scope: s.scope, ext: s.ext });
+    focus = focusSet(app.ctl.ix, centerId, { scope: s.scope, ext: s.ext, family: s.family });
     const keep = s.selected && L?.nodes.get(s.selected);
     const before = keep ? { x: keep.x, y: keep.y } : null;
     fold = collapsedHidden(app.ctl.ix, s.collapsed, tree.meta.homeId);
@@ -467,7 +467,7 @@ export function mountTree(app, root) {
   ro.observe(vpEl);
 
   const unsub = store.subscribe((changed) => {
-    if (["rev", "scope", "ext", "others", "focusId", "collapsed"].some((k) => changed.has(k))) {
+    if (["rev", "scope", "family", "ext", "others", "focusId", "collapsed"].some((k) => changed.has(k))) {
       // the node labels depend on names and relations, so rebuild nodes too
       relayout();
     } else if (changed.has("selected")) { addLayer.dataset.key = ""; draw(); }

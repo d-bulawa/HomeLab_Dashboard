@@ -3,7 +3,8 @@
 
 const PERSIST = {
   view: "fam-view",          // tree | list
-  scope: "fam-scope",        // family | all
+  scope: "fam-scope",        // family | other | all
+  family: "fam-family",      // family name for scope "other"
   ext: "fam-ext",            // extension chips
   others: "fam-others",      // dim | hide
   focusId: "fam-focus",
@@ -34,6 +35,7 @@ export function createStore(initial = {}) {
     view: load(PERSIST.view, "tree"),
     scope: load(PERSIST.scope, "family"),
     ext: load(PERSIST.ext, []),
+    family: load(PERSIST.family, ""),
     others: load(PERSIST.others, "dim"),
     focusId: load(PERSIST.focusId, null),
     collapsed: load(PERSIST.collapsed, []),

@@ -6,7 +6,7 @@ import { openPopover } from "./popover.js";
 import { t } from "../i18n.js";
 import { photo } from "./person.js";
 import { displayName, searchText } from "../model/model.js";
-import { EXTENSIONS } from "../model/focus.js";
+import { EXTENSIONS, familyNames } from "../model/focus.js";
 
 const EXT_LABEL = {
   partnerFamily: "Partner's family",
@@ -28,9 +28,15 @@ export function mountFocusbar(app, root) {
     const isHome = center === home;
     const chip = h("button", { type: "button", class: "m-focus-home", title: t("Show or change the home person"), "aria-haspopup": "dialog", "aria-expanded": "false", onclick: (e) => homePicker(e.currentTarget, center) },
       photo(app.ctl, p), h("span", {}, h("small", {}, isHome ? t("Home") : t("Focus")), displayName(p)));
+    const fams = familyNames(tree);
+    const famOn = s.scope === "other" && fams.some((f) => f.name === s.family);
+    const otherTab = h("button", { type: "button", class: "m-tab fam-othertab", "aria-current": String(famOn), "aria-haspopup": "listbox", "aria-expanded": "false",
+      onclick: (e) => familyPicker(e.currentTarget, fams) },
+      famOn ? t("{name} Family", { name: s.family }) : t("Other family"), icon("chevronDown", { size: 12 }));
     const scope = h("div", { class: "m-tabs", role: "group", "aria-label": t("Who is shown") },
-      [["family", isHome ? "My family" : "Their family"], ["all", "Everyone"]].map(([v, label]) =>
-        h("button", { type: "button", class: "m-tab", "aria-current": String(s.scope === v), onclick: () => store.set({ scope: v }) }, t(label))));
+      h("button", { type: "button", class: "m-tab", "aria-current": String(s.scope === "family"), onclick: () => store.set({ scope: "family" }) }, t(isHome ? "My family" : "Their family")),
+      otherTab,
+      h("button", { type: "button", class: "m-tab", "aria-current": String(s.scope === "all" || (s.scope === "other" && !famOn)), onclick: () => store.set({ scope: "all" }) }, t("Everyone")));
     const chips = s.scope === "family" ? h("div", { class: "fam-chips", role: "group", "aria-label": t("Add to the focus") },
       h("span", { class: "fam-chiplabel" }, t("Add")),
       EXTENSIONS.map((x) => {
@@ -38,12 +44,33 @@ export function mountFocusbar(app, root) {
         return h("button", { type: "button", class: "m-chip", "aria-pressed": String(on),
           onclick: () => store.set({ ext: on ? s.ext.filter((y) => y !== x) : [...s.ext, x] }) }, on ? icon("check") : icon("plus"), t(EXT_LABEL[x]));
       })) : null;
-    const others = s.scope === "family" ? h("div", { class: "fam-others" },
+    const others = s.scope === "family" || famOn ? h("div", { class: "fam-others" },
       h("span", { class: "fam-chiplabel", id: "fam-others-l" }, t("Others")),
       h("div", { class: "m-seg", role: "group", "aria-labelledby": "fam-others-l" },
         [["dim", "Dimmed"], ["hide", "Hidden"]].map(([v, label]) => h("button", { type: "button", "aria-pressed": String(s.others === v), onclick: () => store.set({ others: v }) }, t(label))))) : null;
     const back = !isHome ? h("button", { type: "button", class: "m-pill", onclick: () => store.set({ focusId: null }) }, t("Back to home person")) : null;
     clear(root, chip, scope, chips, others, back);
+  }
+  // families by name (surname or birth name)
+  function familyPicker(anchor, fams) {
+    const cur = store.get().scope === "other" ? store.get().family : "";
+    openPopover({
+      id: "family", anchor, label: t("Other family"), width: 260, placement: "below",
+      content: (close) => {
+        const list = h("div", { class: "fam-homelist", role: "listbox", "aria-label": t("Families") },
+          fams.length ? fams.map((f) => h("button", { type: "button", role: "option", class: "m-item fam-menuitem fam-familyitem", "aria-selected": String(f.name === cur),
+            onclick: () => { close(); store.set({ scope: "other", family: f.name }); } },
+            h("span", { class: "m-item-name" }, t("{name} Family", { name: f.name })), h("span", { class: "m-item-meta" }, String(f.count))))
+            : h("p", { class: "m-pop-empty" }, t("No family names yet.")));
+        list.addEventListener("keydown", (e) => {
+          const items = [...list.querySelectorAll("button")], i = items.indexOf(document.activeElement);
+          if (e.key === "ArrowDown") { e.preventDefault(); items[Math.min(items.length - 1, i + 1)]?.focus(); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); items[Math.max(0, i - 1)]?.focus(); }
+        });
+        setTimeout(() => (list.querySelector("[aria-selected=true]") || list.querySelector("button"))?.focus());
+        return h("div", { class: "fam-homepick" }, h("div", { class: "m-pop-title" }, t("Show a family")), list);
+      },
+    });
   }
   // show the person in the chip, or pick another home person
   function homePicker(anchor, center) {
@@ -76,7 +103,7 @@ export function mountFocusbar(app, root) {
       },
     });
   }
-  const unsub = store.subscribe((c) => { if (["rev", "scope", "ext", "others", "focusId", "status"].some((k) => c.has(k))) render(); });
+  const unsub = store.subscribe((c) => { if (["rev", "scope", "family", "ext", "others", "focusId", "status"].some((k) => c.has(k))) render(); });
   render();
   return { destroy: unsub };
 }
