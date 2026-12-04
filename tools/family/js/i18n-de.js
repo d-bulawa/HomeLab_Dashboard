@@ -500,4 +500,10 @@ export const DE = {
   "Former spouse": "Ex-Ehepartner",
   "Former wife": "Ex-Frau",
   "Former husband": "Ex-Mann",
+  "Is this person also a parent of …": "Ist diese Person auch Elternteil von …",
+  "Ticked children get both as parents instead of a second, separate link.": "Angehakte Kinder bekommen beide als Eltern statt einer zweiten, getrennten Verbindung.",
+  "Show or change the home person": "Ausgangsperson zeigen oder ändern",
+  "Choose a new home person": "Neue Ausgangsperson wählen",
+  "People": "Personen",
+  "Show {name}": "{name} zeigen",
 };

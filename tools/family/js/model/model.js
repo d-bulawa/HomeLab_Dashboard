@@ -176,9 +176,17 @@ export const hasName = (p) => !!(str(p?.nickname) || str(p?.given) || str(p?.mid
 
 // Placeholders that older versions stored as the first name, in the language of the time.
 const PLACEHOLDER_NAMES = ["Unknown", "Unbekannt"];
-/** Clears stored placeholder names so they show in the current language. Returns how many. */
+/**
+ * Clears stored placeholder names so they show in the current language, and removes a child's
+ * lone-parent link when the same parent already has the child together with a partner
+ * (older versions could create both). Returns how many fixes.
+ */
 export function tidyNames(tree) {
   let n = 0;
+  for (const u of Object.values(tree?.unions || {})) {
+    if (u.partners.filter(Boolean).length !== 2) continue;
+    for (const c of [...u.children]) n += dropCoveredLinks(tree, u, c.id);
+  }
   for (const p of Object.values(tree?.people || {})) {
     if (PLACEHOLDER_NAMES.includes(str(p.given)) && !str(p.surname) && !str(p.middle) && !str(p.nickname) && !str(p.birthName)) { p.given = ""; n++; }
   }
@@ -282,6 +290,23 @@ export function linkChild(tree, unionId, childId, rel = {}) {
   const r = Object.fromEntries(Object.entries(rel).filter(([, v]) => v && v !== "biological"));
   if (Object.keys(r).length) entry.rel = r;
   u.children.push(entry);
+  dropCoveredLinks(tree, u, childId);
+}
+
+/** The child is now in couple `u`: a lone-parent entry of one of the two for it is redundant. */
+function dropCoveredLinks(tree, u, childId) {
+  const ps = u.partners.filter(Boolean);
+  if (ps.length < 2) return 0;
+  let n = 0;
+  for (const o of Object.values(tree.unions)) {
+    if (o === u || !o.children.some((c) => c.id === childId)) continue;
+    const ops = o.partners.filter(Boolean);
+    if (ops.length !== 1 || !ps.includes(ops[0])) continue;
+    o.children = o.children.filter((c) => c.id !== childId);
+    if (!o.children.length) delete tree.unions[o.id];
+    n++;
+  }
+  return n;
 }
 
 export function unlinkChild(tree, unionId, childId) {

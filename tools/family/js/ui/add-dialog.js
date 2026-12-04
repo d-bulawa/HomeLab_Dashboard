@@ -72,6 +72,17 @@ export function openAddDialog(app, anchorId = null, rel = null) {
           parts.push(h("p", { class: "m-notice" }, t("{name} already has two parents. Add this person as an adoptive, foster or step-parent.", { name: firstName(a) })));
       } else if (relation === "partner") {
         parts.push(field(t("Relationship"), select(UNION_KINDS.map((k) => [k, t(KIND_LABEL[k])]), st.kind, { onchange: (e) => (st.kind = e.target.value) })), start.el);
+        // children of the anchor without a second parent: is the new partner their other parent?
+        const lone = parentUnionsLone(ix, anchor);
+        if (lone.length) {
+          st.coParent ||= new Set();
+          parts.push(h("fieldset", { class: "fam-coparent" },
+            h("legend", { class: "m-label" }, t("Is this person also a parent of …")),
+            lone.map(({ id: c }) => h("label", { class: "m-check fam-check" },
+              h("input", { type: "checkbox", checked: st.coParent.has(c) || null, onchange: (e) => { if (e.target.checked) st.coParent.add(c); else st.coParent.delete(c); } }),
+              h("span", {}, displayName(tree.people[c])))),
+            h("p", { class: "m-hint" }, t("Ticked children get both as parents instead of a second, separate link."))));
+        }
       } else if (relation === "child") {
         const ps = partnersOf(ix, anchor);
         const opts = [...ps.map((p) => [p.union.id, t("With {name}", { name: displayName(tree.people[p.id]) })]), ["single", t("Other parent unknown or not in the tree")]];
@@ -126,7 +137,15 @@ export function openAddDialog(app, anchorId = null, rel = null) {
         }
         if (relation === "none" || !anchor) return id;
         if (relation === "parent") addParent(d, anchor, id, st.relType);
-        else if (relation === "partner") { const u = ensureUnion(d, anchor, id); u.kind = st.kind; u.start = start.value(); }
+        else if (relation === "partner") {
+          const u = ensureUnion(d, anchor, id); u.kind = st.kind; u.start = start.value();
+          for (const c of st.coParent || []) {
+            // keep how the child relates to the anchor (birth, adoptive, ...); linkChild drops the lone link
+            const lone = Object.values(d.unions).find((x) => x.partners.filter(Boolean).length === 1 && x.partners.includes(anchor) && x.children.some((k) => k.id === c));
+            const rel = lone?.children.find((k) => k.id === c)?.rel?.[anchor];
+            linkChild(d, u.id, c, rel ? { [anchor]: rel } : {});
+          }
+        }
         else if (relation === "child") {
           const u = st.other === "single" || !d.unions[st.other] ? ensureUnion(d, anchor) : d.unions[st.other];
           const relMap = {};
@@ -174,4 +193,14 @@ export function openAddDialog(app, anchorId = null, rel = null) {
       return form;
     },
   });
+}
+
+/** Children the person has alone (no second parent entered): [{ id }]. */
+function parentUnionsLone(ix, pid) {
+  const out = [];
+  for (const uid of ix.asPartner.get(pid) || []) {
+    const u = ix.tree.unions[uid];
+    if (u.partners.filter(Boolean).length === 1) for (const c of u.children) if (ix.tree.people[c.id]) out.push({ id: c.id });
+  }
+  return out;
 }

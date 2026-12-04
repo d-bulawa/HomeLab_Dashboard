@@ -6,7 +6,7 @@ import { confirmInline, openCrop } from "./dialogs.js";
 import { field, input, textarea, select, dateInput, keyDate } from "./forms.js";
 import { attachmentsSection } from "./attachments.js";
 import { immichSection } from "./immich-ui.js";
-import { photo, lifeLine } from "./person.js";
+import { photo } from "./person.js";
 import { t, getLang, formatStamp } from "../i18n.js";
 import {
   displayName, fullName, firstName, genderOf, GENDERS, isDeceased, partnersOf, childrenOf, parentsOf, siblingsOf, stepParentsOf,
@@ -62,17 +62,15 @@ export function mountPanel(app, root) {
     const tags = [home ? h("span", { class: "m-tag", "data-accent": "" }, t("Home person")) : rel ? h("span", { class: "m-tag" }, t(rel)) : null,
       p.private ? h("span", { class: "m-tag" }, icon("lock", { size: 11 }), t("Private")) : null,
       ...(p.tags || []).map((x) => h("span", { class: "m-tag" }, x))];
-    const sub = [lifeLine(p), p.nickname ? `“${p.nickname}”` : ""].filter(Boolean).join(" · ");
-    const tabs = app.readOnly ? null : h("div", { class: "m-tabs fam-modetabs", role: "group", "aria-label": t("Mode") },
-      [["view", t("View")], ["edit", t("Edit")]].map(([v, l]) => h("button", { type: "button", class: "m-tab", "data-k": `mode-${v}`, "aria-current": String((edit ? "edit" : "view") === v),
-        onclick: () => store.set({ panelMode: v }) }, l)));
+    // one button left of the close button: Edit, or Done while editing
+    const modeBtn = app.readOnly ? null : h("button", { type: "button", class: "m-pill fam-modebtn", "data-k": edit ? "mode-view" : "mode-edit", "aria-pressed": String(edit),
+      onclick: () => store.set({ panelMode: edit ? "view" : "edit" }) }, icon(edit ? "check" : "pencil", { size: 13 }), edit ? t("Done") : t("Edit"));
     return h("div", { class: "m-panel-head fam-panelhead" },
       photo(app.ctl, p, { cls: "m-panel-photo" }),
       h("div", { class: "fam-headtext" },
         h("h2", { class: "m-panel-name", id: "fam-panel-name" }, fullName(p)),
-        sub ? h("div", { class: "m-panel-sub" }, sub) : null,
         h("div", { class: "fam-tags" }, tags)),
-      h("div", { class: "fam-headactions" }, iconButton("x", t("Close details"), () => app.closePanel(), { size: "xs", cls: "fam-close" }), tabs));
+      h("div", { class: "fam-headactions" }, modeBtn, iconButton("x", t("Close details"), () => app.closePanel(), { size: "xs", cls: "fam-close" })));
   }
 
   // ── view ──
