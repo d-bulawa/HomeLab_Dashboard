@@ -1,5 +1,5 @@
 // List view: the accessible outline of the tree, with a filter. Grouped by generation,
-// surname, birth family (birth name, else surname) or decade of birth.
+// surname, family (surname and birth name: a person can stand in both groups) or decade of birth.
 // Up/down move between people, Enter opens details. Same focus rules as the tree.
 
 import { h, icon, clear } from "./dom.js";
@@ -7,7 +7,7 @@ import { relationTag, compactGreats } from "../model/kinship.js";
 import { translateText } from "../model/glossary.js";
 import { t, tn, getLang } from "../i18n.js";
 import { layoutTree } from "../view/layout.js";
-import { focusSet } from "../model/focus.js";
+import { focusSet, familyKeysOf } from "../model/focus.js";
 import { displayName, searchText, isDeceased, genderOf } from "../model/model.js";
 import { sortKey, formatDate, age, isDate, today } from "../model/dates.js";
 import { GENDER_LABEL } from "./panel.js";
@@ -59,14 +59,16 @@ export function mountList(app, root) {
     } else {
       const all = L.rows.flatMap((r) => r.ids);
       const map = new Map();
-      const keyOf = (id) => {
+      // family: a person belongs to the family of their surname and of their birth name
+      // (shown in both groups), never to a partner's family by marriage alone
+      const keysOf = (id) => {
         const p = tree.people[id];
-        if (mode === "surname") return (p.surname || "").trim();
-        if (mode === "family") return (p.birthName || p.surname || "").trim();
+        if (mode === "surname") return [(p.surname || "").trim()];
+        if (mode === "family") { const ks = familyKeysOf(p); return ks.length ? ks : [""]; }
         const y = born(id);
-        return y == null ? "" : String(Math.floor(y / 10) * 10);
+        return [y == null ? "" : String(Math.floor(y / 10) * 10)];
       };
-      for (const id of all) { const k = keyOf(id); if (!map.has(k)) map.set(k, []); map.get(k).push(id); }
+      for (const id of all) for (const k of keysOf(id)) { if (!map.has(k)) map.set(k, []); map.get(k).push(id); }
       const keys = [...map.keys()].sort((a, b) => (!a) - (!b) || (mode === "born" ? Number(a) - Number(b) : cmp(a, b)));
       const none = mode === "born" ? t("Birth Date Unknown") : t("No Surname");
       sections = keys.map((k) => ({
@@ -79,18 +81,18 @@ export function mountList(app, root) {
     for (const b of layoutSeg.children) b.setAttribute("aria-pressed", String(b.dataset.value === layout));
     list.dataset.layout = layout;
     scroller.dataset.layout = layout;
-    let shown = 0;
+    const shownIds = new Set(); // a person can stand in two family groups
     if (layout === "table") {
       const shownSections = sections.map((sec) => ({ ...sec, ids: sec.ids.filter(match) })).filter((sec) => sec.ids.length);
-      for (const sec of shownSections) shown += sec.ids.length;
+      for (const sec of shownSections) for (const id of sec.ids) shownIds.add(id);
       clear(list, shownSections.length ? renderTable(tree, shownSections, focus, s, lang, mode) : h("p", { class: "m-pop-empty" }, t("No one matches the filter.")));
-      finish(words, shown, s);
+      finish(words, shownIds.size, s);
       return;
     }
     const groups = sections.map((sec, g) => {
       const ids = sec.ids.filter(match);
       if (!ids.length) return null;
-      shown += ids.length;
+      for (const id of ids) shownIds.add(id);
       const gid = `fam-gen-${g}`;
       return h("div", { class: "fam-gen", role: "group", "aria-labelledby": gid },
         h("h3", { class: "m-outline-gen", id: gid }, sec.title, mode !== "gen" ? h("span", { class: "fam-gencount" }, ` · ${ids.length}`) : null),
@@ -110,7 +112,7 @@ export function mountList(app, root) {
         })));
     }).filter(Boolean);
     clear(list, groups.length ? groups : h("p", { class: "m-pop-empty" }, t("No one matches the filter.")));
-    finish(words, shown, s);
+    finish(words, shownIds.size, s);
   }
   function finish(words, shown, s) {
     status.textContent = words.length ? tn(shown, "{n} Match", "{n} Matches") : tn(shown, "{n} Person", "{n} People");

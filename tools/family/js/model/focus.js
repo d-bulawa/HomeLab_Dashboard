@@ -96,13 +96,15 @@ export function familyNames(tree) {
   return [...n].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
-/** A family by name: everyone with that surname or birth name, plus their partners. */
+/** A family by name: everyone whose surname or birth name it is (partners only if they carry it too). */
 export function familySet(ix, name) {
   const out = new Set();
   for (const [id, p] of Object.entries(ix.tree.people)) if (famKey(p.surname) === name || famKey(p.birthName) === name) out.add(id);
-  for (const id of [...out]) for (const pr of partnersOf(ix, id)) out.add(pr.id);
   return out;
 }
+
+/** The family names of a person: surname and birth name (one entry when equal or missing). */
+export const familyKeysOf = (p) => [...new Set([famKey(p.birthName), famKey(p.surname)].filter(Boolean))];
 
 /** The relationship of `other` to `me` in a few words (gendered when known), for the tree, list and search. */
 export function relationLabel(ix, me, other) {

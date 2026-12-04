@@ -23,4 +23,5 @@
 // 0.12.0 Statistics view, cause of death, display translation of occupations, causes and places
 // 0.13.0 Title Case UI text, table layout in the list, short "Great²-" pills, more occupations, equal statistics cards, pyramid of the deceased
 // 0.14.0 "My Family": highlight the direct blood line (ancestors and descendants by birth)
-export const VERSION = "0.14.0";
+// 0.14.1 family filter and list family groups by surname or birth name only, without partners
+export const VERSION = "0.14.1";
