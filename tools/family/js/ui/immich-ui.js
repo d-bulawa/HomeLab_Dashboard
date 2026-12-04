@@ -11,7 +11,7 @@ import { displayName } from "../model/model.js";
 const fmtDate = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" }); };
 
 export function immichSection(app, person, { edit }) {
-  
+  if (app.local) return null; // Immich needs the family server
   const im = app.immich;
   const sec = h("section", { class: "fam-section", "aria-labelledby": `im-${person.id}` });
   const head = h("h3", { class: "m-section-title", id: `im-${person.id}` }, t("Photos in Immich"));

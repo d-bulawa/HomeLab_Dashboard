@@ -4,8 +4,9 @@
 // (dark mode, EN/DE, connection).
 
 import { h, icon, iconButton, clear, nextId } from "./dom.js";
+import { confirmInline } from "./dialogs.js";
 import { openPopover, closePopover, menuKeys } from "./popover.js";
-import { t, tn, getLang, setLang, setTheme } from "../i18n.js";
+import { t, tn, getLang, setLang, setTheme, formatStamp, formatBytes } from "../i18n.js";
 import { displayName, searchText } from "../model/model.js";
 import { relationLabel } from "../model/focus.js";
 import { photo, lifeYears } from "./person.js";
@@ -16,7 +17,7 @@ const initialsOf = (name) => (name || "").trim().split(/\s+/).slice(0, 2).map((w
 export function mountHeader(app, root) {
   const { store } = app;
   const subtitle = h("div", { class: "m-subtitle fam-subtitle" });
-  const logo = h("img", { src: "/images/logo.png", alt: "" });
+  const logo = h("img", { src: "../../images/logo.png", alt: "" });
   logo.addEventListener("error", () => logo.replaceWith(h("span", { class: "fam-logofallback m-grad", "aria-hidden": "true" })));
 
   const tabs = h("div", { class: "m-tabs fam-viewtabs", role: "group", "aria-label": t("View") },
@@ -109,14 +110,14 @@ export function mountHeader(app, root) {
       search,
       h("div", { class: "fam-editgroup" }, undoBtn, redoBtn, save),
       addBtn, moreBtn,
-      h("a", { class: "m-circle", "data-size": "sm", href: app.config.dashboardUrl || "/", "aria-label": t("Back to dashboard"), title: t("Back to dashboard") }, icon("home", { cls: "" })),
+      app.local && !app.config.dashboardUrl ? null : h("a", { class: "m-circle fam-home", "data-size": "sm", href: app.config.dashboardUrl || "/", "aria-label": t("Back to dashboard"), title: t("Back to dashboard") }, icon("home", { cls: "" })),
       avatar));
 
   function renderSubtitle() {
     const s = store.get();
     let text;
     if (s.status === "loading") text = t("Loading…");
-    else if (s.status === "offline") text = t("Server unreachable");
+    else if (s.status === "offline") text = app.local ? t("Cannot store data") : t("Server unreachable");
     else if (s.status === "auth") text = t("Not signed in");
     else if (s.status === "unconfigured" || s.status === "insecure") text = t("Not set up yet");
     else {
@@ -124,6 +125,7 @@ export function mountHeader(app, root) {
       const gens = n ? layoutGens() : 0;
       text = n ? `${tn(n, "{n} person", "{n} people")} · ${tn(gens, "{n} generation", "{n} generations")}` : t("No people yet");
       if (app.mock) text = `${text} · ${t("sample data")}`;
+      if (app.local) text = `${text} · ${t("on this device")}`;
     }
     subtitle.textContent = text;
   }
@@ -188,10 +190,10 @@ export function mountHeader(app, root) {
         return h("div", {},
           h("div", { class: "m-row" }, h("span", {}, t("Dark mode")), sw),
           h("div", { class: "m-row" }, h("span", {}, t("Language")), seg),
-          store.get().user?.name ? h("p", { class: "m-hint fam-signedin" }, t("Signed in as {name}", { name: store.get().user.name })) : null,
+          store.get().user?.name && !app.local ? h("p", { class: "m-hint fam-signedin" }, t("Signed in as {name}", { name: store.get().user.name })) : null,
           h("div", { class: "m-sep" }),
-          h("div", { class: "m-pop-title" }, t("Connection")),
-          app.mock ? h("p", { class: "m-pop-empty" }, t("Sample data: nothing is saved and nothing leaves this page.")) : connectionForm(app, () => closePopover({ restoreFocus: false })));
+          h("div", { class: "m-pop-title" }, app.local ? t("This device") : t("Connection")),
+          app.local ? deviceSection(app) : app.mock ? h("p", { class: "m-pop-empty" }, t("Sample data: nothing is saved and nothing leaves this page.")) : connectionForm(app, () => closePopover({ restoreFocus: false })));
       },
     });
   }
@@ -204,6 +206,39 @@ export function mountHeader(app, root) {
   });
   renderSubtitle(); renderTabs(); renderEdit(); renderAvatar();
   return { destroy: unsub, openProfile: () => openProfile(avatar), openSearch };
+}
+
+/** Local mode: your name for the change log, storage use, export/import, delete everything. */
+function deviceSection(app) {
+  const id = nextId("fam-f");
+  const name = h("input", { id, class: "m-input", type: "text", value: app.localName, autocomplete: "name", placeholder: t("e.g. Jonas") });
+  name.addEventListener("change", () => app.setLocalName(name.value));
+  const usage = h("p", { class: "m-hint fam-usage" }, t("Checking storage…"));
+  app.data?.usage?.().then((u) => {
+    const parts = [];
+    if (u.used != null) parts.push(u.quota ? t("{used} of {quota} used", { used: formatBytes(u.used), quota: formatBytes(u.quota) }) : formatBytes(u.used));
+    if (u.persisted === true) parts.push(t("kept permanently"));
+    else if (u.persisted === false) parts.push(t("the browser may clear it if storage runs low"));
+    usage.textContent = parts.join(" · ");
+  }).catch(() => { usage.textContent = ""; });
+  const last = app.lastExport;
+  const wipe = h("button", { type: "button", class: "m-pill fam-wipe" }, icon("trash"), t("Delete all data on this device"));
+  wipe.addEventListener("click", () => confirmInline(wipe, {
+    text: t("Delete the tree, all files and backups from this browser? Export an archive first if you need it. This cannot be undone."),
+    confirm: t("Delete everything"),
+    onConfirm: async () => { closePopover({ restoreFocus: false }); await app.wipeDevice(); },
+  }));
+  return h("div", { class: "fam-device" },
+    h("div", { class: "m-field" }, h("label", { class: "m-label", for: id }, t("Your name")), name,
+      h("span", { class: "m-hint" }, t("Shown in the change log."))),
+    h("p", { class: "m-hint" }, t("The tree is stored only in this browser on this device. Nothing is sent anywhere.")),
+    usage,
+    h("p", { class: "m-hint" }, last ? t("Last export: {date}", { date: formatStamp(last) }) : t("Not exported yet.")),
+    h("div", { class: "fam-row2" },
+      h("button", { type: "button", class: "m-btn", onclick: () => { closePopover({ restoreFocus: false }); app.exportArchive(); } }, icon("download"), t("Export archive")),
+      h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => { closePopover({ restoreFocus: false }); app.importArchive(); } }, icon("upload"), t("Import archive"))),
+    h("div", { class: "m-sep" }),
+    wipe);
 }
 
 /** Connection form: backend, sign-in (Home Assistant token or password), Immich. Stored only in this browser. */

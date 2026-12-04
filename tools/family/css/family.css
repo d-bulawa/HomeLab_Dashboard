@@ -194,6 +194,11 @@ body { margin: 0; overflow: hidden; }
 .fam-backups { display: flex; flex-direction: column; gap: 6px; }
 .fam-logitem { grid-template-columns: 150px minmax(0, 1fr); }
 .fam-connform { display: flex; flex-direction: column; gap: 10px; padding: 4px 12px 10px; }
+.fam-device { display: flex; flex-direction: column; gap: 8px; padding: 4px 12px 10px; }
+.fam-device .m-hint { margin: 0; }
+.fam-device .fam-row2 { justify-content: flex-start; }
+.fam-device .m-sep { margin: 4px 0; }
+.fam-device .fam-wipe { align-self: flex-start; }
 .fam-formhead { margin-top: 4px; font: 700 12px/1.2 var(--font-sans); }
 .fam-signedin { padding: 0 12px; margin: 0; }
 .fam-menuitem { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; }

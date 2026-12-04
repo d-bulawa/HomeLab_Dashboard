@@ -1,4 +1,5 @@
-// Entry point: picks the store (family-api backend, or MockStore with ?mock=1), checks the
+// Entry point: picks the store (family-api backend, LocalStore in this browser with
+// config.json "storage": "local" or ?store=local, or MockStore with ?mock=1), checks the
 // connection, loads the tree and mounts the views. States: loading, empty, offline,
 // not set up / not signed in, save error, conflict.
 
@@ -7,6 +8,7 @@ import { createStore } from "./state.js";
 import { createController } from "./app.js";
 import { HttpStore } from "./data/http-store.js";
 import { MockStore } from "./data/mock-store.js";
+import { LocalStore } from "./data/local-store.js";
 import { HomeAssistant } from "./data/ha.js";
 import { createImmich } from "./data/immich.js";
 import { NetworkError, AuthError } from "./data/store.js";
@@ -25,6 +27,7 @@ import { openHistory, exportArchive, importArchive } from "./ui/history.js";
 const params = new URLSearchParams(location.search);
 const MOCK = params.get("mock") === "1";
 const MOCK_STATE = params.get("state") || "";
+const LOCAL_NAME = "fam-local-name", LAST_EXPORT = "fam-last-export", EXPORT_SNOOZE = "fam-export-snooze";
 const KEYS = { apiUrl: "fam-api-url", haUrl: "fam-ha-url", haToken: "fam-ha-token", password: "fam-password", immichUrl: "fam-immich-url", immichKey: "fam-immich-key" };
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -48,12 +51,13 @@ async function start() {
     immichUrl: ls.get(KEYS.immichUrl) || config.immichUrl || "",
     immichKey: ls.get(KEYS.immichKey) || "",
   };
+  const LOCAL = !MOCK && (params.get("store") === "local" || config.storage === "local");
   const store = createStore();
   let data = null, ctl = null, views = [];
   const defaultApiUrl = `${location.protocol}//${location.hostname}:8787`;
 
   const app = {
-    store, config, conn, mock: MOCK, readOnly: false, defaultApiUrl, authMode: "homeassistant",
+    store, config, conn, mock: MOCK, local: LOCAL, readOnly: false, defaultApiUrl, authMode: "homeassistant",
     get data() { return data; },
     get ctl() { return ctl; },
     immich: null,
@@ -92,6 +96,21 @@ async function start() {
     openProfile: () => app.header?.openProfile(),
     remount: () => mount(),
     themeChanged: () => app.tree?.viewport.emit(),
+    // local mode: the name shown in the change log, last export, wiping this device
+    get localName() { return ls.get(LOCAL_NAME) || ""; },
+    setLocalName(name) {
+      ls.set(LOCAL_NAME, name.trim());
+      if (data) data.userName = name.trim();
+      store.set({ user: { name: name.trim(), picture: null } });
+    },
+    get lastExport() { return ls.get(LAST_EXPORT) || ""; },
+    exported() { ls.set(LAST_EXPORT, new Date().toISOString()); ls.set(EXPORT_SNOOZE, ""); renderBanners(); },
+    snoozeExport() { ls.set(EXPORT_SNOOZE, new Date().toISOString()); renderBanners(); },
+    async wipeDevice() {
+      await data.wipe();
+      for (const k of [LAST_EXPORT, EXPORT_SNOOZE]) ls.set(k, "");
+      connect();
+    },
     saveConnection(next) {
       for (const [k, v] of Object.entries(next)) { conn[k] = v; ls.set(KEYS[k], v); }
       connect();
@@ -148,6 +167,10 @@ async function start() {
       h("div", { class: "fam-row2" },
         h("button", { type: "button", class: "m-btn", onclick: () => app.openAdd(null, null) }, icon("plus"), t("Add the first person")),
         h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => app.importArchive() }, icon("upload"), t("Import archive")))));
+    if (kind === "offline" && LOCAL) return h("div", { class: "m-card fam-state" }, h("div", { class: "m-empty" },
+      h("div", { class: "m-notice", "data-level": "error", role: "alert" }, h("span", {}, h("b", {}, t("This browser cannot store the tree.")), " ", store.get().error ? t(store.get().error) : "")),
+      h("p", { class: "m-hint fam-emptytext" }, t("Private browsing or blocked website data stops local storage. Open the page in a normal tab and allow website data.")),
+      h("div", { class: "fam-row2" }, h("button", { type: "button", class: "m-btn", onclick: () => connect() }, icon("refresh"), t("Try again")))));
     if (kind === "offline") return h("div", { class: "m-card fam-state" }, h("div", { class: "m-empty" },
       h("div", { class: "m-notice", "data-level": "error", role: "alert" }, h("span", {}, h("b", {}, t("Family server unreachable")), " ", [t("Server unreachable"), "Server unreachable"].includes(store.get().error) ? "" : store.get().error || "")),
       h("p", { class: "m-hint fam-emptytext" }, t("The tree is stored on the family server ({url}). Check that the family-api container is running and that this address is right.", { url: data?.base?.http || conn.apiUrl || defaultApiUrl })),
@@ -190,6 +213,14 @@ async function start() {
         h("span", {}, h("b", {}, t("Signed in with the emergency password.")), " ", t("Changes are logged with “(emergency)”.")),
         h("button", { type: "button", class: "m-pill", onclick: () => app.leaveEmergency() }, t("Sign in normally"))));
     }
+    if (LOCAL && s.status === "ready" && exportDue()) {
+      const last = app.lastExport;
+      out.push(h("div", { class: "m-notice fam-banner", "data-level": "warn", role: "status" },
+        h("span", {}, h("b", {}, last ? t("Last export {days} days ago.", { days: Math.floor((Date.now() - Date.parse(last)) / 86400e3) }) : t("Not exported yet.")),
+          " ", t("The tree is stored only in this browser. Export an archive regularly as a backup.")),
+        h("button", { type: "button", class: "m-pill", "data-active": true, onclick: () => app.exportArchive() }, icon("download"), t("Export now")),
+        h("button", { type: "button", class: "m-pill", onclick: () => app.snoozeExport() }, t("Later"))));
+    }
     if (s.save === "error" && s.status === "ready") {
       out.push(h("div", { class: "m-notice fam-banner", "data-level": "error", role: "alert" },
         h("span", {}, h("b", {}, t("Not saved.")), " ", t("Your changes are kept in this page and saved again automatically. ({msg})", { msg: s.saveError || "" })),
@@ -203,6 +234,21 @@ async function start() {
             h("button", { type: "button", class: "m-pill", "data-active": true, onclick: () => ctl.resolve(c.key, "mine") }, t("Use mine"))))))));
     }
     clear(bannerEl, out);
+  }
+  // remind after 7 days without an export (or once there are people and none was made),
+  // "Later" hides it for a day
+  function exportDue() {
+    if (!Object.keys(ctl?.tree?.people || {}).length) return false;
+    const snooze = Date.parse(ls.get(EXPORT_SNOOZE) || "");
+    if (snooze && Date.now() - snooze < 86400e3) return false;
+    const last = Date.parse(app.lastExport || "");
+    if (!last) return Date.now() - firstSeen() > 86400e3;
+    return Date.now() - last > 7 * 86400e3;
+  }
+  function firstSeen() {
+    let v = Date.parse(ls.get("fam-first-use") || "");
+    if (!v) { v = Date.now(); ls.set("fam-first-use", new Date(v).toISOString()); }
+    return v;
   }
   function describe(c) {
     const [m, id] = c.key.split("/");
@@ -236,7 +282,11 @@ async function start() {
     let health = null;
     store.set({ status: "loading", error: null });
     app.immich?.dispose?.();
-    if (MOCK) {
+    if (LOCAL) {
+      data = new LocalStore({ userName: app.localName });
+      app.authMode = "none";
+      store.set({ user: app.localName ? { name: app.localName, picture: null } : null });
+    } else if (MOCK) {
       data = new MockStore({ state: MOCK_STATE });
       app.authMode = "homeassistant";
       store.set({ user: { name: "Jonas", picture: null } });
@@ -245,13 +295,14 @@ async function start() {
       if (data.base?.blocked) { store.set({ status: "insecure" }); return; }
     }
     ctl = createController({ store, data });
-    app.immich = createImmich({ store: data, url: conn.immichUrl, apiKey: conn.immichKey, mock: MOCK });
+    // Immich and Home Assistant need the family server (and http from an https page is blocked)
+    app.immich = LOCAL ? null : createImmich({ store: data, url: conn.immichUrl, apiKey: conn.immichKey, mock: MOCK });
     try {
       health = await data.health();
       if (my !== connecting) return;
       app.authMode = health.auth || "homeassistant";
       if (app.immich && "serverHasUrl" in app.immich) app.immich.serverHasUrl = !!health.immich;
-      if (!MOCK) {
+      if (!MOCK && !LOCAL) {
         const token = app.authMode === "password" ? conn.password : app.authMode === "homeassistant" ? conn.haToken : "";
         const emergency = app.authMode === "homeassistant" && health.emergency ? ss.get() : "";
         if (app.authMode !== "none" && !token && !emergency) { store.set({ status: "unconfigured" }); return; }

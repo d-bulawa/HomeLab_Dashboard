@@ -260,7 +260,7 @@ export function mountPanel(app, root) {
       onConfirm: () => { app.closePanel(); app.ctl.edit({ code: "Deleted {name}", vars: { name } }, (d) => deletePerson(d, p.id)); },
     }));
     out.push(section(t("Privacy and more"),
-      h("div", { class: "m-row fam-switchrow" }, h("span", {}, h("span", { id: "fam-priv-l" }, t("Private")), h("span", { class: "m-hint", id: "fam-priv-h" }, t("Left out of exported archives."))), priv),
+      h("div", { class: "m-row fam-switchrow" }, h("span", {}, h("span", { id: "fam-priv-l" }, t("Private")), h("span", { class: "m-hint", id: "fam-priv-h" }, app.local ? t("Left out of exports unless you choose to include them.") : t("Left out of exported archives."))), priv),
       home ? h("p", { class: "m-hint" }, t("{name} is the home person.", { name: firstName(p) })) : h("button", { type: "button", class: "m-pill", "data-k": "home", onclick: () => app.setHome(p.id) }, icon("home"), t("Make home person")),
       del));
     return out;

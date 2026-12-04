@@ -1,6 +1,7 @@
 // Changes and backups: the change log (who changed what, when) and the server's
 // timestamped backups with restore (inline confirmation). Export and import of the
-// full archive (ZIP: tree.json without private people, plus their files).
+// full archive (ZIP: tree.json, without private people unless chosen in local mode, plus
+// their files and, in local mode, changes.json with the change log).
 
 import { h, icon, clear } from "./dom.js";
 import { openDialog, confirmInline } from "./dialogs.js";
@@ -23,11 +24,11 @@ export function openHistory(app) {
       if (tab === "changes") {
         const list = await app.data.changes({ limit: 100 });
         clear(body, list.length ? h("div", { class: "m-history" }, list.map((c) => h("div", { class: "m-history-item fam-logitem" },
-          h("b", {}, formatStamp(c.at)), h("span", {}, c.code ? t(c.code, c.vars) : c.summary, h("small", { class: "fam-age" }, ` · ${c.user}`)))))
+          h("b", {}, formatStamp(c.at)), h("span", {}, c.code ? t(c.code, c.vars) : c.summary, c.user ? h("small", { class: "fam-age" }, ` · ${c.user}`) : null))))
           : h("p", { class: "m-pop-empty" }, t("No changes yet.")));
       } else {
         const list = await app.data.listBackups();
-        clear(body, h("p", { class: "m-hint" }, t("A backup is made on every save. Kept: all from the last 7 days, one per day for 90 days, then one per month.")),
+        clear(body, h("p", { class: "m-hint" }, app.local ? t("A backup is made on this device on every save. Kept: the last 20, then one per day for 60 days.") : t("A backup is made on every save. Kept: all from the last 7 days, one per day for 90 days, then one per month.")),
           list.length ? h("div", { class: "fam-backups" }, list.map((b) => {
             const btn = h("button", { type: "button", class: "m-pill" }, t("Restore"));
             btn.addEventListener("click", () => confirmInline(btn, {
@@ -56,22 +57,48 @@ export function openHistory(app) {
 
 const safeName = (s) => String(s || "file").replace(/[^\w.\-]+/g, "_").slice(0, 80);
 
-export async function exportArchive(app) {
-  const tree = withoutPrivate(app.ctl.tree);
+/**
+ * Server mode: exports straight away, without people marked private. Local mode: asks first,
+ * private people included by default (the archive is the backup and the way to move to the
+ * family server), plus the change log.
+ */
+export function exportArchive(app) {
+  if (!app.local) return writeArchive(app, { withPrivate: false });
+  const nPrivate = Object.values(app.ctl.tree.people).filter((p) => p.private).length;
+  const sw = h("button", { type: "button", class: "m-switch", role: "switch", "aria-checked": "true", "aria-labelledby": "fam-exp-private",
+    onclick: () => sw.setAttribute("aria-checked", String(sw.getAttribute("aria-checked") !== "true")) });
+  const { close } = openDialog({
+    title: t("Export archive"),
+    content: (close) => [h("div", { class: "fam-dialogbody" },
+      h("p", { class: "m-hint" }, t("A ZIP file with the tree, all photos and documents and the change log. Keep it somewhere safe: it is your backup and the way to move to the family server later.")),
+      nPrivate ? h("div", { class: "m-row" }, h("span", { id: "fam-exp-private" }, t("Include people marked private ({n})", { n: nPrivate })), sw) : null,
+      nPrivate ? h("p", { class: "m-hint" }, t("Only for your own backup or for moving. Do not pass such an archive on.")) : null),
+      h("div", { class: "fam-dialogbar" },
+        h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => close() }, t("Cancel")),
+        h("button", { type: "button", class: "m-btn", "data-autofocus": "", onclick: () => { close(); writeArchive(app, { withPrivate: !nPrivate || sw.getAttribute("aria-checked") === "true", withLog: true }); } }, icon("download"), t("Export")))],
+  });
+  void close;
+}
+
+async function writeArchive(app, { withPrivate, withLog = false }) {
+  const tree = withPrivate ? structuredClone(app.ctl.tree) : withoutPrivate(app.ctl.tree);
   const skipped = Object.keys(app.ctl.tree.people).length - Object.keys(tree.people).length;
   toast(t("Preparing the archive…"));
   try {
+    await app.ctl.flush();
     const entries = [];
     for (const f of Object.values(tree.files)) {
       const blob = await app.data.fileBlob(f.id);
       entries.push({ name: `files/${f.id}-${safeName(f.name)}`, data: new Uint8Array(await blob.arrayBuffer()) });
     }
-    const manifest = { app: "mace-family", schema: tree.schema, exportedAt: new Date().toISOString(), people: Object.keys(tree.people).length, privateLeftOut: skipped };
+    const manifest = { app: "mace-family", schema: tree.schema, exportedAt: new Date().toISOString(), people: Object.keys(tree.people).length, privateLeftOut: skipped, privateIncluded: withPrivate };
     entries.unshift({ name: "tree.json", data: textBytes(JSON.stringify(tree, null, 1)), compress: true }, { name: "manifest.json", data: textBytes(JSON.stringify(manifest, null, 1)), compress: true });
+    if (withLog && app.data.allChanges) entries.push({ name: "changes.json", data: textBytes(JSON.stringify(await app.data.allChanges())), compress: true });
     const zip = await writeZip(entries);
     const a = h("a", { href: URL.createObjectURL(zip), download: `mace-family-${new Date().toISOString().slice(0, 10)}.zip` });
     document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    app.exported?.();
     toast(skipped ? t("Archive exported. {n} private people were left out.", { n: skipped }) : t("Archive exported."));
   } catch (err) {
     toast(t("Export failed: {msg}", { msg: err?.message || "" }), { error: true });
@@ -98,12 +125,14 @@ export function importArchive(app) {
         if (m && tree.files[m[1]]) blobs.set(m[1], new Blob([data], { type: tree.files[m[1]].type }));
       }
       const missing = Object.keys(tree.files).filter((id) => !blobs.has(id)).length;
-      parsed = { tree, blobs };
+      let log = null;
+      try { const c = zip.get("changes.json"); if (c) log = JSON.parse(new TextDecoder().decode(c)); } catch { log = null; }
+      parsed = { tree, blobs, log };
       go.disabled = false;
       clear(status, h("div", { class: "m-notice", "data-level": "warn" }, h("span", {},
         t("{p} and {f} in the archive.", { p: tn(Object.keys(tree.people).length, "{n} person", "{n} people"), f: tn(blobs.size, "{n} file", "{n} files") }),
         missing ? ` ${t("{n} files are missing.", { n: missing })}` : "",
-        " ", h("b", {}, t("Importing replaces the whole tree. You can undo it, and the server keeps a backup.")))));
+        " ", h("b", {}, app.local ? t("Importing replaces the whole tree. You can undo it, and a backup stays on this device.") : t("Importing replaces the whole tree. You can undo it, and the server keeps a backup.")))));
     } catch (err) {
       clear(status, h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Not a Mace Family archive: {msg}", { msg: err?.message || "" })));
     }
@@ -130,6 +159,7 @@ export function importArchive(app) {
         p.attachments = (p.attachments || []).map((x) => remap.get(x)).filter(Boolean);
         void filesOf;
       }
+      if (parsed.log && app.data.importChanges) await app.data.importChanges(parsed.log);
       app.ctl.replace(tree, { code: "Imported an archive", vars: {} });
       toast(t("Archive imported."));
       closeDlg?.();
