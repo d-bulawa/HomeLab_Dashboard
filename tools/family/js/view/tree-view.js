@@ -6,8 +6,9 @@
 import { h, icon, iconButton, clear, isPhone } from "../ui/dom.js";
 import { layoutTree, NODE_W, NODE_H, ROW_H } from "./layout.js";
 import { Viewport } from "./viewport.js";
-import { focusSet, relationLabel, collapsedHidden } from "../model/focus.js";
-import { displayName, firstName, multipleBirthOf, isDeceased, parentsOf, childrenOf } from "../model/model.js";
+import { focusSet, relationLabel, collapsedHidden, genderedLabel } from "../model/focus.js";
+import { personTip } from "../model/kinship.js";
+import { displayName, firstName, isDeceased, parentsOf, childrenOf } from "../model/model.js";
 import { sortKey, yearOf } from "../model/dates.js";
 import { spanInfo } from "../model/events.js";
 import { photo, lifeYears } from "../ui/person.js";
@@ -23,13 +24,13 @@ export function mountTree(app, root) {
   svg.setAttribute("class", "m-edges");
   svg.setAttribute("aria-hidden", "true");
   const edgeLayer = document.createElementNS(SVGNS, "g");
-  svg.append(edgeLayer);
+  const hitLayer = document.createElementNS(SVGNS, "g");
+  svg.append(edgeLayer, hitLayer);
   const unionLayer = h("div", { class: "fam-layer", "aria-hidden": "true" });
-  const labelLayer = h("div", { class: "fam-layer", "aria-hidden": "true" });
   const nodeLayer = h("div", { class: "fam-layer", role: "group" });
   const addLayer = h("div", { class: "fam-layer" });
   const foldLayer = h("div", { class: "fam-layer" });
-  world.append(svg, unionLayer, labelLayer, nodeLayer, foldLayer, addLayer);
+  world.append(svg, unionLayer, nodeLayer, foldLayer, addLayer);
 
   const era = h("div", { class: "m-era", "aria-hidden": "true" });
   const zoomLevel = h("div", { class: "m-zoom-level", "aria-live": "off" });
@@ -45,13 +46,15 @@ export function mountTree(app, root) {
   const count = h("div", { class: "fam-count", "aria-live": "polite" });
   const help = h("p", { id: "fam-tree-help", class: "fam-sr" }, t("Arrow keys move between people, Enter opens details, plus and minus zoom. The list view shows the same people as a list."));
   const vpEl = h("div", { class: "m-viewport fam-viewport", tabindex: "-1", "aria-describedby": "fam-tree-help" }, era, world);
-  clear(root, h("section", { class: "fam-treewrap", "aria-label": t("Family tree") }, vpEl, zoom, minimap, count, help));
+  const tip = h("div", { class: "fam-tip", role: "tooltip", hidden: true });
+  const wrap = h("section", { class: "fam-treewrap", "aria-label": t("Family tree") }, vpEl, zoom, minimap, count, help, tip);
+  clear(root, wrap);
 
   const vp = new Viewport(vpEl);
   let L = null, focus = null, lod = null, firstFit = true;
   let fold = { hidden: new Set(), count: new Map() };
   const foldEls = new Map();
-  const nodeEls = new Map(), edgeEls = new Map(), unionEls = new Map(), labelEls = new Map();
+  const nodeEls = new Map(), edgeEls = new Map(), unionEls = new Map(), hitEls = new Map();
   let roving = null;
 
   // ── layout ──
@@ -78,8 +81,8 @@ export function mountTree(app, root) {
     renderCount();
     draw();
   }
-  function clearAll() { for (const m of [nodeEls, edgeEls, unionEls, labelEls]) { for (const el of m.values()) el.remove(); m.clear(); } clear(era); }
-  function clearEdges() { for (const m of [edgeEls, unionEls, labelEls]) { for (const el of m.values()) el.remove(); m.clear(); } }
+  function clearAll() { hideTip(); for (const m of [nodeEls, edgeEls, unionEls, hitEls]) { for (const el of m.values()) el.remove(); m.clear(); } clear(era); }
+  function clearEdges() { for (const m of [edgeEls, unionEls, hitEls]) { for (const el of m.values()) el.remove(); m.clear(); } }
 
   const focusCenter = () => { const s = store.get(); const tr = app.ctl?.tree; return (s.focusId && tr.people[s.focusId]) ? s.focusId : tr.meta.homeId; };
   const inFocus = (id) => !focus || focus.has(id);
@@ -114,7 +117,7 @@ export function mountTree(app, root) {
     zoomLevel.textContent = `${Math.round(s * 100)}%`;
     if (!L) return;
     const nextLod = s >= NEAR ? "near" : s >= FAR ? "mid" : "far";
-    if (nextLod !== lod) { lod = nextLod; for (const el of nodeEls.values()) el.remove(); nodeEls.clear(); for (const el of labelEls.values()) el.remove(); labelEls.clear(); }
+    if (nextLod !== lod) { lod = nextLod; for (const el of nodeEls.values()) el.remove(); nodeEls.clear(); }
     vpEl.dataset.lod = lod;
     vpEl.classList.toggle("fam-nonames", s < NAMES_MIN);
     const r = vp.worldRect(240);
@@ -134,6 +137,7 @@ export function mountTree(app, root) {
       el.toggleAttribute("data-home", home === n.id);
       el.toggleAttribute("data-dim", !inFocus(n.id) && others === "dim" && sel !== n.id);
       el.tabIndex = n.id === rovingId() ? 0 : -1;
+      el.toggleAttribute("data-linked", hoverPeople.has(n.id));
     }
     for (const [id, el] of nodeEls) if (!seen.has(id)) { if (el.contains(document.activeElement)) continue; el.remove(); nodeEls.delete(id); }
 
@@ -151,8 +155,14 @@ export function mountTree(app, root) {
       const foc = !!focus && ends.every((id) => focus.has(id)) && ends.includes(focusCenter());
       p.toggleAttribute("data-focus", foc && e.type === "child" ? true : foc);
       p.toggleAttribute("data-dim", !!focus && others === "dim" && !ends.every(inFocus));
+      p.toggleAttribute("data-hover", hoverEdges.has(e.id));
+      // a wider, invisible copy that takes the pointer for the tooltip
+      let hp = hitEls.get(e.id);
+      if (!hp) { hp = document.createElementNS(SVGNS, "path"); hp.setAttribute("class", "fam-edgehit"); hp.setAttribute("vector-effect", "non-scaling-stroke"); hp.dataset.edge = e.id; hitEls.set(e.id, hp); hitLayer.append(hp); }
+      hp.setAttribute("d", e.d);
     }
     for (const [id, el] of edgeEls) if (!seenE.has(id)) { el.remove(); edgeEls.delete(id); }
+    for (const [id, el] of hitEls) if (!seenE.has(id)) { el.remove(); hitEls.delete(id); }
 
     const seenU = new Set();
     for (const u of L.unions.values()) {
@@ -167,7 +177,6 @@ export function mountTree(app, root) {
     }
     for (const [id, el] of unionEls) if (!seenU.has(id)) { el.remove(); unionEls.delete(id); }
 
-    drawLabels(r, s);
     drawFold(r, s);
     drawAdd(s);
     drawEra();
@@ -204,41 +213,6 @@ export function mountTree(app, root) {
     if (lod === "near") el.style.transform = `translate(${n.x - NODE_W / 2}px, ${n.y - NODE_H / 2}px)`;
     else if (lod === "mid") { const f = 0.85 / s; el.style.transform = `translate(${n.x - 52}px, ${n.y - 46}px) scale(${f})`; }
     else { const f = 1 / s; el.style.transform = `translate(${n.x - 40}px, ${n.y - 11}px) scale(${f})`; }
-  }
-
-  function drawLabels(r, s) {
-    const want = new Map();
-    if (lod !== "far") {
-      for (const e of L.edges) {
-        if (e.type === "child" && e.kind !== "biological" && e.label) {
-          want.set(e.id, { x: e.label.x, y: e.label.y + (lod === "mid" ? -6 : 0), text: t(e.kind === "adopted" ? "Adopted" : e.kind === "foster" ? "Foster" : "Step") });
-        } else if (e.type === "child" && e.kind !== "biological") {
-          const cn = L.nodes.get(e.child);
-          want.set(e.id, { x: cn.x, y: e.barY + (cn.y - NODE_H / 2 - e.barY) / 2 + (lod === "mid" ? -14 : 0), text: t(e.kind === "adopted" ? "Adopted" : e.kind === "foster" ? "Foster" : "Step") });
-        } else if (e.type === "partner" && e.kind === "divorced") {
-          const a = L.nodes.get(e.a), b = L.nodes.get(e.b);
-          want.set(e.id, { x: (a.x + b.x) / 2, y: a.y - 18, text: t("Divorced") });
-        }
-      }
-      // twins and other multiple births: one label between them
-      const done = new Set();
-      for (const id of L.nodes.keys()) {
-        if (done.has(id)) continue;
-        const sibs = multipleBirthOf(app.ctl.ix, id).filter((x) => L.nodes.has(x));
-        if (!sibs.length) continue;
-        const all = [id, ...sibs];
-        all.forEach((x) => done.add(x));
-        const xs = all.map((x) => L.nodes.get(x).x);
-        want.set(`tw:${all.sort().join(",")}`, { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: L.nodes.get(id).y - NODE_H / 2 - 14, text: all.length === 2 ? t("Twins") : t("Multiple birth") });
-      }
-    }
-    for (const [id, el] of labelEls) if (!want.has(id)) { el.remove(); labelEls.delete(id); }
-    for (const [id, l] of want) {
-      if (l.x < r.minX || l.x > r.maxX || l.y < r.minY || l.y > r.maxY) { labelEls.get(id)?.remove(); labelEls.delete(id); continue; }
-      let el = labelEls.get(id);
-      if (!el) { el = h("span", { class: "m-edge-label fam-label" }, l.text); labelEls.set(id, el); labelLayer.append(el); }
-      el.style.transform = `translate(${l.x}px, ${l.y}px) translate(-50%, -50%) scale(${Math.min(1.5, 1 / s)})`;
-    }
   }
 
   // fold / unfold a branch: a small pill at the lower right of a person with children,
@@ -368,6 +342,80 @@ export function mountTree(app, root) {
       folded ? h("button", { type: "button", class: "fam-linkbtn", onclick: () => store.set({ collapsed: [] }) }, t("Unfold all")) : null);
     count.hidden = !total;
   }
+
+  // ── hover: tooltip and highlight ──
+  // A person card shows the kinship to the home person and lights up its lines; a line
+  // shows what kind of connection it is and lights up the people it joins.
+  let hoverEdges = new Set(), hoverPeople = new Set(), tipTimer = 0;
+  function setHover(edges, people) {
+    hoverEdges = new Set(edges); hoverPeople = new Set(people);
+    for (const [id, p] of edgeEls) p.toggleAttribute("data-hover", hoverEdges.has(id));
+    for (const [id, el] of nodeEls) el.toggleAttribute("data-linked", hoverPeople.has(id));
+  }
+  function showTip(lines, ev) {
+    clear(tip, lines.map((l, i) => h("div", { class: i ? "fam-tip-sub" : "fam-tip-main" }, l)));
+    tip.hidden = !lines.length;
+    moveTip(ev);
+  }
+  function moveTip(ev) {
+    if (tip.hidden) return;
+    const rc = wrap.getBoundingClientRect();
+    const w = tip.offsetWidth, hgt = tip.offsetHeight;
+    let x = ev.clientX - rc.left + 14, y = ev.clientY - rc.top + 18;
+    if (x + w > rc.width - 8) x = ev.clientX - rc.left - w - 10;
+    if (y + hgt > rc.height - 8) y = ev.clientY - rc.top - hgt - 12;
+    tip.style.transform = `translate(${Math.max(8, x)}px, ${Math.max(8, y)}px)`;
+  }
+  function hideTip() { clearTimeout(tipTimer); tip.hidden = true; }
+
+  const nameOf = (id) => displayName(app.ctl.tree.people[id]);
+  const joinNames = (ids) => { const n = ids.map(nameOf); return n.length > 1 ? `${n.slice(0, -1).join(", ")} ${t("and")} ${n[n.length - 1]}` : n[0] || ""; };
+  function edgeTip(e) {
+    if (e.type === "partner") {
+      const key = e.kind === "married" ? "Married: {names}" : e.kind === "divorced" ? "Divorced: {names}" : "Partners: {names}";
+      const u = app.ctl.tree.unions[e.union];
+      const lines = [t(key, { names: joinNames([e.a, e.b]) })];
+      const from = u?.start ? yearOf(u.start) : null, to = u?.end ? yearOf(u.end) : null;
+      if (from || to) lines.push([from, to].filter(Boolean).join("–"));
+      return lines;
+    }
+    const word = { biological: "Child", adopted: "Adopted child", foster: "Foster child", step: "Stepchild" }[e.kind] || "Child";
+    let rel = t(genderedLabel(word, app.ctl.tree.people[e.child]));
+    if (getLang() !== "de") rel = rel.toLowerCase();
+    return [t("{name}: {relation} of {parents}", { name: nameOf(e.child), relation: rel, parents: joinNames(e.parents) })];
+  }
+  const finePointer = (ev) => ev.pointerType === "mouse" || ev.pointerType === "pen";
+  svg.addEventListener("pointerover", (ev) => {
+    const hp = ev.target.closest?.(".fam-edgehit");
+    if (!hp || !finePointer(ev) || !L) return;
+    const e = L.edges.find((x) => x.id === hp.dataset.edge);
+    if (!e) return;
+    const people = e.type === "partner" ? [e.a, e.b] : [e.child, ...e.parents];
+    // the two halves of a step / adoptive / foster child's line light up together
+    const sameChild = e.type === "child" ? L.edges.filter((x) => x.type === "child" && x.union === e.union && x.child === e.child).map((x) => x.id) : [e.id];
+    setHover(sameChild, people);
+    clearTimeout(tipTimer);
+    showTip(edgeTip(e), ev);
+  });
+  svg.addEventListener("pointermove", moveTip);
+  svg.addEventListener("pointerout", (ev) => { if (ev.target.closest?.(".fam-edgehit")) { hideTip(); setHover([], []); } });
+  nodeLayer.addEventListener("pointerover", (ev) => {
+    const el = ev.target.closest?.(".m-person");
+    if (!el || !finePointer(ev) || !L || el.contains(ev.relatedTarget)) return;
+    const id = el.dataset.id;
+    setHover(L.edges.filter((e) => (e.type === "partner" ? [e.a, e.b] : [e.child, ...e.parents]).includes(id)).map((e) => e.id), []);
+    clearTimeout(tipTimer);
+    const at = { clientX: ev.clientX, clientY: ev.clientY };
+    tipTimer = setTimeout(() => showTip(personTip(app.ctl.ix, app.ctl.tree.meta.homeId, id), at), 350);
+  });
+  nodeLayer.addEventListener("pointermove", (ev) => { if (ev.target.closest?.(".m-person")) moveTip(ev); });
+  nodeLayer.addEventListener("pointerout", (ev) => {
+    const el = ev.target.closest?.(".m-person");
+    if (!el || el.contains(ev.relatedTarget)) return;
+    hideTip(); setHover([], []);
+  });
+  vpEl.addEventListener("pointerdown", hideTip);
+  vpEl.addEventListener("wheel", hideTip, { passive: true });
 
   // ── keyboard: arrows move to the nearest person in that direction ──
   vpEl.addEventListener("keydown", (e) => {

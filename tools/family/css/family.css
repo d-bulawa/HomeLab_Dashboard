@@ -95,8 +95,16 @@ body { margin: 0; overflow: hidden; }
 .fam-world { z-index: 1; }
 
 /* list */
-.fam-listcard { flex: 1; min-height: 0; overflow: auto; padding: 18px 20px; }
-.fam-listtop { position: sticky; top: -18px; z-index: 2; display: flex; align-items: center; gap: 16px; margin: -18px -20px 6px; padding: 14px 20px 10px; background: var(--surface); }
+/* the card clips to its rounded corners; only the inner list scrolls, with a thin scrollbar inside the card */
+.fam-listcard { flex: 1; min-height: 0; overflow: hidden; padding: 0; display: flex; flex-direction: column; }
+.fam-listtop { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 20px 10px; border-bottom: 1px solid var(--line); }
+.fam-listscroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 12px 18px 20px; margin: 0 4px 6px 0;
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent; scrollbar-gutter: stable; }
+.fam-listscroll::-webkit-scrollbar { width: 8px; }
+.fam-listscroll::-webkit-scrollbar-track { background: transparent; }
+.fam-listscroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--radius-pill); border: 2px solid var(--surface); }
+.fam-listscroll::-webkit-scrollbar-thumb:hover { background: var(--text-2); }
+.fam-gencount { color: var(--text-2); font-weight: 500; }
 .fam-filter { flex: 1; max-width: 460px; display: flex; align-items: center; gap: 8px; padding-left: 14px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-2); }
 .fam-filter svg { width: 17px; height: 17px; }
 .fam-filter .m-input { background: transparent; padding-left: 2px; }
@@ -301,8 +309,10 @@ body { margin: 0; overflow: hidden; }
   .fam-dialog, .fam-dialog.fam-wide { width: 100%; max-height: 94dvh; border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
   .fam-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fam-dialogbar .m-btn { flex: 1; height: 46px; }
-  .fam-listcard { padding: 12px; }
-  .fam-listtop { margin: -12px -12px 6px; padding: 12px; top: -12px; flex-wrap: wrap; }
+  .fam-listtop { padding: 12px; gap: 10px; }
+  .fam-listscroll { padding: 4px 6px 12px 12px; }
+  .fam-listseg { order: 3; width: 100%; }
+  .fam-listseg button { flex: 1; }
   .fam-outline .m-outline { grid-template-columns: minmax(0, 1fr); }
   .fam-logitem { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .fam-lbnav { display: none; }
@@ -311,3 +321,18 @@ body { margin: 0; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .fam-world .m-person, #fam-toast { transition: none; }
 }
+
+/* tree icon in the Tree/List toggle: two boxes on top, one below (ancestors above) */
+.fam-viewtabs .m-tab[data-view="tree"] svg { transform: rotate(180deg); }
+
+/* lines: wide invisible hit area for the tooltip; hover lights up a line and the people it joins */
+.fam-world .fam-edgehit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: default; }
+.fam-world .m-edge[data-hover] { stroke: var(--accent); opacity: 1; stroke-width: 2.6; }
+.fam-world .m-person[data-linked] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.fam-tip { position: absolute; left: 0; top: 0; z-index: 30; max-width: 280px; padding: 7px 11px; border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: var(--shadow-pop);
+  font: 500 13px/1.35 var(--font-sans); pointer-events: none; }
+.fam-tip[hidden] { display: none; }
+.fam-tip-main { font-weight: 600; }
+.fam-tip-sub { color: var(--text-2); font-size: 12px; margin-top: 2px; }
+.fam-rownee { color: var(--text-2); font-weight: 500; }

@@ -28,6 +28,11 @@ export function select(options, value, attrs = {}) {
 }
 
 const QLABEL = { exact: "Exact", about: "About", before: "Before", after: "After", between: "Between" };
+// short month names for the closed month field (the full name does not fit), full names in the list
+const MONTHS_SHORT = {
+  de: ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+};
 const MONTHS = (lang) => Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(lang === "de" ? "de-DE" : "en-GB", { month: "long", timeZone: "UTC" }).format(Date.UTC(2000, i, 1)));
 
 /** Day, month and year fields; each may stay empty. Returns { el, get(), parts } */
@@ -37,6 +42,7 @@ function dmy(value, { label, second = false } = {}) {
   const day = input(p.d ? String(p.d) : "", { inputmode: "numeric", maxlength: "2", placeholder: lang === "de" ? "TT" : "DD", "aria-label": t(second ? "{label}: second date, day" : "{label}: day", { label }), class: "m-input fam-dd" });
   const month = select([["", lang === "de" ? "Monat" : "Month"], ...MONTHS(lang).map((n, i) => [String(i + 1), n])], p.m ? String(p.m) : "",
     { "aria-label": t(second ? "{label}: second date, month" : "{label}: month", { label }), class: "m-select fam-mm" });
+  monthField(month, lang);
   const year = input(p.y ? String(p.y) : "", { inputmode: "numeric", maxlength: "4", placeholder: lang === "de" ? "JJJJ" : "YYYY", "aria-label": t(second ? "{label}: second date, year" : "{label}: year", { label }), class: "m-input fam-yy" });
   const parts = lang === "en" ? [month, day, year] : [day, month, year];
   const raw = () => ({ d: day.value.trim(), m: month.value, y: year.value.trim() });
@@ -48,6 +54,40 @@ function dmy(value, { label, second = false } = {}) {
     return buildDateValue({ d: r.d || null, m: r.m || null, y: r.y || null });
   };
   return { el: h("div", { class: "fam-dmy" }, parts), controls: [day, month, year], get, empty, focus: () => parts[0].focus() };
+}
+
+/**
+ * The month select shows the short name while closed and full names in the opened list.
+ * Typing a number picks the month ("5" or "05" is May; "1" waits briefly for "10"-"12").
+ */
+function monthField(sel, lang) {
+  const long = MONTHS(lang), short = MONTHS_SHORT[lang === "de" ? "de" : "en"];
+  const opts = [...sel.options].slice(1);
+  const setNames = (full) => opts.forEach((o, i) => { o.textContent = full ? long[i] : short[i]; });
+  setNames(false);
+  const open = () => setNames(true), close = () => setNames(false);
+  sel.addEventListener("pointerdown", open);
+  sel.addEventListener("change", close);
+  sel.addEventListener("blur", close);
+  let buf = "", timer = 0;
+  const commit = () => {
+    clearTimeout(timer);
+    const n = Number(buf);
+    buf = "";
+    if (n >= 1 && n <= 12 && sel.value !== String(n)) { sel.value = String(n); sel.dispatchEvent(new Event("change", { bubbles: true })); }
+  };
+  sel.addEventListener("keydown", (e) => {
+    if (e.key === " " || e.key === "Enter" || e.key === "F4" || (e.altKey && e.key === "ArrowDown")) { open(); return; }
+    if (e.key === "Escape") { close(); return; }
+    if (!/^\d$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    buf += e.key;
+    clearTimeout(timer);
+    const n = Number(buf);
+    // "0" and "1" can still become 01-09 or 10-12: wait a moment for the second digit
+    if (buf.length >= 2 || n > 1) commit();
+    else timer = setTimeout(commit, 700);
+  });
 }
 
 /**

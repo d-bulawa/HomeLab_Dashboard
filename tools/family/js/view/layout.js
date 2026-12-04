@@ -227,14 +227,42 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
       gr.items.push(i); gr.s += (wishes[i].d + b.width / 2) * w; gr.w += w;
     });
     const list = [...groups.values()].sort((a, c) => a.comp - c.comp || a.s / a.w - c.s / c.w || a.first - c.first);
+    // then swap neighbouring groups while that removes line crossings (the barycentre alone
+    // can put a family under the wrong parents when one member is pulled away by a partner)
+    // (a person with several parent couples counts once in all)
+    const linkXs = (b) => (dir === "down"
+      ? parentUnionsOfBlock(b).map(({ m, x }) => ({ x: unionPos(x).x, w: 1 / (unionsOfChild.get(m) || [1]).length }))
+      : childLinksOfBlock(b).map(({ c }) => ({ x: personX(c), w: 1 })));
+    for (const gr of list) gr.xs = gr.items.flatMap((i) => linkXs(row[i]));
+    const crossings = (A, B) => { let n = 0; for (const a of A.xs) for (const c of B.xs) if (a.x > c.x + 1) n += a.w * c.w; return n; };
+    for (let pass = 0, swapped = true; swapped && pass < list.length; pass++) {
+      swapped = false;
+      for (let i = 0; i + 1 < list.length; i++) {
+        const A = list[i], B = list[i + 1];
+        if (A.comp !== B.comp) continue;
+        if (crossings(B, A) + 0.01 < crossings(A, B)) { list[i] = B; list[i + 1] = A; swapped = true; }
+      }
+    }
     // within a sibling group: married siblings whose partner stands on the left go first,
     // those with the partner on the right last, so the siblings stay together on one side
-    const side = (b) => {
+    // a couple that joins two families goes to the end of the group that faces the other
+    // family, so the married-in partner stands next to their own siblings
+    const side = (b, centre) => {
       if (b.members.length < 2) return 1;
-      const i = b.members.indexOf(groupOf(b).m);
+      const g = groupOf(b);
+      const other = b.members.find((m) => m !== g.m && (unionsOfChild.get(m) || []).length);
+      if (other) {
+        const ps = unionsOfChild.get(other);
+        const px = ps.reduce((acc, x) => acc + unionPos(x).x, 0) / ps.length;
+        return px < centre ? 0 : 2;
+      }
+      const i = b.members.indexOf(g.m);
       return i === 0 ? 2 : i === b.members.length - 1 ? 0 : 1;
     };
-    const idx = list.flatMap((gr) => gr.items.sort((i, j) => side(row[i]) - side(row[j]) || bloodBirth(row[i]) - bloodBirth(row[j]) || i - j));
+    const idx = list.flatMap((gr) => {
+      const centre = gr.s / gr.w;
+      return gr.items.sort((i, j) => side(row[i], centre) - side(row[j], centre) || bloodBirth(row[i]) - bloodBirth(row[j]) || i - j);
+    });
     const r2 = idx.map((i) => row[i]), w2 = idx.map((i) => wishes[i]);
     rows[g] = r2;
     place(r2, w2.map((w) => w.d), w2.map((w) => w.w));
@@ -262,13 +290,39 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
   }
   const unionOut = new Map();
   const edges = [];
-  const rowUnionCount = new Map();
+  // each couple with children gets its own bar height (lane): bars whose spans overlap in the
+  // same row never share a height, so it stays clear which children belong to which parents
+  const info = [];
   for (const x of unions) {
     const pts = x.partners.map((p) => nodes.get(p));
     let ux, uy, single = pts.length === 1;
     if (single) { ux = pts[0].x; uy = pts[0].y + NODE_H / 2; }
     else { ux = (pts[0].x + pts[1].x) / 2; uy = Math.min(pts[0].y, pts[1].y); }
-    unionOut.set(x.u.id, { id: x.u.id, x: ux, y: uy, single, kind: x.u.kind, partners: x.partners, children: x.children });
+    const xs = [ux, ...x.children.map((c) => nodes.get(c).x), ...pts.map((p) => p.x)];
+    info.push({ x, pts, ux, uy, single, lo: Math.min(...xs), hi: Math.max(...xs), g: Math.round(Math.min(...pts.map((p) => p.y)) / ROW_H) });
+  }
+  const laneOf = new Map(), lanesInRow = new Map();
+  const byRow = new Map();
+  for (const it of info) if (it.x.children.length) { if (!byRow.has(it.g)) byRow.set(it.g, []); byRow.get(it.g).push(it); }
+  for (const [g, list] of byRow) {
+    list.sort((a, b) => a.lo - b.lo || a.hi - b.hi);
+    const ends = [];
+    for (const it of list) {
+      let lane = ends.findIndex((e) => e + 16 < it.lo);
+      if (lane < 0) { lane = ends.length; ends.push(it.hi); } else ends[lane] = it.hi;
+      laneOf.set(it.x.u.id, lane);
+    }
+    lanesInRow.set(g, ends.length);
+  }
+  const laneY = (g, lane) => {
+    const n = lanesInRow.get(g) || 1;
+    const top = g * ROW_H + NODE_H / 2 + 22, bottom = (g + 1) * ROW_H - NODE_H / 2 - 18;
+    const step = n > 1 ? Math.min(20, (bottom - top) / (n - 1)) : 0;
+    const mid = (top + bottom) / 2;
+    return mid - ((n - 1) * step) / 2 + lane * step;
+  };
+  for (const { x, pts, ux, uy, single, g } of info) {
+    unionOut.set(x.u.id, { id: x.u.id, x: ux, y: uy, single, kind: x.u.kind, partners: x.partners, children: x.children, lane: laneOf.get(x.u.id) ?? null });
     if (!single) {
       const [a, b] = pts[0].x <= pts[1].x ? pts : [pts[1], pts[0]];
       const d = a.y === b.y ? `M${a.x} ${a.y}H${b.x}` : `M${a.x} ${a.y}L${b.x} ${b.y}`;
@@ -276,14 +330,12 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
         box: { minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x), minY: Math.min(a.y, b.y), maxY: Math.max(a.y, b.y) } });
     }
     if (x.children.length) {
-      const g = Math.round(uy / ROW_H);
-      const n = rowUnionCount.get(g) || 0; rowUnionCount.set(g, n + 1);
+      const laneBar = laneY(g, laneOf.get(x.u.id) || 0);
       for (const c of x.children) {
         const cn = nodes.get(c);
         const childTop = cn.y - NODE_H / 2;
-        const barY = cn.y - ROW_H + NODE_H / 2 + 34 + (n % 4) * 9;
         const startY = uy;
-        const bar = Math.max(startY + 10, Math.min(barY, childTop - 12));
+        const bar = Math.max(startY + 10, Math.min(laneBar, childTop - 12));
         const rel = x.u.children.find((k) => k.id === c)?.rel || {};
         const kinds = x.partners.map((p) => rel[p] || "biological");
         const bio = x.partners.filter((p, i) => kinds[i] === "biological");
@@ -298,7 +350,6 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
           edges.push({ id: `c:${x.u.id}:${c}`, type: "child", union: x.u.id, child: c, parents: [bio[0]], kind: "biological", d: `M${bn.x} ${by}V${bar2}H${cn.x}V${cn.y}`, barY: bar2,
             box: { minX: Math.min(bn.x, cn.x), maxX: Math.max(bn.x, cn.x), minY: by, maxY: cn.y } });
           edges.push({ id: `s:${x.u.id}:${c}`, type: "child", union: x.u.id, child: c, parents: [other], kind, d: `M${ux} ${startY}V${bar2}H${bn.x}`, barY: bar2,
-            label: { x: (ux + bn.x) / 2, y: bar2 - 12 },
             box: { minX: Math.min(ux, bn.x), maxX: Math.max(ux, bn.x), minY: startY, maxY: bar2 } });
           continue;
         }

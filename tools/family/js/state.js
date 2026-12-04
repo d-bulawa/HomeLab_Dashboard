@@ -8,6 +8,7 @@ const PERSIST = {
   others: "fam-others",      // dim | hide
   focusId: "fam-focus",
   collapsed: "fam-collapsed", // people whose descendants are folded away in the tree
+  listGroup: "fam-listgroup", // gen | surname | family | born
 };
 
 function load(key, fallback) {
@@ -36,6 +37,7 @@ export function createStore(initial = {}) {
     others: load(PERSIST.others, "dim"),
     focusId: load(PERSIST.focusId, null),
     collapsed: load(PERSIST.collapsed, []),
+    listGroup: load(PERSIST.listGroup, "gen"),
     canUndo: false, canRedo: false, undoLabel: "", redoLabel: "",
     ...initial,
   };
