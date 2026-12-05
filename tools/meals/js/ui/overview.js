@@ -18,6 +18,11 @@ export function groupLabel(by, key) {
   if (by === "time") return t(TIME_BUCKETS.find(([k]) => k === key)?.[1] || "No Time Given");
   return key || t(NONE[by]);
 }
+// Where the list was left (per page load): going back from a recipe returns there, as long
+// as search, filters and grouping are the same.
+let left = null;
+const viewKey = (s) => JSON.stringify([s.filters, s.groupBy]);
+
 const slug = (s) => String(s || "none").toLowerCase().normalize("NFD").replace(/[^\w]+/g, "-");
 
 export function mountOverview(app, root) {
@@ -134,7 +139,8 @@ export function mountOverview(app, root) {
     for (const el of list.querySelectorAll(".ml-group")) { if (el.getBoundingClientRect().top - top <= 1) cur = el.id; }
     app.header?.setCurrentSection(cur || list.querySelector(".ml-group")?.id || null);
   }
-  const onScroll = () => spy();
+  let y = 0;
+  const onScroll = () => { y = window.scrollY; spy(); };
   window.addEventListener("scroll", onScroll, { passive: true });
 
   const unsub = store.subscribe((c) => {
@@ -142,5 +148,15 @@ export function mountOverview(app, root) {
     if (c.has("filters") || c.has("groupBy") || c.has("rev")) renderList();
   });
   renderBar(); renderChips(); renderList();
-  return { destroy() { unsub(); observer?.disconnect(); window.removeEventListener("scroll", onScroll); app.setSections([]); } };
+  if (left && left.key === viewKey(store.get())) {
+    window.scrollTo({ top: left.y });
+    y = window.scrollY;
+    spy();
+  }
+  return {
+    destroy() {
+      left = { y, key: viewKey(store.get()) };
+      unsub(); observer?.disconnect(); window.removeEventListener("scroll", onScroll); app.setSections([]);
+    },
+  };
 }
