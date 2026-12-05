@@ -2,9 +2,9 @@
 // ?mock=1&state=empty|loading|offline|conflict|saveerror shows the special states.
 // Changes live until the page is reloaded.
 
-import { mockBook, mockChanges } from "./mock-recipes.js";
+import { mockBook, mockChanges, mockPlanAndList, MOCK_PAGE } from "./mock-recipes.js";
 import { emptyBook } from "../model/recipe.js";
-import { ConflictError, NetworkError, StoreError, MAX_FILE_MB, FILE_TYPES, sniffType } from "./store.js";
+import { ConflictError, NetworkError, StoreError, ServerError, MAX_FILE_MB, FILE_TYPES, sniffType } from "./store.js";
 import { mockFood } from "./mock-images.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -13,7 +13,7 @@ export class MockStore {
   constructor({ state = "" } = {}) {
     this.kind = "mock";
     this.state = state;
-    this.book = state === "empty" ? emptyBook() : mockBook();
+    this.book = state === "empty" ? emptyBook() : mockPlanAndList(mockBook());
     this.version = 1;
     this.log = state === "empty" ? [] : mockChanges();
     this.blobs = new Map();
@@ -28,7 +28,7 @@ export class MockStore {
 
   async health() {
     if (this.state === "offline") throw new NetworkError();
-    return { ok: true, auth: "homeassistant", version: "mock" };
+    return { ok: true, auth: "homeassistant", version: "mock", webImport: true };
   }
   async whoami() { return { name: "Jonas" }; }
 
@@ -80,6 +80,16 @@ export class MockStore {
     this.blobs.set(id, blob);
     return blob;
   }
+
+  // Web import: any address returns the sample page; addresses with "fail" or "local" show the errors.
+  async importPage(url) {
+    await wait(400);
+    if (/local|192\.168\.|127\./i.test(url)) throw new ServerError("Addresses in the local network cannot be imported", 403);
+    if (/fail/i.test(url)) throw new ServerError("Website unreachable", 502);
+    if (/norecipe/i.test(url)) return { url, html: "<html><head><title>Nothing here</title></head><body><p>Just a blog post.</p></body></html>" };
+    return { url, html: MOCK_PAGE };
+  }
+  async importImage(url) { await wait(200); return mockFood(url); }
 
   async listBackups() { await wait(80); return structuredClone(this.backups); }
   async restoreBackup(id) {

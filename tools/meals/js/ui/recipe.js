@@ -2,7 +2,8 @@
 // stepper (instant scaling, reset, original amount on tap, aria-live announcement); steps
 // with highlighted ingredients (hover: tooltip, tap: popover with the scaled amount) and
 // oven temperatures in the chosen unit system; notes, nutrition. Phones get a sticky
-// servings strip. Recipe text keeps its own language (lang attribute).
+// servings strip. Recipe text keeps its own language (lang attribute). Actions: cooking
+// mode, add the ingredients (current servings) to the shopping list, add to the week plan.
 
 import { h, icon, iconButton, clear, announce, nextId } from "./dom.js";
 import { openPopover, menuKeys } from "./popover.js";
@@ -145,6 +146,9 @@ export function mountRecipe(app, root, id) {
           onConfirm: () => { close(); app.deleteRecipe(r.id); },
         }));
         const m = h("div", { role: "none" },
+          h("button", { type: "button", role: "menuitem", class: "m-item ml-menuitem", onclick: () => { close(); app.addToPlan(r.id, servingsOf(r)); } }, icon("calendar"), h("span", { class: "m-item-name" }, t("Add to Week Plan"))),
+          h("button", { type: "button", role: "menuitem", class: "m-item ml-menuitem", onclick: () => { close(); app.addToShopping(r.id, servingsOf(r)); } }, icon("basket"), h("span", { class: "m-item-name" }, t("Add to Shopping List"))),
+          h("div", { class: "m-sep" }),
           h("button", { type: "button", role: "menuitem", class: "m-item ml-menuitem", onclick: () => { close(); app.duplicate(r.id); } }, icon("copy"), h("span", { class: "m-item-name" }, t("Duplicate"))),
           del);
         menuKeys(m);
@@ -180,10 +184,12 @@ export function mountRecipe(app, root, id) {
 
     clear(root, h("article", { class: "ml-recipe", lang: r.lang },
       h("div", { class: "ml-rtop", lang: getLang() },
-        h("a", { class: "m-pill ml-back", href: "#/" }, icon("arrowLeft"), t("All Recipes")),
+        h("a", { class: "m-pill ml-back", href: "#/", "aria-label": t("All Recipes") }, icon("arrowLeft"), h("span", {}, t("All Recipes"))),
         h("span", { class: "ml-flex" }),
-        h("a", { class: "m-btn ml-editbtn", href: `#/r/${encodeURIComponent(r.id)}/edit` }, icon("pencil"), t("Edit")),
-        iconButton("more", t("More: Duplicate, Delete"), (e) => openMore(e.currentTarget, r), { size: "sm", haspopup: "menu", expanded: false })),
+        iconButton("calendar", t("Add to Week Plan"), () => app.addToPlan(r.id, servingsOf(r)), { size: "sm", cls: "ml-planit", haspopup: "dialog" }),
+        h("a", { class: "m-btn ml-editbtn", "data-variant": "ghost", href: `#/r/${encodeURIComponent(r.id)}/edit` }, icon("pencil"), h("span", {}, t("Edit"))),
+        r.steps.length ? h("a", { class: "m-btn ml-cookbtn", href: `#/r/${encodeURIComponent(r.id)}/cook` }, icon("chef"), h("span", {}, t("Start Cooking"))) : null,
+        iconButton("more", t("More: Week Plan, Shopping List, Duplicate, Delete"), (e) => openMore(e.currentTarget, r), { size: "sm", haspopup: "menu", expanded: false })),
       h("header", { class: "ml-rhead" },
         hero,
         h("div", { class: "ml-rinfo" },
@@ -199,7 +205,10 @@ export function mountRecipe(app, root, id) {
             h("h2", { class: "m-section-title", id: "ml-ing-h" }, t("Ingredients")),
             stepper(r)),
           changed ? h("p", { class: "m-hint ml-timehint", lang: getLang() }, icon("info"), t("Times stay as written. Larger amounts can take longer.")) : null,
-          ingredients(r)),
+          ingredients(r),
+          r.ingredients.length ? h("div", { class: "ml-ingfoot", lang: getLang() },
+            h("button", { type: "button", class: "m-pill", onclick: () => app.addToShopping(r.id, servingsOf(r)) }, icon("basket"),
+              changed ? t("Add to Shopping List ({n})", { n: `${num(servingsOf(r), 2)} ${yieldLabel({ amount: servingsOf(r), unit: r.yield.unit })}` }) : t("Add to Shopping List"))) : null),
         h("section", { class: "m-card ml-stepcard", "aria-labelledby": "ml-steps-h" },
           h("h2", { class: "m-section-title", id: "ml-steps-h", lang: getLang() }, t("Steps")),
           r.steps.length ? h("ol", { class: "m-steps" }, r.steps.map((st, i) => h("li", { class: "m-step" },

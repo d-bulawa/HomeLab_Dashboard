@@ -3,6 +3,7 @@
 // connection, loads the recipe book and shows the page for the address:
 //   #/            overview          #/r/<id>       recipe
 //   #/r/<id>/edit editor            #/new          creates a recipe and opens the editor
+//   #/r/<id>/cook cooking mode      #/plan         week plan        #/shopping  shopping list
 // States: loading, empty, offline, not set up / not signed in, save error, conflict.
 
 import { initLang, initTheme, t } from "./i18n.js";
@@ -16,11 +17,18 @@ import { NetworkError, AuthError } from "./data/store.js";
 import { newRecipe, duplicateRecipe } from "./model/recipe.js";
 import { h, icon, clear, PHONE } from "./ui/dom.js";
 import { toast, closePopover } from "./ui/popover.js";
-import { mountHeader, connectionForm } from "./ui/header.js";
+import { mountHeader, connectionForm, mountViewTabs } from "./ui/header.js";
 import { mountOverview } from "./ui/overview.js";
 import { mountRecipe } from "./ui/recipe.js";
 import { mountEditor } from "./ui/editor.js";
 import { openHistory, exportArchive, importArchive } from "./ui/history.js";
+import { mountShopping } from "./ui/shopping.js";
+import { mountPlan, openAddToPlan, shoppingToast } from "./ui/plan.js";
+import { mountCook } from "./ui/cook.js";
+import { openImport } from "./ui/import.js";
+import { createTimers } from "./ui/timers.js";
+import { itemsFromRecipe, addItems } from "./model/shopping.js";
+import { newId } from "./model/recipe.js";
 
 const params = new URLSearchParams(location.search);
 const MOCK = params.get("mock") === "1";
@@ -39,8 +47,9 @@ async function loadConfig() {
 
 function parseRoute() {
   const p = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
-  if (p[0] === "r" && p[1]) return { page: p[2] === "edit" ? "edit" : "recipe", id: p[1] };
+  if (p[0] === "r" && p[1]) return { page: p[2] === "edit" ? "edit" : p[2] === "cook" ? "cook" : "recipe", id: p[1] };
   if (p[0] === "new") return { page: "new", id: null };
+  if (p[0] === "plan" || p[0] === "shopping") return { page: p[0], id: null };
   return { page: "list", id: null };
 }
 
@@ -59,6 +68,9 @@ async function start() {
     store, config, conn, mock: MOCK, local: LOCAL, defaultApiUrl, authMode: "homeassistant",
     get data() { return data; },
     get ctl() { return ctl; },
+    health: null,
+    get userName() { return store.get().user?.name || ""; },
+    timers: null,
     header: null,
     setSections: (list) => app.header?.setSections(list),
     setQuery(q) {
@@ -100,6 +112,16 @@ async function start() {
       ctl.edit({ code: "Added a Recipe", vars: {} }, (d) => { d.recipes[r.id] = r; });
       location.replace(`#/r/${encodeURIComponent(r.id)}/edit`);
     },
+    addToShopping(id, servings) {
+      const r = ctl.recipe(id);
+      if (!r) return;
+      const items = itemsFromRecipe(r, servings || r.yield.amount);
+      if (!items.length) { toast(t("Nothing to buy in this recipe.")); return; }
+      const res = ctl.edit({ code: "Added {title} to the Shopping List", vars: { title: r.title } }, (d) => addItems(d.shopping, items, { newId, by: app.userName }));
+      if (res) toast(shoppingToast(res));
+    },
+    addToPlan(id, servings) { const r = ctl.recipe(id); if (r) openAddToPlan(app, r, servings); },
+    openImport: () => openImport(app),
     undo() { const e = ctl?.undo(); if (e) toast(t("Undone: {what}", { what: e.label })); },
     redo() { const e = ctl?.redo(); if (e) toast(t("Redone: {what}", { what: e.label })); },
     retrySave() { ctl?.retryNow(); },
@@ -123,13 +145,19 @@ async function start() {
   const bannerEl = h("div", { class: "ml-banners" });
   const stageEl = h("main", { class: "ml-stage", id: "ml-stage", tabindex: "-1" });
   const fab = h("a", { class: "m-btn ml-fab", href: "#/new", "aria-label": t("Add Recipe") }, icon("plus"));
-  clear(document.getElementById("app"), h("a", { class: "ml-skip", href: "#ml-stage", onclick: (e) => { e.preventDefault(); stageEl.focus(); } }, t("Skip to Content")), headerEl, bannerEl, stageEl, fab);
+  const tabbarEl = h("div", { class: "ml-tabbar" });
+  const timersEl = h("div", {});
+  clear(document.getElementById("app"), h("a", { class: "ml-skip", href: "#ml-stage", onclick: (e) => { e.preventDefault(); stageEl.focus(); } }, t("Skip to Content")), headerEl, bannerEl, stageEl, fab, timersEl, tabbarEl);
+  app.timers = createTimers(timersEl);
 
   let page = null, pageKey = null;
   function mount() {
     app.header?.destroy?.();
+    app.tabbar?.destroy?.();
     closePopover({ restoreFocus: false });
     app.header = mountHeader(app, headerEl);
+    app.tabbar = mountViewTabs(app, tabbarEl);
+    app.timers.relabel();
     fab.setAttribute("aria-label", t("Add Recipe"));
     renderStage(true); renderBanners();
   }
@@ -143,6 +171,7 @@ async function start() {
     const key = `${kind}:${id || ""}`;
     document.body.dataset.page = kind;
     fab.hidden = !(ready && (kind === "list" || kind === "empty"));
+    app.tabbar?.render();
     if (key === pageKey && !force) return;
     page?.destroy?.(); page = null; pageKey = key;
     clear(stageEl);
@@ -150,6 +179,9 @@ async function start() {
     if (kind === "list") page = mountOverview(app, stageEl);
     else if (kind === "recipe") page = mountRecipe(app, stageEl, id);
     else if (kind === "edit") page = mountEditor(app, stageEl, id);
+    else if (kind === "cook") page = mountCook(app, stageEl, id);
+    else if (kind === "plan") page = mountPlan(app, stageEl);
+    else if (kind === "shopping") page = mountShopping(app, stageEl);
     else stageEl.append(stateCard(kind));
   }
 
@@ -165,6 +197,7 @@ async function start() {
       h("p", { class: "m-hint ml-emptytext" }, t("Start with a dish you cook often. Ingredients can be pasted line by line.")),
       h("div", { class: "ml-btnrow ml-center" },
         h("a", { class: "m-btn", href: "#/new" }, icon("plus"), t("Add the First Recipe")),
+        h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => app.openImport() }, icon("globe"), t("Import Recipe")),
         h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => app.importArchive() }, icon("upload"), t("Import Archive"))));
     if (kind === "offline" && LOCAL) return card(
       h("div", { class: "m-notice", "data-level": "error", role: "alert" }, h("span", {}, h("b", {}, t("This browser cannot store the recipes.")), " ", store.get().error ? t(store.get().error) : "")),
@@ -241,7 +274,10 @@ async function start() {
   function describe(c) {
     const [m, id] = c.key.split("/");
     const ent = c.mine || c.theirs;
-    return m === "recipes" ? ent?.title || id : ent?.name || id;
+    if (m === "recipes") return ent?.title || id;
+    if (m === "shopping") return t("Shopping List: {title}", { title: ent?.name || id });
+    if (m === "plan") return t("Week Plan: {title}", { title: ent?.title || ctl.recipe(ent?.recipeId)?.title || id });
+    return ent?.name || id;
   }
 
   store.subscribe((c) => {
@@ -284,6 +320,7 @@ async function start() {
     try {
       health = await data.health();
       if (my !== connecting) return;
+      app.health = health;
       app.authMode = health.auth || "homeassistant";
       if (!MOCK && !LOCAL) {
         const token = app.authMode === "password" ? conn.password : app.authMode === "homeassistant" ? conn.haToken : "";

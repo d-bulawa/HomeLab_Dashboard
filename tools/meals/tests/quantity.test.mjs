@@ -70,13 +70,14 @@ test("unit conversion metric ↔ US", () => {
   assert.equal(convert(500, "g", "us").unit, "lb");
   assert.equal(convert(10, "ml", "us").unit, "tsp");
   assert.equal(convert(30, "ml", "us").unit, "tbsp");
-  assert.equal(convert(250, "ml", "us").unit, "cup");
+  assert.equal(convert(250, "ml", "us").unit, "floz", "millilitres never become cups");
   assert.equal(convert(6, "tsp", "us").unit, "tbsp");
-  assert.equal(convert(6, "tbsp", "us").unit, "cup");
+  assert.equal(convert(6, "tbsp", "us").unit, "tbsp", "tablespoons never become cups");
   assert.equal(convert(6, "tbsp", "metric").unit, "tbsp", "spoons stay spoons in metric");
-  assert.equal(convert(1, "cup", "metric").unit, "ml");
+  assert.deepEqual(convert(1.5, "cup", "metric"), { value: 1.5, unit: "cup" }, "cups stay cups in metric");
+  assert.deepEqual(convert(0.2, "cup", "us"), { value: 0.2, unit: "cup" }, "small cup amounts stay cups in US");
   assert.equal(convert(1, "lb", "metric").unit, "g");
-  assert.equal(Math.round(convert(1, "cup", "metric", 0.53).value), 125, "with a density, cups become grams");
+  assert.equal(convert(8, "floz", "metric").unit, "ml");
   assert.equal(convert(2, "bunch", "us").unit, "bunch", "count units never convert");
 });
 
@@ -105,13 +106,14 @@ test("values that never scale", () => {
   assert.equal(d.scaled, false);
 });
 
-test("US display uses fractions, pounds from 16 oz, cups in ranges", () => {
+test("US display uses fractions, pounds from 16 oz, fluid ounces; cups stay cups", () => {
   assert.equal(show({ amount: { min: 400 }, unit: "g" }, { system: "us" }), "14 oz");
   assert.equal(show({ amount: { min: 300 }, unit: "g" }, { factor: 1.5, system: "us" }), "1 lb");
-  assert.equal(show({ amount: { min: 150, max: 200 }, unit: "ml" }, { factor: 1.5, system: "us" }), "1–1¼ cups");
-  assert.equal(show({ amount: { min: 150, max: 200 }, unit: "ml" }, { system: "us" }), "⅔–¾ cup");
-  assert.equal(show({ amount: { min: 2 }, unit: "tbsp" }, { factor: 3, system: "us" }), "⅓ cup");
-  assert.equal(show({ amount: { min: 2 }, unit: "cup" }, { factor: 0.5, lang: "de" }), "240 ml");
+  assert.equal(show({ amount: { min: 150, max: 200 }, unit: "ml" }, { factor: 1.5, system: "us" }), "7½–10 fl oz");
+  assert.equal(show({ amount: { min: 150, max: 200 }, unit: "ml" }, { system: "us" }), "5–7 fl oz");
+  assert.equal(show({ amount: { min: 2 }, unit: "tbsp" }, { factor: 3, system: "us" }), "6 Tbsp");
+  assert.equal(show({ amount: { min: 2 }, unit: "cup" }, { factor: 0.5, lang: "de" }), "1 Tasse");
+  assert.equal(show({ amount: { min: 1.5 }, unit: "cup" }, { factor: 1.5, system: "us" }), "2¼ cups");
 });
 
 test("original amount for the tooltip", () => {

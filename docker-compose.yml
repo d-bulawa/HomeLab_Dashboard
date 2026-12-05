@@ -99,6 +99,7 @@ services:
       - MEALS_HA_URL=${MEALS_HA_URL:-}
       - MEALS_HA_USERS=${MEALS_HA_USERS:-}
       - MEALS_MAX_FILE_MB=${MEALS_MAX_FILE_MB:-15}
+      - MEALS_WEB_IMPORT=${MEALS_WEB_IMPORT:-on}
     ports:
       - "${MEALS_API_PORT:-8788}:8788"
     volumes:

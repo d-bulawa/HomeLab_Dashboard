@@ -86,40 +86,32 @@ export function roundMetric(v) {
 
 /**
  * Picks the unit and value to show. system: "metric" | "us".
- * Metric shows grams and millilitres (spoons stay spoons); US shows ounces, pounds, cups and
- * spoons. With a density (g per ml) weights may become cups in US and cups grams in metric.
+ * Metric shows grams and millilitres, US ounces, pounds and fluid ounces; spoons stay spoons
+ * (3 tsp become 1 Tbsp). Cups are never converted, in either direction: a cup stays a cup in
+ * both systems, and no other unit turns into cups (the weight of a cup depends on what is in it).
  */
-export function convert(value, unit, system, density = null) {
+export function convert(value, unit, system) {
   const u = UNITS[unit];
-  if (!u || u.kind === "count") return { value, unit };
+  if (!u || u.kind === "count" || unit === "cup") return { value, unit };
   const base = value * u.f; // g or ml
+  if (u.spoon) return spoonsUp(base, unit);
   if (system === "us") {
-    if (u.spoon || unit === "cup" || unit === "floz") return spoonsUp(base, unit === "floz" ? "cup" : unit);
     if (u.kind === "mass") {
-      if (density) return volumeUs(base / density);
       const oz = base / UNITS.oz.f;
       return oz >= 15.75 ? { value: oz / 16, unit: "lb" } : { value: oz, unit: "oz" };
     }
     return volumeUs(base);
   }
-  // metric
-  if (u.spoon) return spoonsUp(base, unit, false);
-  if (u.kind === "volume" && u.us) return density ? metric(base * density, "g") : metric(base, "ml");
-  return metric(base, u.kind === "mass" ? "g" : "ml");
-}
-function metric(base, unit) {
-  return { value: base, unit };
+  return { value: base, unit: u.kind === "mass" ? "g" : "ml" };
 }
 function volumeUs(ml) {
-  if (ml < 14.7868 * 0.875) return { value: ml / UNITS.tsp.f, unit: "tsp" };
-  if (ml < 59) return { value: ml / UNITS.tbsp.f, unit: "tbsp" };
-  return { value: ml / UNITS.cup.f, unit: "cup" };
+  if (ml < UNITS.tbsp.f * 0.875) return { value: ml / UNITS.tsp.f, unit: "tsp" };
+  if (ml < UNITS.floz.f * 1.75) return { value: ml / UNITS.tbsp.f, unit: "tbsp" };
+  return { value: ml / UNITS.floz.f, unit: "floz" };
 }
-/** tsp → Tbsp from 3 tsp; Tbsp → cup from 4 Tbsp (US only). */
-function spoonsUp(ml, unit, us = true) {
+/** tsp → Tbsp from 3 tsp. */
+function spoonsUp(ml, unit) {
   if (unit === "tsp" && ml >= UNITS.tbsp.f - 0.01) unit = "tbsp";
-  if (us && unit === "tbsp" && ml >= UNITS.cup.f / 4 - 0.01) unit = "cup";
-  if (us && unit === "cup" && ml < UNITS.cup.f / 4 - 0.01) unit = ml < UNITS.tbsp.f - 0.01 ? "tsp" : "tbsp";
   return { value: ml / UNITS[unit].f, unit };
 }
 
@@ -128,7 +120,7 @@ export function formatValue(value, unit, { lang = "en", whole = false } = {}) {
   const u = UNITS[unit];
   if (unit === "mg") return { value: Math.round(value), text: String(Math.round(value)) };
   if (unit === "cl" || unit === "dl") return { value, text: decimal(value, lang, 1) };
-  if (unit === "oz") return value >= 4 ? toFraction(Math.round(value * 2) / 2) : toFraction(value);
+  if (unit === "oz" || unit === "floz") return value >= 4 ? toFraction(Math.round(value * 2) / 2) : toFraction(value);
   if (unit === "lb") return toFraction(value);
   if (whole || u?.whole) { const r = Math.max(1, Math.round(value)); return { value: r, text: String(r) }; }
   if (!u || u.kind === "count") {
@@ -153,7 +145,7 @@ export function formatValues(values, unit, opts = {}) {
 
 /**
  * Text of an ingredient's amount for a factor (servings ÷ base) and a unit system.
- * ing: { amount: { min, max } | { text } | null, unit, whole?, density? }
+ * ing: { amount: { min, max } | { text } | null, unit, whole? }
  * Returns { text, qty, unit, scaled, converted, fixed, original }: text = "1½ tsp",
  * original = the amount as written ("1 tsp"), for the tooltip.
  */
@@ -168,7 +160,7 @@ export function displayAmount(ing, { factor = 1, system = "metric", lang = "en" 
   const fixed = !!UNITS[ing.unit]?.fixed;
   const k = fixed ? 1 : factor;
   const vals = a.max != null ? [a.min, a.max] : [a.min];
-  const conv = vals.map((v) => convert(v * k, ing.unit, system, ing.density || null));
+  const conv = vals.map((v) => convert(v * k, ing.unit, system));
   // a range shows in one unit, the one of its larger end
   const unit = conv[conv.length - 1].unit;
   const inUnit = conv.map((c) => (c.unit === unit || !UNITS[c.unit] ? c.value : (c.value * UNITS[c.unit].f) / UNITS[unit].f));

@@ -1,7 +1,7 @@
 // Sample recipe book for ?mock=1 and the tests: German and English recipes that cover the
 // special cases: fractions and ranges, "nach Geschmack" / "to taste", a pinch, optional
-// ingredients, ingredient groups, aliases, the same word twice (Salz), US units with and
-// without density, °C and °F in the text, whole items (eggs), yields other than servings,
+// ingredients, ingredient groups, aliases, the same word twice (Salz), US units (cups stay
+// cups), °C and °F in the text, whole items (eggs), yields other than servings,
 // links stored in the text and words matched automatically, recipes with and without photo,
 // no time given, nutrition, notes.
 
@@ -82,7 +82,7 @@ const RECIPES = [
     category: "breakfast", cuisine: "American", mainIngredient: "Flour", tags: ["vegetarian", "weekend"],
     photo: null, time: { prep: 10, cook: 20 }, level: "easy", rating: 4, favorite: false, yield: { amount: 8, unit: "pieces" },
     ingredients: [
-      I("i_pc_flour", 1.5, "cup", "all-purpose flour", { aliases: ["flour"], density: 0.53 }),
+      I("i_pc_flour", 1.5, "cup", "all-purpose flour", { aliases: ["flour"] }),
       I("i_pc_sugar", 2, "tbsp", "sugar"),
       I("i_pc_bp", 2, "tsp", "baking powder"),
       I("i_pc_soda", 0.5, "tsp", "baking soda"),
@@ -127,12 +127,12 @@ const RECIPES = [
     category: "baking", cuisine: "American", mainIngredient: "Chocolate", tags: ["vegetarian", "kids"],
     photo: "f_cookies", time: { prep: 20, cook: 12, total: 45 }, level: "easy", rating: 5, favorite: false, yield: { amount: 24, unit: "pieces" },
     ingredients: [
-      I("i_ck_flour", 2.25, "cup", "flour", { density: 0.53 }),
+      I("i_ck_flour", 2.25, "cup", "flour"),
       I("i_ck_soda", 1, "tsp", "baking soda"),
       I("i_ck_salt", 1, "tsp", "salt"),
-      I("i_ck_butter", 1, "cup", "butter", { note: "softened (2 sticks)", density: 0.96 }),
-      I("i_ck_sugar", 0.75, "cup", "granulated sugar", { aliases: ["sugar"], density: 0.85 }),
-      I("i_ck_brown", 0.75, "cup", "brown sugar", { note: "packed", density: 0.9 }),
+      I("i_ck_butter", 1, "cup", "butter", { note: "softened (2 sticks)" }),
+      I("i_ck_sugar", 0.75, "cup", "granulated sugar", { aliases: ["sugar"] }),
+      I("i_ck_brown", 0.75, "cup", "brown sugar", { note: "packed" }),
       I("i_ck_eggs", 2, "", "eggs", { whole: true }),
       I("i_ck_van", 1, "tsp", "vanilla extract", { aliases: ["vanilla"] }),
       I("i_ck_choc", 12, "oz", "chocolate chips", { aliases: ["chocolate"] }),
@@ -262,7 +262,7 @@ const RECIPES = [
     ingredients: [
       I("i_le_lemon", [4, 5], "", "lemons", { whole: true, aliases: ["lemon"] }),
       I("i_le_ginger", 2, "oz", "fresh ginger", { aliases: ["ginger"] }),
-      I("i_le_honey", 0.33, "cup", "honey", { density: 1.42 }),
+      I("i_le_honey", 0.33, "cup", "honey"),
       I("i_le_water", 1, "l", "cold water", { aliases: ["water"] }),
       I("i_le_mint", 1, "sprig", "mint", { optional: true }),
     ],
@@ -296,7 +296,7 @@ const RECIPES = [
     category: "breakfast", cuisine: "", mainIngredient: "Oats", tags: ["vegetarian", "meal prep"],
     photo: null, time: {}, level: "", rating: 0, favorite: false, yield: { amount: 1, unit: "servings" },
     ingredients: [
-      I("i_oa_oats", 0.5, "cup", "rolled oats", { aliases: ["oats"], density: 0.38 }),
+      I("i_oa_oats", 0.5, "cup", "rolled oats", { aliases: ["oats"] }),
       I("i_oa_milk", 0.5, "cup", "milk"),
       I("i_oa_yog", 0.25, "cup", "Greek yogurt", { aliases: ["yogurt", "yoghurt"] }),
       I("i_oa_chia", 1, "tbsp", "chia seeds", { optional: true }),
@@ -351,3 +351,42 @@ export function mockChanges() {
     { at: "2026-12-01T17:05:00.000Z", user: "Lea", summary: "Rated Tiramisu", code: "Rated {title}", vars: { title: "Tiramisu" } },
   ];
 }
+
+/** Sample week plan around today and a short shopping list (shared lists in the mock mode). */
+export function mockPlanAndList(book) {
+  const day = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const at = "2026-12-01T10:00:00.000Z";
+  const plan = [
+    ["p_1", 0, "r_kuerbissuppe", "", 4, true], ["p_2", 1, "r_carbonara", "", 2, false], ["p_3", 2, null, "Leftovers", null, false],
+    ["p_4", 3, "r_curry", "", 4, false], ["p_5", 4, "r_pizzateig", "", 4, false], ["p_6", 5, "r_pancakes", "", 4, false], ["p_7", 5, "r_gulasch", "", 6, false],
+  ];
+  for (const [id, n, recipeId, title, servings, shopped] of plan) book.plan[id] = { id, date: day(n), recipeId, title, servings, note: "", shopped, added: at, by: "Lea" };
+  const items = [
+    ["sh_1", "Hokkaido-Kürbis", { min: 1 }, "piece", "", ["r_kuerbissuppe"], false],
+    ["sh_2", "Kokosmilch", { min: 400 }, "ml", "", ["r_kuerbissuppe"], true],
+    ["sh_3", "Ingwer", { min: 30 }, "g", "", ["r_kuerbissuppe"], false],
+    ["sh_4", "Milk", { min: 1 }, "l", "", [], false],
+    ["sh_5", "Bread", null, "", "sourdough", [], false],
+    ["sh_6", "Kaffee", { min: 500 }, "g", "", [], false],
+  ];
+  for (const [id, name, amount, unit, note, recipes, done] of items) book.shopping[id] = { id, name, amount, unit, note, whole: false, section: "", done, recipes, added: at, by: "Jonas" };
+  return book;
+}
+
+/** The page the mock web import returns (schema.org Recipe in JSON-LD, like most recipe sites). */
+export const MOCK_PAGE = `<!doctype html><html lang="en"><head><title>Lemon Garlic Roast Chicken | Example Kitchen</title>
+<meta property="og:image" content="https://example.com/images/roast-chicken.jpg">
+<script type="application/ld+json">${JSON.stringify({
+  "@context": "https://schema.org", "@type": "Recipe", name: "Lemon Garlic Roast Chicken", inLanguage: "en",
+  description: "A whole chicken roasted on potatoes with lemon, garlic and thyme.",
+  image: ["https://example.com/images/roast-chicken.jpg"], recipeYield: "4 servings", recipeCategory: "Main Course", recipeCuisine: "British",
+  prepTime: "PT20M", cookTime: "PT1H20M", keywords: "chicken, roast, sunday",
+  recipeIngredient: ["1 whole chicken (about 1.6 kg)", "800 g waxy potatoes, halved", "1 lemon", "6 cloves garlic", "4 sprigs thyme", "3 tbsp olive oil", "Salt and pepper to taste"],
+  recipeInstructions: [
+    { "@type": "HowToStep", text: "Heat the oven to 200 °C. Pat the chicken dry." },
+    { "@type": "HowToStep", text: "Toss the potatoes with half the olive oil, salt and pepper and spread them in a roasting tin." },
+    { "@type": "HowToStep", text: "Halve the lemon, crush the garlic and put both into the chicken with the thyme. Rub the chicken with the rest of the oil and season." },
+    { "@type": "HowToStep", text: "Roast for 80 minutes until the juices run clear. Rest for 10 minutes before carving." },
+  ],
+  nutrition: { "@type": "NutritionInformation", calories: "610 kcal", proteinContent: "48 g" },
+})}</script></head><body><h1>Lemon Garlic Roast Chicken</h1></body></html>`;

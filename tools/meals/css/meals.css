@@ -9,7 +9,9 @@
 .ml-skip:focus { top: 12px; }
 .ml-flex { flex: 1; }
 [hidden] { display: none !important; }
+html { min-height: 100%; } /* the page gradient spans the whole window on short pages */
 body { min-height: 100dvh; }
+:is(#app, .ml-modal, .m-popover) .m-pill { gap: 6px; }
 .ml-noscroll { overflow: hidden; }
 a.m-btn, a.m-pill { text-decoration: none; }
 .m-input[aria-invalid] { box-shadow: inset 0 0 0 1.5px var(--alert); }
@@ -239,6 +241,74 @@ form.ml-dialogbody .ml-dialogbar { margin: 4px -22px -18px; }
 .ml-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; max-height: 85dvh; overflow: auto; border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 .ml-backdrop { position: fixed; inset: 0; z-index: 69; background: rgba(14, 18, 22, .42); }
 
+
+/* ── phase 2: views, shopping list, week plan, cooking mode, import, timers ── */
+.ml-viewbtn { text-decoration: none; }
+.ml-tabbar { display: none; }
+.ml-pagehead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; margin: 8px 0 18px; }
+.ml-pagetitle .m-hint { margin: 4px 0 0; }
+.ml-h1 { margin: 0; font: 800 30px/1.15 var(--font-sans); letter-spacing: -.01em; color: var(--text); }
+.ml-pageactions { justify-content: flex-end; }
+.ml-pageactions .m-pill svg, .ml-ingfoot .m-pill svg, .ml-dayadd svg { width: 14px; height: 14px; }
+.ml-shopping, .ml-plan { max-width: 980px; margin: 0 auto; }
+.ml-shopadd { display: flex; gap: 8px; margin-bottom: 16px; }
+.ml-shopadd .m-input { flex: 1; height: 44px; }
+.ml-shopadd .m-btn { height: 44px; }
+.ml-shopbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 14px; align-items: start; }
+.ml-shopsec { padding: 14px 16px 6px; }
+.ml-shopsec .m-section-title { justify-content: flex-start; gap: 8px; }
+.ml-rowmore { flex: none; box-shadow: none; background: transparent; }
+.ml-week { display: flex; flex-direction: column; gap: 10px; }
+.ml-weeknav { display: inline-flex; align-items: center; gap: 6px; }
+.ml-dayadd { align-self: start; }
+.ml-shopped { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-text); font-weight: 600; }
+.ml-menurow { padding: 6px 12px; gap: 10px; font: 600 13px/1.3 var(--font-sans); }
+.ml-ministep { height: 34px; }
+.ml-ministep button { width: 28px; height: 28px; }
+.ml-ministepn { min-width: 34px; text-align: center; font: 700 14px/1 var(--font-sans); font-variant-numeric: tabular-nums; padding: 0 8px; }
+.ml-picker { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.ml-picklist { display: flex; flex-direction: column; max-height: 300px; overflow: auto; }
+.ml-picklist .m-item-state { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ml-favico { color: var(--accent-text); fill: currentColor; }
+.ml-picktext { box-shadow: inset 0 1px 0 var(--line); border-radius: 0; }
+.ml-daypick { display: flex; flex-wrap: wrap; gap: 6px; }
+.ml-daycount { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-2); font: 700 10px/1 var(--font-sans); }
+.ml-dlgrecipe { margin: 0; font: 700 16px/1.3 var(--font-sans); }
+.ml-servrow { gap: 14px; justify-content: space-between; }
+.ml-servrow .ml-ministepn { min-width: 110px; }
+.ml-ingfoot { display: flex; justify-content: flex-end; margin-top: 12px; }
+.ml-cookbtn svg, .ml-editbtn svg { width: 15px; height: 15px; }
+/* import */
+.ml-importpane { display: flex; flex-direction: column; gap: 12px; }
+.ml-dialogtabs.m-seg { align-self: flex-start; padding: 3px; }
+.ml-dialogtabs.m-seg button { padding: 8px 14px; letter-spacing: .02em; }
+.ml-preview { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; background: var(--surface-2); box-shadow: none; }
+.ml-preview .m-hint { margin: 0; }
+.ml-previewhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 700 16px/1.3 var(--font-sans); }
+.ml-previewlist { margin: 0; padding-left: 18px; font: 500 13px/1.6 var(--font-sans); color: var(--text-2); }
+/* timers: bottom left on every page */
+.ml-timers { position: fixed; left: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 30; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+/* cooking mode: full screen, no header */
+body[data-page="cook"] :is(.ml-header, .ml-banners, .ml-version) { display: none; }
+body[data-page="cook"] .ml-stage { padding: 0; max-width: none; }
+.ml-cook .m-cook-bar { position: sticky; top: 0; z-index: 5; }
+.ml-cooktitle { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font: 500 12px/1.3 var(--font-sans); color: var(--text-2); }
+.ml-cooktitle b { font: 800 16px/1.25 var(--font-sans); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ml-awake { gap: 5px; }
+.ml-awake svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.ml-ingtoggle svg { width: 14px; height: 14px; }
+.ml-cookmain { flex: 1; display: grid; grid-template-columns: 1fr; gap: 24px; padding: 28px clamp(20px, 5vw, 64px) 120px; }
+.ml-cook[data-ings] .ml-cookmain { grid-template-columns: minmax(0, 1fr) 360px; }
+.ml-cookcol { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.ml-cookcol .m-cook-nav { max-width: 760px; }
+.ml-cookings { align-self: start; position: sticky; top: 90px; padding: 16px 18px; max-height: calc(100dvh - 120px); overflow: auto; }
+.ml-cookingshead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ml-cookingshead .m-section-title { margin: 0; }
+.ml-cookings .m-hint { margin: 0 0 6px; }
+.ml-cookingsx { box-shadow: none; }
+.ml-cooktimers .m-pill svg { width: 14px; height: 14px; }
+.ml-cookprev svg, .ml-cooknext svg { width: 18px; height: 18px; }
+
 /* ── narrower screens ── */
 @media (max-width: 1100px) {
   .ml-header { padding: 10px 18px; column-gap: 12px; }
@@ -261,23 +331,54 @@ form.ml-dialogbody .ml-dialogbar { margin: 4px -22px -18px; }
   .ml-header .m-avatar { width: 40px; height: 40px; }
   .ml-search.is-open { position: fixed; left: 8px; right: 8px; top: 12px; z-index: 40; }
   .ml-search.is-open .ml-searchbox { width: 100%; }
-  .ml-stage { padding: 0 12px 96px; }
+  .ml-stage { padding: 0 12px 150px; }
+  #ml-toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  body[data-page="recipe"] #ml-toast { bottom: calc(150px + env(safe-area-inset-bottom)); }
+  body[data-page="cook"] #ml-toast { bottom: calc(150px + env(safe-area-inset-bottom)); }
+  body:is([data-page="edit"]) #ml-toast { bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .ml-viewbtn { display: none; }
+  .ml-tabbar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; }
+  body[data-page="edit"] .ml-tabbar, body[data-page="cook"] .ml-tabbar { display: none; }
+  .ml-h1 { font-size: 24px; }
+  .ml-pagehead { margin: 4px 0 12px; }
+  .ml-pageactions { justify-content: flex-start; }
+  .ml-shopbody { grid-template-columns: 1fr; }
+  .ml-shopsec { padding: 10px 12px 2px; border-radius: var(--radius-lg); }
+  .m-checkrow { padding: 12px 2px; }
+  .ml-rowmore.m-circle[data-size="xs"] { width: 40px; height: 40px; }
+  .m-day { grid-template-columns: 1fr auto; gap: 8px 10px; padding: 12px; }
+  .m-day-head { flex-direction: row; align-items: baseline; gap: 8px; padding: 6px 0 0; }
+  .m-day-list { grid-column: 1 / -1; grid-row: 2; }
+  .m-day .ml-dayadd { grid-column: 2; grid-row: 1; }
+  .ml-dayadd span { display: none; }
+  .ml-back span, .ml-editbtn span { display: none; }
+  .ml-back, .ml-editbtn { padding: 0 12px; }
+  .ml-timers { left: 10px; right: 10px; bottom: calc(76px + env(safe-area-inset-bottom)); }
+  body[data-page="recipe"] .ml-timers { bottom: calc(144px + env(safe-area-inset-bottom)); }
+  body[data-page="cook"] .ml-timers { bottom: calc(86px + env(safe-area-inset-bottom)); }
+  .m-cook-bar { padding: 10px 12px; gap: 8px; }
+  .ml-awake { display: none; }
+  .ml-cookmain, .ml-cook[data-ings] .ml-cookmain { grid-template-columns: 1fr; padding: 18px 16px 120px; }
+  .ml-cookings { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 20; max-height: 70dvh; border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: var(--shadow-pop); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .m-cook-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+  .m-cook-nav .m-btn { flex: 1; height: 52px; padding: 0 12px; }
+  .m-cook-title { font-size: 21px; }
   .ml-banners { padding: 0 10px 8px; }
   .ml-groupby, .ml-barlabel { display: none; }
   .ml-groupsel { display: block; height: 34px; }
   .ml-grid { grid-template-columns: 1fr; gap: 14px; }
-  .ml-fab { display: inline-flex; position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 15; width: 58px; height: 58px; padding: 0; border-radius: 50%; box-shadow: var(--shadow-pop); }
+  .ml-fab { display: inline-flex; position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 15; width: 58px; height: 58px; padding: 0; border-radius: 50%; box-shadow: var(--shadow-pop); }
   .ml-fab svg { width: 24px; height: 24px; }
   .ml-rtitle { font-size: 26px; }
   .ml-pagehero { margin: 0 -12px; border-radius: 0; }
   .ml-ingcard, .ml-stepcard, .ml-notes, .ml-nutrition, .ml-esec { padding: 14px; border-radius: var(--radius-lg); }
   .ml-ingcard .ml-inghead .m-servings { display: none; }
   .ml-version { display: none; }
-  .ml-strip { display: flex; position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 15; }
+  .ml-strip { display: flex; position: fixed; left: 10px; right: 10px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 15; }
   .ml-stripstep { width: 100%; justify-content: space-between; }
   .ml-stripstep .m-stepper { height: 46px; }
   .ml-stripstep .m-stepper button { width: 40px; height: 40px; }
-  body[data-page="recipe"] .ml-stage { padding-bottom: 110px; }
+  body[data-page="recipe"] .ml-stage { padding-bottom: 180px; }
   .m-ing li { grid-template-columns: 84px 1fr; }
   .m-step { grid-template-columns: 30px 1fr; gap: 10px; }
   .ml-autosave, .ml-edittitle { display: none; }

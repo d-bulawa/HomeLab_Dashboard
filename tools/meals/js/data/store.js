@@ -5,7 +5,7 @@
 //
 // interface Store {
 //   kind: "http" | "local" | "mock"
-//   health(): Promise<{ ok, auth: "none"|"password"|"homeassistant", version, emergency? }>
+//   health(): Promise<{ ok, auth: "none"|"password"|"homeassistant", version, emergency?, webImport? }>
 //   whoami(): Promise<{ name } | null>
 //   load(): Promise<{ book, version }>
 //   save({ book, changes: [{ summary, code, vars }], version }): Promise<{ version }>
@@ -16,6 +16,9 @@
 //   listBackups(): Promise<[{ id, at, size, recipes }]>
 //   restoreBackup(id): Promise<{ book, version }>
 //   changes({ limit }): Promise<[{ at, user, summary, code?, vars? }]>
+//   importPage?(url): Promise<{ url, html }>   web import, only HttpStore (server fetches the page)
+//                                                and MockStore; health().webImport says if it is on
+//   importImage?(url): Promise<Blob>           a recipe photo from the web (JPEG, PNG, WebP)
 // }
 
 export class StoreError extends Error { constructor(message, code) { super(message); this.code = code; } }

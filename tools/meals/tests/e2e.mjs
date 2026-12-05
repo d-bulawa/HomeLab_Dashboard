@@ -150,20 +150,20 @@ await test("recipe: highlighted ingredients, popover with scaled amount, ambiguo
   return page;
 });
 
-await test("units option: US amounts and °F; metric converts cups to grams with density", async (ctx) => {
+await test("units option: US amounts and °F; cups are never converted", async (ctx) => {
   const page = await open(ctx, "#/r/r_bananenbrot");
   assert.match(await text(page, ".m-steps"), /180 °C/);
   await page.click(".m-avatar");
   await page.click(".m-popover .m-seg button:has-text('US')");
   await page.keyboard.press("Escape");
   assert.match(await text(page, ".m-steps"), /350 °F/);
-  assert.equal(await ingQty(page, "Mehl"), "9 oz", "no density: weight stays a weight");
+  assert.equal(await ingQty(page, "Mehl"), "9 oz", "grams become ounces");
   await page.click(".m-avatar");
   await page.click(".m-popover .m-seg button:has-text('Metric')");
   await page.keyboard.press("Escape");
   await page.goto(`${APP}#/r/r_pancakes`);
   await page.waitForTimeout(400);
-  assert.equal(await ingQty(page, "all-purpose flour"), "190 g");
+  assert.equal(await ingQty(page, "all-purpose flour"), "1½ cups", "cups stay cups in metric");
   assert.match(await text(page, ".m-steps"), /190 °C/);
   return page;
 });
@@ -238,7 +238,7 @@ await test("new recipe, duplicate, delete with inline confirmation and undo", as
   await page.keyboard.type("Testsuppe");
   await page.click(".ml-donebtn");
   await page.waitForSelector(".ml-rtitle:has-text('Testsuppe')");
-  await page.click(".ml-rtop .m-circle");
+  await page.click(".ml-rtop .m-circle[aria-haspopup=menu]");
   await page.click("text=Duplicate");
   await page.waitForSelector("[data-k=title]");
   assert.equal(await page.inputValue("[data-k=title]"), "Testsuppe (Copy)");
@@ -302,6 +302,128 @@ await test("phone: single column, sticky servings strip, sheet popovers", async 
   return page;
 }, { phone: true });
 
+// ── phase 2: shopping list, week plan, cooking mode, import ──
+await test("shopping list: add a line, check off, merge a recipe, remove checked, undo", async (ctx) => {
+  const page = await open(ctx, "#/shopping");
+  assert.equal(await page.locator(".ml-shopbtn .m-badge").innerText(), "5");
+  await page.fill(".ml-shopadd input", "200 g Ingwer");
+  await page.press(".ml-shopadd input", "Enter");
+  // 30 g + 200 g ginger = one item
+  const ginger = page.locator(".m-checklist li").filter({ has: page.locator(".m-checkrow-name", { hasText: /^Ingwer/ }) });
+  assert.equal(await ginger.count(), 1);
+  assert.equal(await ginger.locator(".m-checkrow-qty").innerText(), "230 g");
+  await page.locator(".m-checkrow", { hasText: "Kaffee" }).click();
+  assert.equal(await page.locator(".m-checkrow", { hasText: "Kaffee" }).getAttribute("aria-checked"), "true");
+  assert.equal(await page.locator(".ml-shopbtn .m-badge").innerText(), "4");
+  await page.click("button:has-text('Remove Checked')");
+  assert.equal(await page.locator(".m-checkrow", { hasText: "Kaffee" }).count(), 0);
+  await page.evaluate(() => window.mealsApp.undo());
+  assert.equal(await page.locator(".m-checkrow", { hasText: "Kaffee" }).count(), 1);
+  // sections: milk → dairy, bread → bakery
+  assert.match(await page.locator(".ml-shopsec", { hasText: "Milk" }).locator("h2").innerText(), /Dairy and Eggs/i);
+  return page;
+});
+
+await test("recipe → shopping list at the chosen servings; cups stay cups", async (ctx) => {
+  const page = await open(ctx, "#/r/r_pancakes");
+  await page.click(".ml-inghead .m-stepper button[aria-label='More']"); // 4 → 5
+  await page.click(".ml-ingfoot .m-pill");
+  await page.goto(`${APP}#/shopping`); await page.waitForTimeout(300);
+  const flour = await page.locator(".m-checklist li", { hasText: "flour" }).first().locator(".m-checkrow-qty").innerText();
+  assert.match(flour, /cups?$/, flour);
+  return page;
+});
+
+await test("week plan: this week, add from the picker, add week to the shopping list", async (ctx) => {
+  const page = await open(ctx, "#/plan");
+  assert.equal(await page.locator(".m-day").count(), 7);
+  assert.equal(await page.locator(".m-day[data-today]").count(), 1);
+  const sunday = page.locator(".m-day").nth(6);
+  await sunday.locator(".ml-dayadd").click();
+  await page.keyboard.type("hummus");
+  await page.keyboard.press("Enter");
+  assert.equal(await sunday.locator(".m-plan-item", { hasText: "Hummus" }).count(), 1);
+  await sunday.locator(".ml-dayadd").click();
+  await page.keyboard.type("Eating Out");
+  await page.locator(".ml-picktext").click();
+  assert.equal(await sunday.locator(".m-plan-item[data-text]", { hasText: "Eating Out" }).count(), 1);
+  const btn = page.locator(".ml-pageactions .m-btn");
+  assert.match(await btn.innerText(), /\(6\)/);
+  await btn.click();
+  assert.match(await btn.innerText(), /Week Is on the List/);
+  assert.ok(Number(await page.locator(".ml-shopbtn .m-badge").innerText()) > 20);
+  await page.click(".ml-weeknav button[aria-label='Next Week']");
+  assert.equal(await page.locator(".m-plan-item").count(), 0);
+  return page;
+});
+
+await test("recipe page: add to week plan dialog", async (ctx) => {
+  const page = await open(ctx, "#/r/r_hummus");
+  await page.click(".ml-planit");
+  await page.click(".ml-dialogbar .m-btn:not([data-variant])");
+  await page.goto(`${APP}#/plan`); await page.waitForTimeout(300);
+  assert.equal(await page.locator(".m-day[data-today] .m-plan-item", { hasText: "Hummus" }).count(), 1);
+  return page;
+});
+
+await test("cooking mode: steps by keys, amounts in the text, timer, checklist", async (ctx) => {
+  const page = await open(ctx, "#/r/r_gulasch/cook");
+  assert.ok(await page.locator(".ml-header").isHidden());
+  assert.match(await text(page, ".m-cook-no"), /Step 1 of 4/i);
+  await page.keyboard.press("ArrowRight");
+  assert.match(await text(page, ".m-cook-no"), /Step 2 of 4/i);
+  assert.match(await text(page, ".m-cook-text"), /Fleisch\s*1\.5 kg/);
+  await page.click(".ml-cooktimers .m-pill");
+  assert.match(await text(page, ".m-timer"), /Step 2/);
+  await page.locator(".ml-cookings .m-checkrow").first().click();
+  assert.equal(await page.locator(".ml-cookings .m-checkrow").first().getAttribute("aria-checked"), "true");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(200);
+  assert.match(page.url(), /#\/r\/r_gulasch$/);
+  assert.equal(await page.locator(".m-timer").count(), 1, "timer keeps running");
+  return page;
+});
+
+await test("import: web page with recipe data, preview, create, editor opens", async (ctx) => {
+  const page = await open(ctx);
+  await page.evaluate(() => window.mealsApp.openImport());
+  await page.fill(".ml-importpane input", "https://example.com/roast-chicken");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".ml-preview");
+  assert.match(await text(page, ".ml-preview"), /Lemon Garlic Roast Chicken/);
+  assert.match(await text(page, ".ml-preview"), /7 Ingredients · 4 Steps/);
+  await page.click(".ml-dialogbar .m-btn:not([data-variant])");
+  await page.waitForURL(/\/edit$/);
+  assert.equal(await page.locator(".ml-ingrow").count(), 7);
+  return page;
+});
+
+await test("import: local addresses refused, pasted text read", async (ctx) => {
+  const page = await open(ctx);
+  await page.evaluate(() => window.mealsApp.openImport());
+  await page.fill(".ml-importpane input", "http://192.168.1.10/recipe");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".ml-importstatus [data-level='error']");
+  assert.match(await text(page, ".ml-importstatus"), /local network/);
+  await page.click(".ml-dialogtabs button:has-text('Paste')");
+  await page.fill(".ml-paste", "Apfelmus\n\nZutaten\n1 kg Äpfel\n50 g Zucker\n\nZubereitung\nÄpfel schälen und kochen.\n\nPürieren.");
+  await page.click(".ml-importpane button[type=submit]");
+  assert.match(await text(page, ".ml-preview"), /2 Ingredients · 2 Steps/);
+  return page;
+});
+
+await test("phone: bottom tab bar with shopping count, hidden in cooking mode", async (ctx) => {
+  const page = await open(ctx);
+  assert.ok(await page.locator(".m-tabbar").isVisible());
+  assert.equal(await page.locator(".m-tabbar .m-badge").innerText(), "5");
+  await page.click(".m-tabbar-item:has-text('Week Plan')");
+  await page.waitForSelector(".m-day");
+  assert.equal(await page.locator(".m-day").count(), 7);
+  await page.goto(`${APP}#/r/r_gulasch/cook`); await page.waitForTimeout(300);
+  assert.ok(await page.locator(".m-tabbar").isHidden());
+  return page;
+}, { phone: true });
+
 // ── screenshots ──
 for (const phone of [false, true]) for (const dark of [false, true]) {
   const tag = `${phone ? "phone" : "desktop"}-${dark ? "dark" : "light"}`;
@@ -314,6 +436,9 @@ for (const phone of [false, true]) for (const dark of [false, true]) {
     await page.screenshot({ path: `${OUT}/${tag}-recipe.png`, fullPage: !phone });
     await page.goto(`${APP}#/r/r_kartoffelsalat/edit`); await page.waitForTimeout(600);
     await page.screenshot({ path: `${OUT}/${tag}-edit.png`, fullPage: !phone });
+    for (const view of ["plan", "shopping"]) { await page.goto(`${APP}#/${view}`); await page.waitForTimeout(500); await page.screenshot({ path: `${OUT}/${tag}-${view}.png`, fullPage: !phone }); }
+    await page.goto(`${APP}#/r/r_gulasch/cook`); await page.waitForTimeout(500);
+    await page.screenshot({ path: `${OUT}/${tag}-cook.png` });
     return page;
   }, { phone, dark });
 }

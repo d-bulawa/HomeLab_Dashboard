@@ -1,9 +1,9 @@
 // Changes as entity patches (same approach as Mace Family). Every edit runs on a draft copy
 // of the book; diff() turns before → after into whole-entity pairs
-// ({ recipes: { id: [before, after] }, files: … }) for undo/redo, the change log and the
+// ({ recipes: { id: [before, after] }, files: …, shopping: …, plan: … }) for undo/redo, the change log and the
 // merge after a save conflict. Pure module.
 
-const MAPS = ["recipes", "files"];
+const MAPS = ["recipes", "files", "shopping", "plan"];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 export function diff(before, after) {
@@ -24,6 +24,7 @@ export const isEmpty = (patch) => !patch || !Object.keys(patch).length;
 export function applyPatch(book, patch, dir = 1) {
   for (const m of MAPS) for (const [id, pair] of Object.entries(patch[m] || {})) {
     const v = structuredClone(pair[dir === 1 ? 1 : 0]);
+    book[m] ||= {};
     if (v == null) delete book[m][id]; else book[m][id] = v;
   }
   return book;
@@ -35,7 +36,7 @@ export function touched(patch) {
   return keys;
 }
 function getEntity(book, key) { const [m, id] = key.split("/"); return book[m]?.[id] ?? null; }
-export function setEntity(book, key, value) { const [m, id] = key.split("/"); if (value == null) delete book[m][id]; else book[m][id] = value; }
+export function setEntity(book, key, value) { const [m, id] = key.split("/"); book[m] ||= {}; if (value == null) delete book[m][id]; else book[m][id] = value; }
 
 /**
  * Rebase local changes onto a newer server book. Recipes only we changed take our value,

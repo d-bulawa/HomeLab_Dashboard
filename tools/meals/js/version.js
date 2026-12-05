@@ -4,5 +4,8 @@
 //
 // 0.1.0  First version: overview, recipe view with scaling and units, editor with links,
 //        autosave, undo, export/import, meals-api, local mode, mock data.
+// 0.2.0  Phase 2: shopping list, week plan, cooking mode with timers and wake lock, recipe
+//        import from web pages (via the meals server) or pasted text; cups are never
+//        converted; bottom tab bar on phones.
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";

@@ -59,6 +59,13 @@ export class HttpStore {
     return res.blob();
   }
 
+  /** Web import through the meals server (it fetches the page; browsers cannot because of CORS). */
+  importPage(url) { return this.req("/api/import", { method: "POST", body: { url, kind: "page" }, timeout: 30000 }); }
+  async importImage(url) {
+    const res = await this.req("/api/import", { method: "POST", body: { url, kind: "image" }, raw: true, timeout: 30000 });
+    return res.blob();
+  }
+
   listBackups() { return this.req("/api/backups"); }
   async restoreBackup(id) {
     await this.req(`/api/backups/${encodeURIComponent(id)}/restore`, { method: "POST" });

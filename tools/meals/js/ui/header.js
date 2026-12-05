@@ -1,14 +1,17 @@
 // Page header like the dashboard: brand ("Mace Meals" + subtitle), section tabs of the
 // overview with scrollspy and a hamburger for tabs that do not fit, a search button that
 // expands into a field (filters the overview as you type), undo/redo and save state,
-// "Add Recipe", the more menu (changes and backups, export, import), the link back to the
-// dashboard and the avatar with the profile popover (dark mode, EN/DE, units, connection).
+// "Add Recipe", week plan and shopping list (count of open items), the more menu (import a
+// recipe, changes and backups, export, import), the link back to the dashboard and the avatar
+// with the profile popover (dark mode, EN/DE, units, connection). Phones get the views in the
+// bottom tab bar (viewTabs) instead.
 
 import { h, icon, iconButton, clear, nextId } from "./dom.js";
 import { openPopover, closePopover, menuKeys } from "./popover.js";
 import { confirmInline } from "./dialogs.js";
 import { profileRows } from "../../../shared/profile.js";
 import { t, tn, formatStamp } from "../i18n.js";
+import { openCount } from "../model/shopping.js";
 
 const initialsOf = (name) => (name || "").trim().split(/\s+/).slice(0, 2).map((w) => (w[0] || "").toUpperCase()).join("");
 
@@ -79,7 +82,10 @@ export function mountHeader(app, root) {
   const redoBtn = iconButton("redo", t("Redo"), () => app.redo(), { size: "sm", cls: "ml-redo" });
   const save = h("button", { type: "button", class: "m-save ml-save", "aria-live": "polite", onclick: () => { const s = store.get(); if (s.save === "error") app.retrySave(); else if (s.save === "conflict") app.showConflicts(); } });
   const addBtn = h("a", { class: "m-btn ml-addbtn", href: "#/new" }, icon("plus"), h("span", {}, t("Add Recipe")));
-  const moreBtn = iconButton("more", t("More: Changes, Backups, Export"), (e) => openMore(e.currentTarget), { size: "sm", haspopup: "menu", expanded: false });
+  const viewLink = (href, ic, label, cls) => h("a", { class: `m-circle ml-viewbtn ${cls}`, "data-size": "sm", href, "aria-label": label, title: label }, icon(ic, { cls: "" }));
+  const planBtn = viewLink("#/plan", "calendar", t("Week Plan"), "ml-planbtn");
+  const shopBtn = viewLink("#/shopping", "basket", t("Shopping List"), "ml-shopbtn");
+  const moreBtn = iconButton("more", t("More: Import, Changes, Backups, Export"), (e) => openMore(e.currentTarget), { size: "sm", haspopup: "menu", expanded: false });
   const avatar = h("button", { type: "button", class: "m-avatar", "aria-haspopup": "dialog", "aria-expanded": "false", onclick: (e) => openProfile(e.currentTarget) });
 
   clear(root,
@@ -90,7 +96,7 @@ export function mountHeader(app, root) {
     h("div", { class: "m-actions" },
       search,
       h("div", { class: "ml-editgroup" }, undoBtn, redoBtn, save),
-      addBtn, moreBtn,
+      addBtn, planBtn, shopBtn, moreBtn,
       app.local && !app.config.dashboardUrl ? null : h("a", { class: "m-circle ml-home", "data-size": "sm", href: app.config.dashboardUrl || "/", "aria-label": t("Back to Dashboard"), title: t("Back to Dashboard") }, icon("home", { cls: "" })),
       avatar));
 
@@ -123,9 +129,16 @@ export function mountHeader(app, root) {
     save.textContent = st === "saved" ? t("All Changes Saved") : st === "error" ? t("Not Saved") : st === "conflict" ? t("Conflict") : t("Saving…");
     save.title = st === "error" ? t("Not saved: {msg}. Select to try again.", { msg: s.saveError || "" }) : save.textContent;
     const ready = s.status === "ready" || s.status === "empty";
-    for (const el of [undoBtn, redoBtn, save, addBtn, moreBtn]) el.hidden = !ready;
+    for (const el of [undoBtn, redoBtn, save, addBtn, moreBtn, planBtn, shopBtn]) el.hidden = !ready;
+    renderViews();
     searchBtn.hidden = s.status !== "ready";
     if (s.status !== "ready") search.classList.remove("is-open");
+  }
+  function renderViews() {
+    const page = store.get().route.page;
+    planBtn.setAttribute("aria-current", String(page === "plan"));
+    shopBtn.setAttribute("aria-current", String(page === "shopping"));
+    setBadge(shopBtn, openCount(app.ctl?.book?.shopping), t("Shopping List"));
   }
   function renderAvatar() {
     const u = store.get().user;
@@ -140,6 +153,7 @@ export function mountHeader(app, root) {
       const item = (ic, text, fn) => h("button", { type: "button", role: "menuitem", class: "m-item ml-menuitem", onclick: () => { close(); fn(); } }, icon(ic), h("span", { class: "m-item-name" }, text));
       const m = h("div", { role: "none" },
         window.matchMedia("(max-width: 900px)").matches && store.get().canRedo ? item("redo", t("Redo"), () => app.redo()) : null,
+        item("globe", t("Import Recipe"), () => app.openImport()),
         item("history", t("Changes and Backups"), () => app.openHistory()),
         item("download", t("Export Archive"), () => app.exportArchive()),
         item("upload", t("Import Archive"), () => app.importArchive()));
@@ -156,7 +170,7 @@ export function mountHeader(app, root) {
       return h("div", {},
         profileRows({ darkLabel: t("Dark Mode"), langLabel: t("Language"), onLang: () => { closePopover({ restoreFocus: false }); app.remount(); } }),
         h("div", { class: "m-row" }, h("span", {}, t("Units")), units),
-        h("p", { class: "m-hint ml-pophint" }, t("Amounts and oven temperatures. Recipes keep what was written; tap an amount to see it.")),
+        h("p", { class: "m-hint ml-pophint" }, t("Amounts and oven temperatures; cups stay cups. Recipes keep what was written; tap an amount to see it.")),
         store.get().user?.name && !app.local ? h("p", { class: "m-hint ml-pophint" }, t("Signed In as {name}", { name: store.get().user.name })) : null,
         h("div", { class: "m-sep" }),
         h("div", { class: "m-pop-title" }, app.local ? t("This Device") : t("Connection")),
@@ -168,7 +182,7 @@ export function mountHeader(app, root) {
     if (c.has("status") || c.has("rev")) { renderSubtitle(); renderEdit(); }
     if (["canUndo", "canRedo", "save", "saveError", "undoLabel", "redoLabel"].some((k) => c.has(k))) renderEdit();
     if (c.has("user")) renderAvatar();
-    if (c.has("route")) renderTabs();
+    if (c.has("route")) { renderTabs(); renderViews(); }
   });
   renderSubtitle(); renderEdit(); renderAvatar(); renderTabs();
   return {
@@ -184,6 +198,38 @@ export function mountHeader(app, root) {
       fit();
     },
   };
+}
+
+/** Count bubble on a round button (accent, not red: red is for alerts). */
+export function setBadge(el, n, label) {
+  let b = el.querySelector(".m-badge");
+  if (!n) { b?.remove(); el.setAttribute("aria-label", label); el.title = label; return; }
+  if (!b) { b = h("span", { class: "m-badge", "aria-hidden": "true" }); el.append(b); }
+  b.textContent = n > 99 ? "99+" : String(n);
+  const full = `${label}: ${tn(n, "{n} Open Item", "{n} Open Items")}`;
+  el.setAttribute("aria-label", full); el.title = full;
+}
+
+/** Bottom tab bar on phones: Recipes, Week Plan, Shopping List. */
+export function mountViewTabs(app, root) {
+  const { store } = app;
+  const tab = (href, ic, label, pages) => ({ pages, el: h("a", { class: "m-tabbar-item", href }, h("span", { class: "m-tabbar-icon" }, icon(ic, { cls: "" })), h("span", {}, label)) });
+  const tabs = [tab("#/", "book", t("Recipes"), ["list", "empty", "recipe"]), tab("#/plan", "calendar", t("Week Plan"), ["plan"]), tab("#/shopping", "basket", t("Shopping List"), ["shopping"])];
+  clear(root, h("nav", { class: "m-tabbar", "aria-label": t("Views") }, tabs.map((x) => x.el)));
+  function render() {
+    const s = store.get();
+    const page = document.body.dataset.page;
+    root.hidden = !(s.status === "ready" || s.status === "empty") || page === "edit" || page === "cook";
+    for (const x of tabs) { if (x.pages.includes(page)) x.el.setAttribute("aria-current", "page"); else x.el.removeAttribute("aria-current"); }
+    const icon3 = tabs[2].el.querySelector(".m-tabbar-icon");
+    const n = openCount(app.ctl?.book?.shopping);
+    let b = icon3.querySelector(".m-badge");
+    if (!n) b?.remove();
+    else { if (!b) { b = h("span", { class: "m-badge" }); icon3.append(b); } b.textContent = n > 99 ? "99+" : String(n); b.setAttribute("aria-label", tn(n, "{n} Open Item", "{n} Open Items")); }
+  }
+  const unsub = store.subscribe((c) => { if (c.has("status") || c.has("rev") || c.has("route")) requestAnimationFrame(render); });
+  render();
+  return { destroy: unsub, render };
 }
 
 /** Local mode: your name for the change log, export/import, delete everything. */

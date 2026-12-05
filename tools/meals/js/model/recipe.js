@@ -2,17 +2,21 @@
 // placeholders, durations. Recipes are user data in any language; the words here are UI
 // keys (English, translated through the dictionary). Pure module.
 //
-// book   { schema: 1, recipes: { id: Recipe }, files: { id: { id, name, type, size } } }
+// book   { schema: 1, recipes: { id: Recipe }, files: { id: { id, name, type, size } },
+//          shopping: { id: ShoppingItem } (model/shopping.js), plan: { id: PlanEntry } (model/plan.js) }
 // Recipe { id, lang, title, description, category, cuisine, mainIngredient, tags: [],
 //          photo: fileId | null, source, time: { prep, cook, total } (minutes or null),
 //          level: easy|medium|hard|"", rating: 0-5, favorite, yield: { amount, unit },
 //          ingredients: [Ingredient], steps: [Step], notes, nutrition: null | { kcal, protein, carbs, fat },
 //          created, updated }
 // Ingredient { id, group, amount: { min, max? } | { text } | null, unit, name, aliases: [],
-//              note, optional, whole, density? }
+//              note, optional, whole }
 // Step { id, title, text (with [word](ing:id) links), minutes, noLink: [] }
 
-export const emptyBook = () => ({ schema: 1, recipes: {}, files: {} });
+import { normalizeItem } from "./shopping.js";
+import { normalizeEntry } from "./plan.js";
+
+export const emptyBook = () => ({ schema: 1, recipes: {}, files: {}, shopping: {}, plan: {} });
 
 export const CATEGORIES = ["breakfast", "starters", "soups", "salads", "mains", "sides", "desserts", "baking", "drinks", "basics"];
 export const CATEGORY_LABELS = {
@@ -78,7 +82,7 @@ export function normalizeRecipe(r) {
     ingredients: (Array.isArray(r.ingredients) ? r.ingredients : []).map((i) => ({
       id: str(i.id) || newId("i"), group: str(i.group), amount: amountOk(i.amount), unit: str(i.unit), name: str(i.name),
       aliases: Array.isArray(i.aliases) ? i.aliases.map(str).filter(Boolean) : [], note: str(i.note),
-      optional: !!i.optional, whole: !!i.whole, ...(num(i.density) ? { density: i.density } : {}),
+      optional: !!i.optional, whole: !!i.whole,
     })),
     steps: (Array.isArray(r.steps) ? r.steps : []).map((s) => ({
       id: str(s.id) || newId("s"), title: str(s.title), text: str(s.text), minutes: num(s.minutes),
@@ -98,8 +102,13 @@ export function validateBook(b) {
   const out = emptyBook();
   for (const [id, r] of Object.entries(b.recipes)) { const n2 = normalizeRecipe({ ...r, id }); out.recipes[n2.id] = n2; }
   for (const [id, f] of Object.entries(b.files)) if (f && typeof f === "object") out.files[id] = { id, name: str(f.name), type: str(f.type), size: num(f.size) || 0 };
+  // shopping list and week plan came with version 0.2; older books have neither
+  for (const [id, x] of Object.entries(obj(b.shopping))) if (x && typeof x === "object") out.shopping[id] = normalizeItem(x, id);
+  for (const [id, e] of Object.entries(obj(b.plan))) if (e && typeof e === "object") out.plan[id] = normalizeEntry(e, id);
   return out;
 }
+
+const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 
 export const totalMinutes = (r) => r.time?.total || ((r.time?.prep || 0) + (r.time?.cook || 0)) || null;
 

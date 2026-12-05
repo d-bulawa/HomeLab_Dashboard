@@ -16,7 +16,9 @@
 //   GET  /api/backups                    [{ id, at, size, people }]         (meals: recipes)
 //   POST /api/backups/:id/restore        snapshots the current state first
 //   GET  /api/changes?limit=             newest first
-//   GET|POST /api/immich/…               read-only allowlist, forwarded to Immich
+//   GET|POST /api/immich/…               read-only allowlist, forwarded to Immich (family only)
+//   POST /api/import                     meals only: { url, kind: "page" | "image" } → the public web page
+//                                        as { url, html }, or the image itself; never LAN addresses
 //
 //   node server.mjs --gc                 delete files no tree or backup refers to
 //
@@ -24,9 +26,13 @@
 // FAMILY_AUTH (none | password | homeassistant), FAMILY_PASSWORD (with homeassistant: the
 // emergency password, accepted only while Home Assistant is unreachable), FAMILY_HA_URL,
 // FAMILY_HA_USERS, FAMILY_IMMICH_URL, FAMILY_MAX_FILE_MB, FAMILY_UID/FAMILY_GID (when started
-// as root: owner of the data folder and the user the server then runs as).
+// as root: owner of the data folder and the user the server then runs as), MEALS_WEB_IMPORT
+// (on | off, default on: recipe import from public web pages).
 
 import http from "node:http";
+import https from "node:https";
+import zlib from "node:zlib";
+import { lookup as dnsLookup } from "node:dns";
 import fs from "node:fs/promises";
 import { createReadStream, mkdirSync, statSync, readdirSync, chownSync, lstatSync, accessSync, constants as fsConstants } from "node:fs";
 import path from "node:path";
@@ -49,6 +55,7 @@ const HA_USERS = String(env.FAMILY_HA_USERS || "").split(",").map((s) => s.trim(
 const IMMICH_URL = MEALS ? "" : String(env.FAMILY_IMMICH_URL || "").replace(/\/+$/, "");
 const MAX_FILE = Number(env.FAMILY_MAX_FILE_MB || 20) * 1024 * 1024;
 const MAX_TREE = (MEALS ? 32 : 16) * 1024 * 1024;
+const WEB_IMPORT = MEALS && String(env.FAMILY_WEB_IMPORT || "on").toLowerCase() !== "off";
 const VERSION = "1";
 // What differs per collection: the document's route, key in the JSON bodies, file, check and count.
 const DOC = MEALS
@@ -141,6 +148,12 @@ function checkBook(b, obj) {
   if (!obj(b) || b.schema !== 1 || !obj(b.recipes) || !obj(b.files)) throw new HttpError(400, "Not a recipe book");
   for (const [id, r] of Object.entries(b.recipes)) if (!obj(r) || r.id !== id || !Array.isArray(r.ingredients) || !Array.isArray(r.steps)) throw new HttpError(400, "Broken recipe entry");
   for (const [id, f] of Object.entries(b.files)) if (!obj(f) || f.id !== id || !/^[a-f0-9]{32}$|^f_[\w-]+$/.test(id)) throw new HttpError(400, "Broken file entry");
+  // shopping list and week plan (optional: books from before version 0.2 have neither)
+  for (const key of ["shopping", "plan"]) {
+    if (b[key] === undefined) continue;
+    if (!obj(b[key])) throw new HttpError(400, `Broken ${key}`);
+    for (const [id, x] of Object.entries(b[key])) if (!obj(x) || x.id !== id) throw new HttpError(400, `Broken ${key} entry`);
+  }
 }
 
 /** A change log entry from the client: English summary plus a message code and its values (for translation). */
@@ -344,12 +357,94 @@ async function immichProxy(req, res, sub, query) {
   send(res, 200, buf, { "Content-Type": type, "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=300" });
 }
 
+// ── recipe import (meals) ──
+// Fetches a public web page or image for the recipe import. Only http(s) on the default ports,
+// only public addresses (checked on every connection, also after redirects, so a name that
+// resolves into the LAN is refused), at most 5 redirects, size and time limits.
+
+function publicIp(ip) {
+  if (privateIp(ip)) return false;
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split(".").map(Number);
+    return !(a === 0 || a >= 224 || (a === 169 && b === 254) || (a === 198 && (b === 18 || b === 19)) || (a === 192 && b === 0));
+  }
+  const v = ip.toLowerCase();
+  return !(v === "::" || v.startsWith("ff") || v.startsWith("64:ff9b") || v.startsWith("2001:db8"));
+}
+function guardedLookup(host, opts, cb) {
+  dnsLookup(host, { ...opts, all: true }, (err, addrs) => {
+    if (err) return cb(err);
+    if (!addrs.length || !addrs.every((a) => publicIp(a.address))) return cb(Object.assign(new Error("blocked"), { code: "EBLOCKED" }));
+    return opts?.all ? cb(null, addrs) : cb(null, addrs[0].address, addrs[0].family);
+  });
+}
+const importUses = new Map(); // user → { n, until }
+function importThrottle(name) {
+  const now = Date.now(), u = importUses.get(name);
+  if (!u || now > u.until) { importUses.set(name, { n: 1, until: now + 60_000 }); return; }
+  if (++u.n > 30) throw new HttpError(429, "Too many imports, try again in a minute");
+}
+
+function webGet(target, { maxBytes, accept }, hops = 0) {
+  let u;
+  try { u = new URL(target); } catch { throw new HttpError(400, "Not a web address"); }
+  if (!/^https?:$/.test(u.protocol) || u.username || u.password) throw new HttpError(400, "Only http and https addresses can be imported");
+  if (u.port && u.port !== (u.protocol === "https:" ? "443" : "80")) throw new HttpError(400, "Only addresses on the standard ports can be imported");
+  const host = u.hostname.replace(/^\[|\]$/g, "");
+  if (net.isIP(host) ? !publicIp(host) : /^(localhost|.*\.local|.*\.lan|.*\.home|.*\.internal|.*\.fritz\.box)$/i.test(host)) throw new HttpError(403, "Addresses in the local network cannot be imported");
+  return new Promise((resolve, reject) => {
+    const mod = u.protocol === "https:" ? https : http;
+    const req = mod.request(u, {
+      method: "GET", lookup: guardedLookup, timeout: 15000,
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; MaceMeals/1.0; recipe import)", Accept: accept, "Accept-Language": "de,en;q=0.8", "Accept-Encoding": "gzip, deflate, br" },
+    }, (res) => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
+        res.resume();
+        if (hops >= 5) return reject(new HttpError(502, "Too many redirects"));
+        let next;
+        try { next = new URL(res.headers.location, u).href; } catch { return reject(new HttpError(502, "Bad redirect")); }
+        return resolve(webGet(next, { maxBytes, accept }, hops + 1));
+      }
+      if (res.statusCode !== 200) { res.resume(); return reject(new HttpError(502, `The website answered ${res.statusCode}`)); }
+      const enc = String(res.headers["content-encoding"] || "").toLowerCase();
+      const stream = enc === "gzip" ? res.pipe(zlib.createGunzip()) : enc === "deflate" ? res.pipe(zlib.createInflate()) : enc === "br" ? res.pipe(zlib.createBrotliDecompress()) : res;
+      const chunks = [];
+      let size = 0;
+      stream.on("data", (c) => { size += c.length; if (size > maxBytes) { req.destroy(); reject(new HttpError(413, "The page is too large")); } else chunks.push(c); });
+      stream.on("end", () => resolve({ url: u.href, type: String(res.headers["content-type"] || ""), body: Buffer.concat(chunks) }));
+      stream.on("error", () => reject(new HttpError(502, "The website sent a broken answer")));
+    });
+    req.on("timeout", () => req.destroy(new Error("timeout")));
+    req.on("error", (err) => reject(err instanceof HttpError ? err : err.code === "EBLOCKED" ? new HttpError(403, "Addresses in the local network cannot be imported") : new HttpError(502, err.message === "timeout" ? "The website did not answer in time" : "Website unreachable")));
+    req.end();
+  });
+}
+
+async function importRoute(req, res, user) {
+  if (!WEB_IMPORT) throw new HttpError(403, "Web import is switched off on the meals server");
+  let body;
+  try { body = JSON.parse((await readBody(req, 8 * 1024)).toString("utf8")); } catch (err) { if (err instanceof HttpError) throw err; throw new HttpError(400, "Bad JSON"); }
+  importThrottle(user.name);
+  if (body?.kind === "image") {
+    const r = await webGet(String(body.url || ""), { maxBytes: MAX_FILE, accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8" });
+    const type = sniff(r.body);
+    if (!type || !TYPES[type]) throw new HttpError(415, "The photo is not a JPEG, PNG or WebP image");
+    return send(res, 200, r.body, { "Content-Type": type, "X-Content-Type-Options": "nosniff" });
+  }
+  const r = await webGet(String(body?.url || ""), { maxBytes: 4 * 1024 * 1024, accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5" });
+  if (!/html|xml|text\/plain|^$/i.test(r.type)) throw new HttpError(415, "This address is not a web page");
+  const charset = /charset=["']?([\w-]+)/i.exec(r.type)?.[1] || /<meta[^>]+charset=["']?([\w-]+)/i.exec(r.body.subarray(0, 4096).toString("latin1"))?.[1] || "utf-8";
+  let html;
+  try { html = new TextDecoder(charset.toLowerCase()).decode(r.body); } catch { html = new TextDecoder("utf-8").decode(r.body); }
+  return send(res, 200, { url: r.url, html });
+}
+
 // ── routes ──
 
 async function handle(req, res) {
   const url = new URL(req.url, "http://x");
   const p = url.pathname;
-  if (p === "/api/health" && req.method === "GET") return send(res, 200, { ok: true, auth: AUTH, version: VERSION, ...(MEALS ? { collection: COLLECTION } : { immich: !!IMMICH_URL }), emergency: AUTH === "homeassistant" && !!PASSWORD });
+  if (p === "/api/health" && req.method === "GET") return send(res, 200, { ok: true, auth: AUTH, version: VERSION, ...(MEALS ? { collection: COLLECTION, webImport: WEB_IMPORT } : { immich: !!IMMICH_URL }), emergency: AUTH === "homeassistant" && !!PASSWORD });
   if (!p.startsWith("/api/")) throw new HttpError(404, "Not found");
   const user = await authenticate(req);
 
@@ -440,6 +535,7 @@ async function handle(req, res) {
     return send(res, 200, lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean));
   }
 
+  if (MEALS && p === "/api/import" && req.method === "POST") return importRoute(req, res, user);
   if (!MEALS && p.startsWith("/api/immich/")) return immichProxy(req, res, p.slice("/api/immich".length), url.search);
 
   throw new HttpError(404, "Not found");
