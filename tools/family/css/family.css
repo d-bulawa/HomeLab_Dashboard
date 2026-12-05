@@ -500,3 +500,5 @@ body { margin: 0; overflow: hidden; }
 .fam-photobtn { flex: none; padding: 0; border: 0; background: none; border-radius: var(--radius-round); cursor: zoom-in; }
 .fam-photobtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .fam-photobtn:hover .m-panel-photo { box-shadow: 0 0 0 3px var(--accent-soft); }
+/* loaded photos: no dark placeholder behind them (it showed as a dark fringe at the round edge) */
+.m-person-photo[data-photo]:has(img) { background: none; }

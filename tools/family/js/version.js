@@ -32,4 +32,5 @@
 // 0.15.2 shared modules moved to tools/shared (no visible change)
 // 0.15.3 mouse wheel zooms again with page zoom or display scaling (wheel notches recognised by wheelDelta)
 // 0.16.0 profile photo opens in full size; the uncropped upload is kept (photoOriginal)
-export const VERSION = "0.16.0";
+// 0.16.1 wheel always zooms (Shift+wheel or sideways swipe pans), smaller Ctrl+wheel steps; no dark fringe around photos
+export const VERSION = "0.16.1";

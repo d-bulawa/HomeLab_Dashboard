@@ -1,4 +1,4 @@
-// Pan and zoom for the tree: mouse drag, wheel (trackpad pinch arrives as ctrl+wheel),
+// Pan and zoom for the tree: mouse drag, wheel zooms (trackpad pinch arrives as ctrl+wheel),
 // two-finger pinch on touch, keyboard (+ − 0 and arrows). The view is { x, y, s }:
 // screen = world * s + (x, y). Listeners get "change" on every frame that moved.
 
@@ -7,16 +7,6 @@ import { NODE_W, NODE_H } from "./layout.js";
 
 export const MIN_S = 0.08, MAX_S = 2.2;
 
-// Mouse wheel or trackpad? Firefox reports wheel notches in lines. Chromium and Safari give
-// pixels, scaled by page zoom and display scaling (so not always whole numbers), but keep the
-// old wheelDelta in steps of 120 per notch. Trackpads scroll in small, uneven steps, often sideways too.
-function isMouseWheel(e) {
-  if (e.deltaMode === 1) return true;
-  if (e.deltaX) return false;
-  const wd = e.wheelDeltaY;
-  if (wd && Math.abs(wd) >= 120 && wd % 120 === 0) return true;
-  return Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY);
-}
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class Viewport extends EventTarget {
@@ -124,14 +114,19 @@ export class Viewport extends EventTarget {
       e.preventDefault();
       cancelAnimationFrame(this.anim);
       const r = el.getBoundingClientRect();
-      if (e.ctrlKey || e.metaKey) {
-        // trackpad pinch or ctrl+wheel
-        this.zoomBy(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
-      } else if (isMouseWheel(e)) {
-        // a mouse wheel: zoom (that is what people expect on a map-like canvas)
-        this.zoomBy(e.deltaY > 0 ? 1 / 1.15 : 1.15, e.clientX - r.left, e.clientY - r.top);
+      // Wheel zooms (like a map): mouse wheels in any browser, with page zoom or smooth scrolling
+      // alike. Ctrl+wheel and trackpad pinch (which arrives as ctrl+wheel) zoom too, in steps
+      // limited per event. Sideways scrolling (trackpad swipe) or Shift+wheel moves the view.
+      if (!e.ctrlKey && !e.metaKey && (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))) {
+        const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+        this.set({ x: this.v.x - dx, y: this.v.y - (e.shiftKey ? 0 : e.deltaY) });
       } else {
-        this.set({ x: this.v.x - e.deltaX, y: this.v.y - e.deltaY });
+        const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+        // a wheel notch (about 100 px) zooms by about 15 %; pinch steps are small, so Ctrl gets a
+        // stronger factor but the same limit per event
+        const pinch = e.ctrlKey || e.metaKey;
+        const step = pinch ? clamp(px, -14, 14) * 0.01 : clamp(px, -100, 100) * 0.0014;
+        this.zoomBy(Math.exp(-step), e.clientX - r.left, e.clientY - r.top);
       }
     }, { passive: false });
 
