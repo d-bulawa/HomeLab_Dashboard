@@ -31,4 +31,5 @@
 // 0.15.1 photo preview fits the whole picture on screen (only shrinks, never enlarges)
 // 0.15.2 shared modules moved to tools/shared (no visible change)
 // 0.15.3 mouse wheel zooms again with page zoom or display scaling (wheel notches recognised by wheelDelta)
-export const VERSION = "0.15.3";
+// 0.16.0 profile photo opens in full size; the uncropped upload is kept (photoOriginal)
+export const VERSION = "0.16.0";

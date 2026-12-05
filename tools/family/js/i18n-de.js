@@ -574,4 +574,6 @@ export const DE = {
   "Favorites": "Favoriten",
   "Add to Favorites": "Zu Favoriten hinzufügen",
   "Remove from Favorites": "Aus Favoriten entfernen",
+  "Show the Photo of {name}": "Foto von {name} anzeigen",
+  "Show Full Size": "In voller Größe anzeigen",
 };

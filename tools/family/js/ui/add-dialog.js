@@ -43,7 +43,7 @@ export function openAddDialog(app, anchorId = null, rel = null) {
   const residence = input("");
   const notes = textarea("", { rows: "3" });
   const tags = input("", { placeholder: t("Separate with Commas") });
-  let gender = "", deceased = false, isPrivate = false, photoBlob = null, photoUrl = "";
+  let gender = "", deceased = false, isPrivate = false, photoBlob = null, photoUrl = "", photoFile = null;
   const genderEl = genderField("", (g) => { gender = g; });
   const birth = dateInput(null, { label: t("Birth Date") });
   const death = dateInput(null, { label: t("Date of Death") });
@@ -72,11 +72,13 @@ export function openAddDialog(app, anchorId = null, rel = null) {
     if (!c.ok || !c.type.startsWith("image/")) { clear(photoErr, h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Choose a JPG, PNG or WebP image up to 20 MB."))); return; }
     const blob = await openCrop(f);
     if (!blob) return;
+    photoFile = f; // the uncropped picture, uploaded too for the full view
     setPhoto(blob);
   });
   function setPhoto(blob) {
     if (photoUrl) URL.revokeObjectURL(photoUrl);
     photoBlob = blob; photoUrl = blob ? URL.createObjectURL(blob) : "";
+    if (!blob) photoFile = null;
     clear(photoBox,
       photoUrl ? h("img", { class: "fam-addphoto", src: photoUrl, alt: "" }) : h("span", { class: "fam-addphoto", "aria-hidden": "true" }, icon("user")),
       h("button", { type: "button", class: "m-pill", onclick: () => fileIn.click() }, icon("crop"), photoBlob ? t("Change Photo") : t("Add Photo")),
@@ -235,10 +237,13 @@ export function openAddDialog(app, anchorId = null, rel = null) {
     const label = mode === "new"
       ? { code: "Added {name}", vars: { name } }
       : { code: "Linked {a} and {b}", vars: { a: aName, b: name } };
-    let newId = null, photoMeta = null;
+    let newId = null, photoMeta = null, origMeta = null;
     if (mode === "new" && photoBlob) {
       btn.disabled = true;
-      try { photoMeta = await app.data.uploadFile(photoBlob, `${given.value.trim() || "photo"}.jpg`); }
+      try {
+        photoMeta = await app.data.uploadFile(photoBlob, `${given.value.trim() || "photo"}.jpg`);
+        if (photoFile) origMeta = await app.data.uploadFile(photoFile, photoFile.name || "photo-original.jpg").catch(() => null);
+      }
       catch (err) { btn.disabled = false; error.textContent = t("Photo Not Saved: {msg}", { msg: err?.message || "" }); return; }
       btn.disabled = false;
     }
@@ -247,6 +252,7 @@ export function openAddDialog(app, anchorId = null, rel = null) {
         let id = target;
         if (mode === "new") {
           const v = (el) => el.value.trim();
+          if (origMeta) d.files[origMeta.id] = { id: origMeta.id, name: origMeta.name, type: origMeta.type, size: origMeta.size, title: t("Profile Photo"), date: today(), tag: "Photo", uploadedAt: new Date().toISOString() };
           if (photoMeta) d.files[photoMeta.id] = { id: photoMeta.id, name: photoMeta.name, type: photoMeta.type, size: photoMeta.size, title: t("Profile Photo"), date: today(), tag: "Photo", uploadedAt: new Date().toISOString() };
           id = addPerson(d, {
             given: v(given), middle: v(middle), surname: v(surname), birthName: v(birthName), nickname: v(nickname), gender,
@@ -254,7 +260,7 @@ export function openAddDialog(app, anchorId = null, rel = null) {
             deceased, death: deceased ? { date: death.value(), place: v(deathPlace), cause: v(deathCause) } : null,
             occupation: v(occupation), residence: v(residence), notes: v(notes),
             tags: [...new Set(v(tags).split(",").map((x) => x.trim()).filter(Boolean))],
-            private: isPrivate, photo: photoMeta?.id || null, updatedBy: app.userName,
+            private: isPrivate, photo: photoMeta?.id || null, photoOriginal: origMeta?.id || null, updatedBy: app.userName,
           }).id;
         }
         if (relation === "none" || !anchor) return id;

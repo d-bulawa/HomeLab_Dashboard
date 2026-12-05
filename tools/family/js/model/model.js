@@ -11,7 +11,8 @@
 // Person: { id, given, middle, surname, birthName, nickname, gender ("female" | "male" | "diverse" | ""),
 //           birth: { date, place }, death: { date, place } | null, deceased,
 //           occupation, residence, notes,
-//           photo (file id), photos: [file id], attachments: [file id],
+//           photo (file id, square crop), photoOriginal (file id, the uncropped upload),
+//           photos: [file id], attachments: [file id],
 //           tags: [], immichId, private, createdAt, updatedAt, updatedBy }
 // Union:  { id, partners: [personId, personId | null], kind: "married" | "partner" | "divorced" | "separated" | "unknown",
 //           start: date, end: date,
@@ -453,6 +454,7 @@ export function withoutPrivate(tree) {
   const used = new Set();
   for (const p of Object.values(t.people)) {
     if (p.photo) used.add(p.photo);
+    if (p.photoOriginal) used.add(p.photoOriginal);
     for (const f of [...(p.photos || []), ...(p.attachments || [])]) used.add(f);
   }
   for (const id of Object.keys(t.files)) if (!used.has(id)) delete t.files[id];
@@ -461,5 +463,5 @@ export function withoutPrivate(tree) {
 
 /** All file ids a person refers to. */
 export function filesOf(p) {
-  return [...new Set([p.photo, ...(p.photos || []), ...(p.attachments || [])].filter(Boolean))];
+  return [...new Set([p.photo, p.photoOriginal, ...(p.photos || []), ...(p.attachments || [])].filter(Boolean))];
 }

@@ -4,7 +4,7 @@
 import { h, icon, iconButton, clear, isPhone, nextId } from "./dom.js";
 import { relationTag } from "../model/kinship.js";
 import { translateText } from "../model/glossary.js";
-import { confirmInline, openCrop } from "./dialogs.js";
+import { confirmInline, openCrop, openLightbox } from "./dialogs.js";
 import { field, input, textarea, select, dateInput, keyDate } from "./forms.js";
 import { attachmentsSection } from "./attachments.js";
 import { immichSection } from "./immich-ui.js";
@@ -57,6 +57,15 @@ export function mountPanel(app, root) {
 
   function toggleSheet() { root.classList.toggle("is-full"); }
 
+  // The profile photo; with a photo it opens the picture in full (the uncropped upload if kept).
+  function photoButton(p) {
+    const img = photo(app.ctl, p, { cls: "m-panel-photo" });
+    if (!p.photo) return img;
+    const id = p.photoOriginal && app.ctl.tree.files[p.photoOriginal] ? p.photoOriginal : p.photo;
+    return h("button", { type: "button", class: "fam-photobtn", "aria-label": t("Show the Photo of {name}", { name: fullName(p) }), title: t("Show Full Size"),
+      onclick: () => openLightbox([{ kind: "image", title: fullName(p), sub: t("Profile Photo"), load: () => app.ctl.files.get(id) }], 0, { title: t("Profile Photo") }) }, img);
+  }
+
   // ── head ──
   function head(p, edit) {
     const home = app.ctl?.tree.meta.homeId === p.id;
@@ -68,7 +77,7 @@ export function mountPanel(app, root) {
     const modeBtn = app.readOnly ? null : h("button", { type: "button", class: "m-pill fam-modebtn", "data-k": edit ? "mode-view" : "mode-edit", "aria-pressed": String(edit),
       onclick: () => store.set({ panelMode: edit ? "view" : "edit" }) }, icon(edit ? "check" : "pencil", { size: 13 }), edit ? t("Done") : t("Edit"));
     return h("div", { class: "m-panel-head fam-panelhead" },
-      photo(app.ctl, p, { cls: "m-panel-photo" }),
+      photoButton(p),
       h("div", { class: "fam-headtext" },
         h("h2", { class: "m-panel-name", id: "fam-panel-name" }, fullName(p)),
         h("div", { class: "fam-tags" }, tags)),
@@ -206,15 +215,18 @@ export function mountPanel(app, root) {
       if (!blob) return;
       try {
         const meta = await app.data.uploadFile(blob, `${firstName(p)}.jpg`);
+        // the uncropped picture too, for the full view (the profile photo itself is a 512 px square)
+        const orig = await app.data.uploadFile(f, f.name || `${firstName(p)}-original.jpg`).catch(() => null);
         app.ctl.edit({ code: "Changed the photo of {name}", vars: { name } }, (d) => {
           d.files[meta.id] = { id: meta.id, name: meta.name, type: meta.type, size: meta.size, title: t("Profile Photo"), date: today(), tag: "Photo", uploadedAt: new Date().toISOString() };
-          updatePerson(d, p.id, { photo: meta.id, updatedBy: app.userName });
+          if (orig) d.files[orig.id] = { id: orig.id, name: orig.name, type: orig.type, size: orig.size, title: t("Profile Photo"), date: today(), tag: "Photo", uploadedAt: new Date().toISOString() };
+          updatePerson(d, p.id, { photo: meta.id, photoOriginal: orig?.id || null, updatedBy: app.userName });
         });
       } catch (err) { clear(photoErr, h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Photo Not Saved: {msg}", { msg: err?.message || "" }))); }
     });
-    out.push(section(t("Profile Photo"), h("div", { class: "fam-photorow" }, photo(app.ctl, p, { cls: "m-panel-photo" }),
+    out.push(section(t("Profile Photo"), h("div", { class: "fam-photorow" }, photoButton(p),
       h("button", { type: "button", class: "m-pill", "data-k": "photo", onclick: () => fileIn.click() }, icon("crop"), p.photo ? t("Change Photo") : t("Add Photo")),
-      p.photo ? h("button", { type: "button", class: "m-pill", "data-k": "photo-rm", onclick: () => app.ctl.edit({ code: "Removed the photo of {name}", vars: { name } }, (d) => updatePerson(d, p.id, { photo: null })) }, t("Remove")) : null,
+      p.photo ? h("button", { type: "button", class: "m-pill", "data-k": "photo-rm", onclick: () => app.ctl.edit({ code: "Removed the photo of {name}", vars: { name } }, (d) => updatePerson(d, p.id, { photo: null, photoOriginal: null })) }, t("Remove")) : null,
       fileIn), photoErr));
 
     // names

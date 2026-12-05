@@ -496,3 +496,7 @@ body { margin: 0; overflow: hidden; }
 .fam-star[aria-pressed="true"] svg { fill: currentColor; }
 .fam-star:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .fam-homelist .m-pop-title { padding: 10px 10px 4px; }
+/* profile photo in the panel opens the full picture */
+.fam-photobtn { flex: none; padding: 0; border: 0; background: none; border-radius: var(--radius-round); cursor: zoom-in; }
+.fam-photobtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.fam-photobtn:hover .m-panel-photo { box-shadow: 0 0 0 3px var(--accent-soft); }
