@@ -129,6 +129,16 @@ export function mountRecipe(app, root, id) {
   document.addEventListener("pointerdown", onDocDown, true);
   document.addEventListener("keydown", onKey);
 
+  // nutrition as written in the recipe, a compact row in the header (not recalculated)
+  function nutrition(r) {
+    if (!r.nutrition) return null;
+    const vals = [["kcal", "kcal", ""], ["protein", "Protein", " g"], ["carbs", "Carbs", " g"], ["fat", "Fat", " g"]].filter(([k]) => r.nutrition[k] != null);
+    if (!vals.length) return null;
+    return h("div", { class: "ml-nutrition", lang: getLang() },
+      h("span", { class: "ml-nutrihead", title: t("As written in the recipe; not recalculated.") }, t("Nutrition per Serving")),
+      h("div", { class: "m-kpis" }, vals.map(([k, label, u]) => h("div", { class: "m-kpi" }, h("b", {}, `${num(r.nutrition[k], 0)}${u}`), h("span", {}, t(label))))));
+  }
+
   function stars(r) {
     return h("div", { class: "ml-stars", role: "group", "aria-label": t("Rating") },
       [1, 2, 3, 4, 5].map((n) => h("button", { type: "button", class: "ml-star", "aria-pressed": String(r.rating >= n), "aria-label": t("{n} of 5 Stars", { n }), title: t("{n} of 5 Stars", { n }),
@@ -195,10 +205,10 @@ export function mountRecipe(app, root, id) {
         h("div", { class: "ml-rinfo" },
           h("h1", { class: "ml-rtitle" }, r.title || t("Untitled Recipe")),
           r.description ? h("p", { class: "ml-rdesc" }, r.description) : null,
-          h("div", { class: "ml-taglist", lang: getLang() }, tags.map((x) => h("span", { class: "m-tag", "data-accent": "" }, x)), r.tags.map((x) => h("span", { class: "m-tag", lang: r.lang }, `#${x}`))),
+          h("div", { class: "ml-taglist", lang: getLang() }, tags.map((x) => h("span", { class: "m-tag", "data-accent": "" }, x)), r.tags.map((x) => h("span", { class: "m-tag", lang: r.lang }, `#${x}`)), stars(r)),
           h("div", { class: "m-kpis ml-facts", lang: getLang() }, facts.map(([k, v]) => h("div", { class: "m-kpi" }, h("b", {}, v), h("span", {}, k)))),
-          h("div", { class: "ml-rateline", lang: getLang() }, stars(r),
-            r.source ? h("span", { class: "ml-source" }, `${t("Source")}: `, isUrl ? h("a", { href: r.source, target: "_blank", rel: "noopener noreferrer" }, r.source.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, ""), icon("external")) : h("span", { lang: r.lang }, r.source)) : null))),
+          nutrition(r),
+          r.source ? h("div", { class: "ml-source", lang: getLang() }, `${t("Source")}: `, isUrl ? h("a", { href: r.source, target: "_blank", rel: "noopener noreferrer" }, r.source.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, ""), icon("external")) : h("span", { lang: r.lang }, r.source)) : null)),
       h("div", { class: "ml-rbody" },
         h("section", { class: "m-card ml-ingcard", "aria-labelledby": "ml-ing-h" },
           h("div", { class: "ml-inghead", lang: getLang() },
@@ -209,7 +219,8 @@ export function mountRecipe(app, root, id) {
           r.ingredients.length ? h("div", { class: "ml-ingfoot", lang: getLang() },
             h("button", { type: "button", class: "m-pill", onclick: () => app.addToShopping(r.id, servingsOf(r)) }, icon("basket"),
               changed ? t("Add to Shopping List ({n})", { n: `${num(servingsOf(r), 2)} ${yieldLabel({ amount: servingsOf(r), unit: r.yield.unit })}` }) : t("Add to Shopping List"))) : null),
-        h("section", { class: "m-card ml-stepcard", "aria-labelledby": "ml-steps-h" },
+        h("div", { class: "ml-rmain" },
+          h("section", { class: "m-card ml-stepcard", "aria-labelledby": "ml-steps-h" },
           h("h2", { class: "m-section-title", id: "ml-steps-h", lang: getLang() }, t("Steps")),
           r.steps.length ? h("ol", { class: "m-steps" }, r.steps.map((st, i) => h("li", { class: "m-step" },
             h("span", { class: "m-step-no", "aria-hidden": "true" }, String(i + 1)),
@@ -217,12 +228,7 @@ export function mountRecipe(app, root, id) {
               st.title || st.minutes ? h("h3", {}, h("span", { class: "ml-sr" }, `${t("Step {n}", { n: i + 1 })}: `), st.title || null,
                 st.minutes ? h("span", { class: "m-time", lang: getLang() }, icon("clock", { cls: "" }), formatMinutes(st.minutes, getLang())) : null) : h("span", { class: "ml-sr" }, t("Step {n}", { n: i + 1 })),
               h("p", {}, stepText(r, st)))))) : h("p", { class: "m-hint" }, t("No Steps Yet."))),
-        r.notes || r.nutrition ? h("aside", { class: "ml-extras" },
-          r.notes ? h("section", { class: "m-card ml-notes" }, h("h2", { class: "m-section-title", lang: getLang() }, t("Notes")), h("p", {}, r.notes)) : null,
-          r.nutrition ? h("section", { class: "m-card ml-nutrition", lang: getLang() }, h("h2", { class: "m-section-title" }, t("Nutrition per Serving")),
-            h("div", { class: "m-kpis" }, [["kcal", "kcal", ""], ["protein", "Protein", " g"], ["carbs", "Carbs", " g"], ["fat", "Fat", " g"]].filter(([k]) => r.nutrition[k] != null)
-              .map(([k, label, u]) => h("div", { class: "m-kpi" }, h("b", {}, `${num(r.nutrition[k], 0)}${u}`), h("span", {}, t(label))))),
-            h("p", { class: "m-hint" }, t("As written in the recipe; not recalculated."))) : null) : null),
+          r.notes ? h("section", { class: "m-card ml-notes" }, h("h2", { class: "m-section-title", lang: getLang() }, t("Notes")), h("p", {}, r.notes)) : null)),
       h("div", { class: "m-strip ml-strip", role: "region", "aria-label": t("Servings"), lang: getLang() }, stepper(r, { cls: "ml-stripstep" }))));
   }
 

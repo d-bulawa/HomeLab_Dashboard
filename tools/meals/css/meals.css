@@ -115,9 +115,9 @@ a.m-btn, a.m-pill { text-decoration: none; }
 .ml-rinfo { display: flex; flex-direction: column; gap: 12px; }
 .ml-rtitle { margin: 0; font: 800 34px/1.1 var(--font-sans); letter-spacing: -0.025em; }
 .ml-rdesc { margin: 0; font: 400 16px/1.5 var(--font-sans); color: var(--text-2); }
-.ml-taglist { display: flex; flex-wrap: wrap; gap: 6px; }
+.ml-taglist { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ml-taglist .ml-stars { margin-left: 4px; }
 .ml-facts { padding: 0; margin: 0 -3px; }
-.ml-rateline { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .ml-stars { display: inline-flex; gap: 2px; }
 .ml-star { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--border); cursor: pointer; }
 .ml-star svg { width: 22px; height: 22px; fill: currentColor; stroke: none; }
@@ -127,8 +127,8 @@ a.m-btn, a.m-pill { text-decoration: none; }
 .ml-source a { color: var(--accent-text); display: inline-flex; align-items: center; gap: 4px; }
 .ml-source svg { width: 13px; height: 13px; }
 .ml-rbody { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
-.ml-ingcard, .ml-stepcard, .ml-notes, .ml-nutrition { padding: 18px 20px; }
-.ml-ingcard:hover, .ml-stepcard:hover, .ml-notes:hover, .ml-nutrition:hover { border-color: var(--line); }
+.ml-ingcard, .ml-stepcard, .ml-notes { padding: 18px 20px; }
+.ml-ingcard:hover, .ml-stepcard:hover, .ml-notes:hover { border-color: var(--line); }
 .ml-ingcard { position: sticky; top: 104px; }
 .ml-inghead { display: flex; flex-direction: column; gap: 10px; margin-bottom: 4px; }
 .ml-inghead .m-section-title { margin: 0; }
@@ -145,10 +145,11 @@ a.m-btn, a.m-pill { text-decoration: none; }
 .m-ing-pop { white-space: normal; }
 .ml-popsub { font-size: 11px; color: var(--muted); }
 .ml-temp { font-weight: 650; text-decoration: underline dotted 1.5px; text-underline-offset: 3px; cursor: help; }
-.ml-extras { grid-column: 2; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+.ml-rmain { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .ml-notes p { margin: 0; font: 400 14.5px/1.6 var(--font-sans); white-space: pre-line; }
-.ml-nutrition .m-kpis { margin: 0 -3px; }
-.ml-nutrition .m-hint { margin: 8px 0 0; }
+.ml-nutrition { display: flex; flex-direction: column; gap: 4px; }
+.ml-nutrihead { font: 600 10px/1.3 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); cursor: help; }
+.ml-nutrition .m-kpis { padding: 0; margin: 0 -3px; }
 .ml-strip { display: none; }
 
 /* ── editor ── */
@@ -320,7 +321,6 @@ body[data-page="cook"] .ml-stage { padding: 0; max-width: none; }
 @media (max-width: 900px) {
   .ml-rbody { grid-template-columns: 1fr; }
   .ml-ingcard { position: static; }
-  .ml-extras { grid-column: auto; }
   .ml-save { display: none; }
 }
 @media (max-width: 760px) {
@@ -371,7 +371,7 @@ body[data-page="cook"] .ml-stage { padding: 0; max-width: none; }
   .ml-fab svg { width: 24px; height: 24px; }
   .ml-rtitle { font-size: 26px; }
   .ml-pagehero { margin: 0 -12px; border-radius: 0; }
-  .ml-ingcard, .ml-stepcard, .ml-notes, .ml-nutrition, .ml-esec { padding: 14px; border-radius: var(--radius-lg); }
+  .ml-ingcard, .ml-stepcard, .ml-notes, .ml-esec { padding: 14px; border-radius: var(--radius-lg); }
   .ml-ingcard .ml-inghead .m-servings { display: none; }
   .ml-version { display: none; }
   .ml-strip { display: flex; position: fixed; left: 10px; right: 10px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 15; }

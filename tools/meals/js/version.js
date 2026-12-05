@@ -7,5 +7,7 @@
 // 0.2.0  Phase 2: shopping list, week plan, cooking mode with timers and wake lock, recipe
 //        import from web pages (via the meals server) or pasted text; cups are never
 //        converted; bottom tab bar on phones.
+// 0.2.1  Recipe page: notes under the steps, nutrition and rating in the header; card
+//        KPI "Level" ("Niveau").
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.2.1";

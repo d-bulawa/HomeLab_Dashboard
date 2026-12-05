@@ -47,7 +47,7 @@ export const DE = {
   "Reset Filters": "Filter zurücksetzen", "Show Recipes": "Rezepte zeigen", "No Matching Recipes": "Keine passenden Rezepte",
   "Try fewer filters or another word.": "Versuche weniger Filter oder ein anderes Wort.", "Best Matches": "Beste Treffer",
   "Remove from Favorites": "Aus Favoriten entfernen", "Add to Favorites": "Zu Favoriten hinzufügen",
-  "Rating: {n} of 5": "Bewertung: {n} von 5", "Time": "Zeit", "Difficulty": "Schwierigkeit", "Untitled Recipe": "Rezept ohne Titel", "Uses {n} of {m}": "{n} von {m} enthalten",
+  "Rating: {n} of 5": "Bewertung: {n} von 5", "Time": "Zeit", "Difficulty": "Schwierigkeit", "Level": "Niveau", "Untitled Recipe": "Rezept ohne Titel", "Uses {n} of {m}": "{n} von {m} enthalten",
 
   // recipe page
   "Amounts for {n} {unit}": "Mengen für {n} {unit}", "Servings: {unit}": "Menge: {unit}", "Fewer": "Weniger",

@@ -44,7 +44,7 @@ export function kpis(r) {
   return h("div", { class: "m-kpis" },
     h("div", { class: "m-kpi" }, h("b", {}, m ? formatMinutes(m, getLang()) : "–"), h("span", {}, t("Time"))),
     h("div", { class: "m-kpi" }, h("b", {}, num(r.yield.amount)), h("span", {}, yieldLabel(r.yield))),
-    h("div", { class: "m-kpi" }, h("b", {}, r.level ? t(LEVELS[r.level]) : "–"), h("span", {}, t("Difficulty"))));
+    h("div", { class: "m-kpi" }, h("b", {}, r.level ? t(LEVELS[r.level]) : "–"), h("span", {}, t("Level"))));
 }
 
 export function recipeCard(app, r, { groupBy, uses, wanted } = {}) {
