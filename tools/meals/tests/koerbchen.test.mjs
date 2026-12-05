@@ -89,3 +89,24 @@ test("dump → book with photos, valid and stable", () => {
   assert.deepEqual(bookFromKoerbchen(data).book.recipes, book.recipes);
   assert.throws(() => bookFromKoerbchen({ format: "mace-meals" }));
 });
+
+test("Körbchen unit words: (n) forms, amount and optional words, plain list headings", () => {
+  assert.equal(unitOf({ name: "Zehe(n)" }, 2), "clove");
+  assert.equal(unitOf({ name: "Dose(n)" }), "can");
+  assert.equal(unitOf({ name: "Prise(n)" }), "pinch");
+  assert.equal(unitOf({ name: "Stange(n)" }, 1), "Stange");
+  assert.equal(unitOf({ name: "Stange(n)" }, 3), "Stangen");
+  assert.equal(unitOf({ name: "Pck." }), "pack");
+  const r = fromKoerbchen({ id: "u", title: "Test", ingredientLists: [
+    { title: "Zutaten", ingredients: [{ id: "a", amount: null, unit: { name: "etwas" }, product: { name: "Pfeffer" } }, { id: "b", amount: 1, unit: { name: "evtl." }, product: { name: "Chili" } }] },
+    { title: "Für die Soße:", ingredients: [{ id: "c", amount: 2, unit: { name: "Kugel(n)" }, product: { name: "Mozzarella" } }] }] });
+  const [a, b, c] = r.ingredients;
+  assert.deepEqual([a.group, a.amount, a.unit], ["", { text: "etwas" }, ""]);
+  assert.deepEqual([b.optional, b.unit, b.amount], [true, "", { min: 1 }]);
+  assert.deepEqual([c.group, c.unit], ["Für die Soße", "Kugeln"]);
+});
+
+test("Körbchen categories such as Auflauf or Geflügel count as mains", () => {
+  assert.equal(fromKoerbchen({ id: "c", title: "Zucchini-Auflauf", categories: ["Auflauf"] }).category, "mains");
+  assert.equal(fromKoerbchen({ id: "d", title: "Käsekuchen", categories: ["Kuchen"] }).category, "baking");
+});

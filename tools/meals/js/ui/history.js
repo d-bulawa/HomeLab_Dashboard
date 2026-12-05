@@ -91,7 +91,7 @@ export function importArchive(app) {
             return h("div", { class: "m-row" }, h("span", { lang: mine.lang }, mine.title, h("small", { class: "ml-logwho" }, ` · ${formatStamp(mine.updated)} → ${formatStamp(theirs.updated)}`)), sw);
           }))] : null);
     } catch (err) {
-      clear(status, h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Not a Mace Meals Archive: {msg}", { msg: t(err?.message || "") })));
+      clear(status, h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Could Not Read the File: {msg}", { msg: t(err?.message || "") })));
     }
   });
   let closeDlg = null;

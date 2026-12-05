@@ -62,7 +62,7 @@ const CATEGORY_WORDS = [
   ["breakfast", /frühstück|breakfast|brunch/i], ["starters", /vorspeise|starter|appetizer|snack/i], ["soups", /suppe|eintopf|soup|stew/i],
   ["salads", /salat|salad/i], ["desserts", /dessert|nachspeise|nachtisch|pudding/i], ["baking", /backen|kuchen|gebäck|brot|bread|cake|baking|cookie|torte/i],
   ["drinks", /getränk|drink|cocktail|smoothie|beverage/i], ["sides", /beilage|side/i], ["basics", /grundrezept|sauce|soße|dip|basic/i],
-  ["mains", /hauptgericht|hauptspeise|main|dinner|abendessen|mittagessen|lunch|entree/i],
+  ["mains", /hauptgericht|hauptspeise|main|dinner|abendessen|mittagessen|lunch|entree|auflauf|gratin|pasta|nudel|one ?pot|geflügel|hähnchen|rind|schwein|fleisch|fisch|casserole|chicken|beef|pork/i],
 ];
 export function categoryOf(...texts) {
   const s = texts.flat().filter(Boolean).join(" ");

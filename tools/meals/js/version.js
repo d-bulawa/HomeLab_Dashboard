@@ -11,5 +11,8 @@
 //        KPI "Level" ("Niveau").
 // 0.3.0  Import from Körbchen: import/koerbchen-export.js saves your recipes in the browser,
 //        the archive import reads that file.
+// 0.3.1  Körbchen import: more unit words ("Zehe(n)", "etwas", "evtl."), plain "Zutaten"
+//        lists ungrouped, Auflauf/Pasta/… as mains, photos past the cache and from thumbnails;
+//        clearer message for a file that cannot be read.
 
-export const VERSION = "0.3.0";
+export const VERSION = "0.3.1";

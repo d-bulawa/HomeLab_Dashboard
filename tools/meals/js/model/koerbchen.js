@@ -22,13 +22,22 @@ const arr = (v) => (Array.isArray(v) ? v : []);
 const pos = (v) => (typeof v === "number" && isFinite(v) && v > 0 ? v : null);
 const safeId = (v) => str(v).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60);
 
-/** Unit object ({ id, name }) or text → Mace unit code, or the text itself when unknown. */
-export function unitOf(u) {
+/** Unit object ({ id, name }) or text → Mace unit code; unknown units stay as text, with
+ *  Körbchen's "Zehe(n)" style written out for the amount ("Stange" / "Stangen"). */
+export function unitOf(u, amount = 1) {
   const name = str(u && typeof u === "object" ? u.name : u);
   const id = str(u && typeof u === "object" ? u.id : "");
   if (!name && !id) return "";
-  return unitFromWord(name) || unitFromWord(id) || name || id;
+  const m = /^(.+?)\((\w{1,3})\)$/.exec(name); // "Zehe(n)" → "Zehe" + "n"
+  const one = m ? m[1].trim() : name, many = m ? one + m[2] : name;
+  return unitFromWord(name) || unitFromWord(one) || unitFromWord(many) || unitFromWord(id) || (amount > 1 ? many : one) || id;
 }
+
+// Words Körbchen keeps as a unit that are really about the amount
+const AMOUNT_WORDS = /^(etwas|n\. ?b\.|nach belieben|nach geschmack|some|to taste)$/i;
+const OPTIONAL_WORDS = /^(evtl\.?|eventuell|optional|wahlweise)$/i;
+// List headings that only say "ingredients" are no group
+const PLAIN_LIST = /^(zutaten|ingredients|zutatenliste)$/i;
 
 /** "Zwiebel, fein gewürfelt" → { name: "Zwiebel", note: "fein gewürfelt" }. */
 function nameNote(product) {
@@ -48,12 +57,17 @@ export function fromKoerbchen(doc, { photo = null } = {}) {
   const lists = arr(doc?.ingredientLists);
   const ingredients = [];
   lists.forEach((l, li) => {
-    const group = lists.length > 1 || str(l?.title) ? str(l?.title) : "";
+    const title = str(l?.title).replace(/\s*:$/, "");
+    const group = PLAIN_LIST.test(title) ? "" : title;
     arr(l?.ingredients).forEach((i, ii) => {
       const { name, note } = nameNote(i?.product);
       if (!name) return;
-      const amount = pos(i?.amount);
-      ingredients.push({ id: `i_kb_${safeId(i?.id) || `${li}_${ii}`}`, group, amount: amount == null ? null : { min: amount }, unit: unitOf(i?.unit), name, note });
+      const n = pos(i?.amount);
+      const word = str(i?.unit && typeof i.unit === "object" ? i.unit.name : i?.unit);
+      const ing = { id: `i_kb_${safeId(i?.id) || `${li}_${ii}`}`, group, amount: n == null ? null : { min: n }, unit: unitOf(i?.unit, n || 1), name, note, optional: false };
+      if (AMOUNT_WORDS.test(word)) { ing.unit = ""; if (n == null) ing.amount = { text: word }; }
+      else if (OPTIONAL_WORDS.test(word)) { ing.unit = ""; ing.optional = true; }
+      ingredients.push(ing);
     });
   });
   const steps = arr(doc?.instructions).map((s, si) => ({ id: `s_kb_${safeId(s?.id) || si}`, title: str(s?.title), text: str(s?.text) }))
@@ -82,7 +96,7 @@ export function fromKoerbchen(doc, { photo = null } = {}) {
 
 /** A Körbchen dump → { book, photos: Map(fileId → data URL) } (photos still as data URLs). */
 export function bookFromKoerbchen(data) {
-  if (data?.format !== KOERBCHEN_FORMAT || !Array.isArray(data.recipes)) throw new Error("Not a Körbchen export");
+  if (data?.format !== KOERBCHEN_FORMAT || !Array.isArray(data.recipes)) throw new Error("Neither a Mace Meals archive nor a Körbchen export.");
   const book = emptyBook();
   const photos = new Map();
   for (const doc of data.recipes) {

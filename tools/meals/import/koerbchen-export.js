@@ -53,10 +53,19 @@
 
   // ── photos: first image of each recipe, centre 2:1, at most 1600 px wide ──
   const toDataUrl = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
-  async function photo(url) {
-    const res = await fetch(url, { credentials: "omit" });
+  // The app has usually shown these images already; a cached copy loaded without CORS
+  // cannot be read, so every request goes past the cache. Thumbnails are tried after the
+  // original (largest first). Sites that do not allow it (no CORS) give no photo.
+  async function load(url) {
+    const res = await fetch(url, { credentials: "omit", cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const bmp = await createImageBitmap(await res.blob());
+    return createImageBitmap(await res.blob());
+  }
+  async function photo(img) {
+    const thumbs = Object.entries(img.thumbnails || {}).sort((x, y) => parseInt(y[0]) - parseInt(x[0])).map(([, u]) => u);
+    let bmp = null;
+    for (const url of [img.url, ...thumbs].filter(Boolean)) { try { bmp = await load(url); break; } catch { /* next */ } }
+    if (!bmp) throw new Error("no photo");
     const sw = Math.min(bmp.width, bmp.height * 2), sh = sw / 2;
     const w = Math.min(1600, Math.round(sw));
     const c = document.createElement("canvas");
@@ -72,11 +81,11 @@
   const queue = recipes.filter((r) => Array.isArray(r.images) && r.images[0]?.url);
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let r; (r = queue.shift());) {
-      try { photos[r.id] = await photo(r.images[0].url); } catch { failed++; }
+      try { photos[r.id] = await photo(r.images[0]); } catch { failed++; }
       if (++done % 10 === 0) log(`${done} photos…`);
     }
   }));
-  if (failed) log(`${failed} photos could not be loaded; those recipes are exported without a photo.`);
+  if (failed) log(`${failed} photos could not be loaded (the website does not allow it); those recipes are exported without a photo.`);
 
   // ── download ──
   const data = { format: "koerbchen-dump", version: 1, exported: new Date().toISOString(), recipes, photos };

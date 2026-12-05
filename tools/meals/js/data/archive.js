@@ -26,11 +26,11 @@ export async function exportArchive(book, fileBlob, onProgress) {
 /** Reads an archive file → { book, photos: Map(id → Blob) }. Throws on anything else. */
 export async function readArchive(file) {
   let data;
-  try { data = JSON.parse(await file.text()); } catch { throw new Error("Not a Mace Meals archive"); }
+  try { data = JSON.parse(await file.text()); } catch { throw new Error("The file is not valid JSON."); }
   let book, urls;
   if (data?.format === KOERBCHEN_FORMAT) ({ book, photos: urls } = bookFromKoerbchen(data));
   else if (data?.format === FORMAT && data.book) { book = validateBook(data.book); urls = Object.entries(data.photos || {}); }
-  else throw new Error("Not a Mace Meals archive");
+  else throw new Error("Neither a Mace Meals archive nor a Körbchen export.");
   const photos = new Map();
   for (const [id, url] of urls) {
     const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(url));
