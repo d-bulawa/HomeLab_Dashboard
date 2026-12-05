@@ -37,11 +37,13 @@ export function unitOf(u, amount = 1) {
 const AMOUNT_WORDS = /^(etwas|n\. ?b\.|nach belieben|nach geschmack|some|to taste)$/i;
 const OPTIONAL_WORDS = /^(evtl\.?|eventuell|optional|wahlweise)$/i;
 // List headings that only say "ingredients" are no group
-const PLAIN_LIST = /^(zutaten|ingredients|zutatenliste)$/i;
+const PLAIN_LIST = /^(zutaten|ingredients|zutatenliste|(für )?\d+ (personen|portionen|stück))$/i;
 
 /** "Zwiebel, fein gewürfelt" → { name: "Zwiebel", note: "fein gewürfelt" }. */
-function nameNote(product) {
-  const text = str(product && typeof product === "object" ? product.name : product);
+export function nameNote(product, amount = 1) {
+  // Körbchen writes plural endings in brackets: "Karotte(n)", "Ei(er)", "Zwiebel(n), rot"
+  const text = str(product && typeof product === "object" ? product.name : product)
+    .replace(/([a-zäöüß])\((n|en|e|er|s|nen)\)/gi, (_, c, end) => (amount > 1 ? c + end : c));
   const m = /^([^,(]+?)\s*(?:,\s*(.+)|\((.+)\))$/.exec(text);
   return m ? { name: m[1].trim(), note: (m[2] || m[3] || "").trim() } : { name: text, note: "" };
 }
@@ -60,9 +62,9 @@ export function fromKoerbchen(doc, { photo = null } = {}) {
     const title = str(l?.title).replace(/\s*:$/, "");
     const group = PLAIN_LIST.test(title) ? "" : title;
     arr(l?.ingredients).forEach((i, ii) => {
-      const { name, note } = nameNote(i?.product);
-      if (!name) return;
       const n = pos(i?.amount);
+      const { name, note } = nameNote(i?.product, n || 1);
+      if (!name) return;
       const word = str(i?.unit && typeof i.unit === "object" ? i.unit.name : i?.unit);
       const ing = { id: `i_kb_${safeId(i?.id) || `${li}_${ii}`}`, group, amount: n == null ? null : { min: n }, unit: unitOf(i?.unit, n || 1), name, note, optional: false };
       if (AMOUNT_WORDS.test(word)) { ing.unit = ""; if (n == null) ing.amount = { text: word }; }

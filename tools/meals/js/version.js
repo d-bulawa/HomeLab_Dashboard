@@ -16,5 +16,7 @@
 //        clearer message for a file that cannot be read.
 // 0.3.2  Recipe cards: a click on the title or rating chip opens the recipe (no text
 //        selection).
+// 0.3.3  Körbchen import: "Karotte(n)" becomes "Karotte"/"Karotten" by amount, serving
+//        headings ("3 Personen") are no ingredient group.
 
-export const VERSION = "0.3.2";
+export const VERSION = "0.3.3";

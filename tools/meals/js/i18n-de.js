@@ -119,7 +119,7 @@ export const DE = {
   "Preparing the Archive…": "Archiv wird vorbereitet…", "Archive exported.": "Archiv exportiert.", "Export Failed: {msg}": "Export fehlgeschlagen: {msg}",
   "Import": "Importieren", "{a} new, {c} changed, {s} unchanged.": "{a} neu, {c} geändert, {s} unverändert.", "Nothing is deleted. You can undo the import.": "Nichts wird gelöscht. Der Import lässt sich rückgängig machen.",
   "Changed Recipes: Use the Archive's Version?": "Geänderte Rezepte: Version aus dem Archiv nehmen?", "Use the Archive's Version of {title}": "Version aus dem Archiv für {title} nehmen",
-  "Could Not Read the File: {msg}": "Datei nicht lesbar: {msg}", "Set the Cuisine of {n} Recipes": "Küche bei {n} Rezepten eingetragen", "The file is not valid JSON.": "Die Datei ist kein gültiges JSON.", "Neither a Mace Meals archive nor a Körbchen export.": "Weder ein Mace-Meals-Archiv noch ein Körbchen-Export.", "Uploading Photos…": "Fotos werden hochgeladen…",
+  "Could Not Read the File: {msg}": "Datei nicht lesbar: {msg}", "Set the Cuisine of {n} Recipes": "Küche bei {n} Rezepten eingetragen", "Filled In Details of {n} Recipes": "Angaben bei {n} Rezepten ergänzt", "The file is not valid JSON.": "Die Datei ist kein gültiges JSON.", "Neither a Mace Meals archive nor a Körbchen export.": "Weder ein Mace-Meals-Archiv noch ein Körbchen-Export.", "Uploading Photos…": "Fotos werden hochgeladen…",
   "Archive imported.": "Archiv importiert.", "Import Failed: {msg}": "Import fehlgeschlagen: {msg}",
   "A JSON file exported from Mace Meals, or a Körbchen export, with recipes and photos.": "Eine aus Mace Meals exportierte JSON-Datei oder ein Körbchen-Export, mit Rezepten und Fotos.", "Choose Archive": "Archiv auswählen",
 

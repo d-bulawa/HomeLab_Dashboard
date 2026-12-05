@@ -1,7 +1,7 @@
 // Körbchen export → Mace Meals book (node --test, no dependencies).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fromKoerbchen, bookFromKoerbchen, unitOf, KOERBCHEN_FORMAT } from "../js/model/koerbchen.js";
+import { fromKoerbchen, bookFromKoerbchen, unitOf, nameNote, KOERBCHEN_FORMAT } from "../js/model/koerbchen.js";
 import { validateBook } from "../js/model/recipe.js";
 
 const PNG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==";
@@ -109,4 +109,14 @@ test("Körbchen unit words: (n) forms, amount and optional words, plain list hea
 test("Körbchen categories such as Auflauf or Geflügel count as mains", () => {
   assert.equal(fromKoerbchen({ id: "c", title: "Zucchini-Auflauf", categories: ["Auflauf"] }).category, "mains");
   assert.equal(fromKoerbchen({ id: "d", title: "Käsekuchen", categories: ["Kuchen"] }).category, "baking");
+});
+
+test("plural endings in brackets follow the amount; serving headings are no group", () => {
+  assert.deepEqual(nameNote({ name: "Karotte(n)" }, 2), { name: "Karotten", note: "" });
+  assert.deepEqual(nameNote({ name: "Karotte(n)" }, 1), { name: "Karotte", note: "" });
+  assert.deepEqual(nameNote({ name: "Ei(er), Größe M" }, 4), { name: "Eier", note: "Größe M" });
+  assert.deepEqual(nameNote({ name: "Zwiebel(n), rot" }, 1), { name: "Zwiebel", note: "rot" });
+  assert.deepEqual(nameNote({ name: "Sahne (30 %)" }, 1), { name: "Sahne", note: "30 %" });
+  const r = fromKoerbchen({ id: "p", title: "T", ingredientLists: [{ title: "3 Personen", ingredients: [{ id: "a", amount: 2, product: { name: "Karotte(n)" } }] }] });
+  assert.deepEqual([r.ingredients[0].group, r.ingredients[0].name, r.ingredients[0].note], ["", "Karotten", ""]);
 });
