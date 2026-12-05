@@ -9,5 +9,7 @@
 //        converted; bottom tab bar on phones.
 // 0.2.1  Recipe page: notes under the steps, nutrition and rating in the header; card
 //        KPI "Level" ("Niveau").
+// 0.3.0  Import from Körbchen: import/koerbchen-export.js saves your recipes in the browser,
+//        the archive import reads that file.
 
-export const VERSION = "0.2.1";
+export const VERSION = "0.3.0";

@@ -1,9 +1,11 @@
 // Export and import: one JSON file with every recipe and its photos (base64), readable
 // without this tool. { format: "mace-meals", version: 1, exported, book, photos: { id: dataUrl } }
 // Import merges by recipe id: new recipes are added, recipes with the same id and different
-// content are reported so the user picks per recipe.
+// content are reported so the user picks per recipe. A Körbchen export (model/koerbchen.js)
+// is read the same way.
 
 import { validateBook } from "../model/recipe.js";
+import { bookFromKoerbchen, KOERBCHEN_FORMAT } from "../model/koerbchen.js";
 
 export const FORMAT = "mace-meals";
 
@@ -25,10 +27,12 @@ export async function exportArchive(book, fileBlob, onProgress) {
 export async function readArchive(file) {
   let data;
   try { data = JSON.parse(await file.text()); } catch { throw new Error("Not a Mace Meals archive"); }
-  if (data?.format !== FORMAT || !data.book) throw new Error("Not a Mace Meals archive");
-  const book = validateBook(data.book);
+  let book, urls;
+  if (data?.format === KOERBCHEN_FORMAT) ({ book, photos: urls } = bookFromKoerbchen(data));
+  else if (data?.format === FORMAT && data.book) { book = validateBook(data.book); urls = Object.entries(data.photos || {}); }
+  else throw new Error("Not a Mace Meals archive");
   const photos = new Map();
-  for (const [id, url] of Object.entries(data.photos || {})) {
+  for (const [id, url] of urls) {
     const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(url));
     if (!m || !book.files[id]) continue;
     const bin = atob(m[2]);

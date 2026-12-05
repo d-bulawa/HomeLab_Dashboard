@@ -121,7 +121,7 @@ export const DE = {
   "Changed Recipes: Use the Archive's Version?": "Geänderte Rezepte: Version aus dem Archiv nehmen?", "Use the Archive's Version of {title}": "Version aus dem Archiv für {title} nehmen",
   "Not a Mace Meals Archive: {msg}": "Kein Mace-Meals-Archiv: {msg}", "Not a Mace Meals archive": "Kein Mace-Meals-Archiv", "Uploading Photos…": "Fotos werden hochgeladen…",
   "Archive imported.": "Archiv importiert.", "Import Failed: {msg}": "Import fehlgeschlagen: {msg}",
-  "A JSON file exported from Mace Meals, with recipes and photos.": "Eine aus Mace Meals exportierte JSON-Datei mit Rezepten und Fotos.", "Choose Archive": "Archiv auswählen",
+  "A JSON file exported from Mace Meals, or a Körbchen export, with recipes and photos.": "Eine aus Mace Meals exportierte JSON-Datei oder ein Körbchen-Export, mit Rezepten und Fotos.", "Choose Archive": "Archiv auswählen",
 
   // states, banners, errors
   "Skip to Content": "Zum Inhalt springen", "Loading the Recipes…": "Rezepte werden geladen…",

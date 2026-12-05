@@ -127,7 +127,7 @@ export function importArchive(app) {
   const { close } = openDialog({
     title: t("Import Archive"),
     content: (close) => [h("div", { class: "ml-dialogbody" },
-      h("p", { class: "m-hint" }, t("A JSON file exported from Mace Meals, with recipes and photos.")),
+      h("p", { class: "m-hint" }, t("A JSON file exported from Mace Meals, or a Körbchen export, with recipes and photos.")),
       h("label", { class: "m-btn", "data-variant": "ghost", tabindex: "0", onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileIn.click(); } } }, icon("upload"), t("Choose Archive"), fileIn),
       status),
       h("div", { class: "ml-dialogbar" }, h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => close() }, t("Cancel")), go)],
