@@ -14,5 +14,7 @@
 // 0.3.1  Körbchen import: more unit words ("Zehe(n)", "etwas", "evtl."), plain "Zutaten"
 //        lists ungrouped, Auflauf/Pasta/… as mains, photos past the cache and from thumbnails;
 //        clearer message for a file that cannot be read.
+// 0.3.2  Recipe cards: a click on the title or rating chip opens the recipe (no text
+//        selection).
 
-export const VERSION = "0.3.1";
+export const VERSION = "0.3.2";

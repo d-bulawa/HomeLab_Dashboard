@@ -94,6 +94,8 @@ a.m-btn, a.m-pill { text-decoration: none; }
 .ml-cardlink { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .ml-cardlink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ml-rcard .m-fav { z-index: 3; }
+/* title and rating chip sit above the card link (z-index 2): let clicks fall through to it */
+.ml-rcard .m-card-title, .ml-rcard .m-rating { pointer-events: none; user-select: none; }
 .ml-rcard .m-card-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.9em; }
 .ml-uses { padding: 0 8px 4px; }
 .ml-filters { display: flex; flex-direction: column; gap: 6px; padding: 6px 12px 12px; }
