@@ -7,7 +7,7 @@ Ein Compose-File, zwei Umgebungen: **Staging** (Windows-PC) und **Live** (DS225+
 
 ```
 HomeLab_Dashboard/
-├── docker-compose.yml     Homepage + read-only Docker-Socket-Proxy
+├── docker-compose.yml     Homepage + read-only Docker-Socket-Proxy + family-api + meals-api
 ├── .env.example           Vorlage → als .env kopieren (Secrets, URLs)
 ├── config/
 │   ├── settings.yaml      Layout, Theme, Sprache
@@ -22,10 +22,13 @@ HomeLab_Dashboard/
 │   └── fav-icons/         weiße Tool-Icons für die Favoriten-Kacheln
 ├── tools/
 │   ├── design/            tokens.css + bundle.css aus dem Design System (für eigene Tools)
+│   ├── shared/            gemeinsame Module der Tools (DOM, Adressen, Sprache/Theme, Popover, Profil-Zeilen)
 │   ├── family/            Mace Family: Stammbaum (HTML/CSS/JS, kein Build)
+│   ├── meals/             Mace Meals: Rezepte (HTML/CSS/JS, kein Build)
 │   └── music-player/      eigener Music Player für Music Assistant (HTML/CSS/JS, kein Build)
-├── family-api/            Backend für Mace Family (eine Datei, nur Node-Bordmittel)
+├── family-api/            Backend für Mace Family und Mace Meals (eine Datei, nur Node-Bordmittel)
 ├── family-data/           Stammbaum-Daten auf dem Host (nicht im Repo, siehe .gitignore)
+├── meals-data/            Rezepte und Fotos auf dem Host (nicht im Repo)
 └── icons/                 eigene Icons (optional)
 ```
 
@@ -167,7 +170,7 @@ Eigene Oberfläche für Music Assistant im Look des Dashboards: links Titelliste
 
 Stammbaum der Familie im Look des Dashboards: Baumansicht mit semantischem Zoom (nah: Karten mit Foto und Daten, weiter weg: nur Namen, ganz weit: Punkte), Minikarte, Fokus auf eine Person („Meine Familie“ mit Erweiterungen wie Großeltern oder Familie der Partner:in, andere abgeblendet oder ausgeblendet), Listenansicht, Suche, Detail- und Bearbeitungsansicht, Anhänge (Urkunden, Briefe, Fotos), Verknüpfung mit Personen in Immich und am rechten Rand dezente Jahreszahlen mit Kurzinfos zur Zeit (je nach Zoom Jahrzehnte oder Jahre). In der Detailansicht stehen Ereignisse rund um die Geburt. Reines HTML/CSS/JS (ES-Module), kein Build, keine externen Dienste, keine Telemetrie.
 
-- **Aufruf:** Karte „Mace Family“ in der Gruppe Media, Adresse `/tools/family/index.html`. Gleiche Origin wie das Dashboard, deshalb übernimmt das Tool Sprache (`np-lang`) und Hell/Dunkel (`theme-mode`).
+- **Aufruf:** Karte „Family Tree“ (deutsch „Stammbaum“) in der Gruppe Home, Adresse `/tools/family/index.html`. Die Karte hieß früher „Mace Family“; gespeicherte Favoriten übernimmt `custom.js` (`renamedServices`). Gleiche Origin wie das Dashboard, deshalb übernimmt das Tool Sprache (`np-lang`) und Hell/Dunkel (`theme-mode`).
 - **Ohne Server testen:** `/tools/family/index.html?mock=1` lädt eine erfundene Familie (41 Personen, 5 Generationen, mit allen Sonderfällen: Adoption, Pflege- und Stiefkinder, Scheidung und zweite Ehe, Halbgeschwister, Zwillinge, unbekannte Eltern, ungenaue Daten, private Person). Nichts wird gespeichert. Zustände: `&state=empty`, `loading`, `offline`, `conflict`, `saveerror`; `&immich=off` simuliert ein nicht erreichbares Immich.
 - **Warum ein Backend:** Die Daten sind sensibel und sollen für alle Familienmitglieder gleich sein. Dateien unter `/tools/` liefert Homepage ohne Login aus, dort darf nichts Privates liegen. Deshalb speichert der Container `family-api` alles in `./family-data` und verlangt eine Anmeldung. Er läuft im offiziellen Image `node:22-alpine` ohne eigenes Image und ohne npm-Pakete, read-only, ohne Capabilities.
 - **Einrichten:**
@@ -180,7 +183,7 @@ Stammbaum der Familie im Look des Dashboards: Baumansicht mit semantischem Zoom 
   1. Dem PC in der FRITZ!Box eine feste IP geben (Heimnetz → Netzwerk → Gerät → „Immer die gleiche IPv4-Adresse zuweisen“), z. B. `192.168.178.30`.
   2. In `.env` auf dem PC: `HOMEPAGE_ALLOWED_HOSTS=localhost:3000,192.168.178.30:3000` und `FAMILY_ALLOWED_ORIGINS=http://localhost:3000,http://192.168.178.30:3000`, dazu `FAMILY_AUTH`, `FAMILY_HA_URL` (HA im LAN, z. B. `http://192.168.178.100:8123`) und optional das Notfall-Passwort `FAMILY_PASSWORD`. Dann `docker compose up -d`.
   3. Fragt Windows beim ersten Start nach der Firewall, Zugriff im **privaten** Netzwerk erlauben (Ports 3000 und 8787). Energieoptionen: Ruhezustand aus, solange der PC der Server ist, sonst ist das Tool für das iPad weg.
-  4. iPad: Safari → `http://192.168.178.30:3000` → Karte „Mace Family“ → Avatar → **Verbindung**: eigenes HA-Token einfügen (Home-Assistant-App → Profil → Sicherheit → Langlebige Zugriffstoken → kopieren). Optional Teilen → „Zum Home-Bildschirm“: Das Tool startet dann wie eine App, fragt dort aber einmal neu nach dem Token (eigener Speicher).
+  4. iPad: Safari → `http://192.168.178.30:3000` → Karte „Family Tree“ → Avatar → **Verbindung**: eigenes HA-Token einfügen (Home-Assistant-App → Profil → Sicherheit → Langlebige Zugriffstoken → kopieren). Optional Teilen → „Zum Home-Bildschirm“: Das Tool startet dann wie eine App, fragt dort aber einmal neu nach dem Token (eigener Speicher).
   5. Sicherung: `family-data` liegt auf dem PC, die automatischen Sicherungen im selben Ordner. Den Ordner zusätzlich regelmäßig woanders hin kopieren (USB-Stick, Cloud nur verschlüsselt) oder im Tool „…“ → Archiv exportieren.
 - **Ohne Installation per URL (GitHub Pages, Übergang bis zum NAS):** Der Workflow `.github/workflows/family-pages.yml` veröffentlicht bei jedem Push auf `main` (Änderungen unter `tools/family/`, `tools/design/`, Logo) **nur den Code** des Tools nach GitHub Pages, mit `config.json` = `{ "storage": "local" }`. Dort läuft das Tool im **lokalen Modus**: Stammbaum, Dateien, Protokoll und Sicherungen liegen in der IndexedDB **dieses Browsers auf diesem Gerät**, es wird nichts gesendet. Es gibt keinen Abgleich zwischen Geräten, kein Immich und keine HA-Anmeldung (von einer https-Seite blockiert der Browser http-Adressen im LAN). Lokal ausprobieren: `/tools/family/index.html?store=local`.
   1. Einmalig einschalten: Repo → Settings → Pages → Source: **GitHub Actions**, dann Actions → „Mace Family (Pages)“ → Run workflow. Adresse: `https://<user>.github.io/<repo>/` (leitet auf `tools/family/index.html` weiter). Bei einem **privaten** Repo braucht Pages GitHub Pro/Team; die Seite selbst ist trotzdem öffentlich erreichbar (nur Code, `noindex`). Alternativ ein eigenes öffentliches Repo nur mit dem Tool.
@@ -245,6 +248,28 @@ Unter dem Dashboard steht eine dezente Zeile mit einem neuen US-Vokabelwort pro 
 - **Erweitern:** Einträge am Ende anhängen (oder die Datei durch eine längere Liste ersetzen). Neue Einträge am Ende verschieben die bisherige Reihenfolge nicht.
 - **Sprache:** Beschriftung und Button folgen dem EN/DE-Schalter, die Erklärung bleibt immer englisch.
 
+## Mace Meals (`tools/meals/` + `meals-api`)
+
+Rezeptdatenbank der Familie im Look des Dashboards: Übersicht mit Suche, Filtern (Kochzeit, Küche, Schlagwörter, „Mit diesen Zutaten“) und Gruppierung (Kategorie, Küche, Hauptzutat, Kochzeit), Rezeptseite mit Portionen-Stepper, Zutaten mit Mengen und Schritten, Bearbeiten mit Autosave und Rückgängig. Reines HTML/CSS/JS (ES-Module), kein Build, keine externen Dienste, keine Telemetrie.
+
+- **Aufruf:** Karte „Meals“ (deutsch „Rezepte“) in der Gruppe Home, Adresse `/tools/meals/index.html`. Gleiche Origin wie das Dashboard, deshalb übernimmt das Tool Sprache (`np-lang`) und Hell/Dunkel (`theme-mode`). Die Sprache eines Rezepts ist davon unabhängig (Feld im Rezept); Zahlen und Einheiten folgen der Oberflächensprache („EL“/„Tbsp“).
+- **Backend:** eigener Container `meals-api` mit demselben `family-api/server.mjs` (`MACE_COLLECTION=meals`), Port 8788, Daten in `./meals-data` (`recipes.json`, `files/`, `backups/`, `changes.jsonl`). Einstellungen über die `MEALS_*`-Werte in `.env` (gleiche Bedeutung wie `FAMILY_*`): `MEALS_ALLOWED_ORIGINS`, `MEALS_AUTH` (`homeassistant` | `password` | `none`), `MEALS_HA_URL`, `MEALS_HA_USERS`, `MEALS_PASSWORD` (bei `homeassistant` Notfall-Passwort), `MEALS_MAX_FILE_MB` (15). Nur Fotos (JPG, PNG, WebP), Typ am Inhalt geprüft. Kein Immich.
+- **Einrichten:** `.env` ergänzen, `docker compose up -d`, `docker compose logs meals-api`. Im Tool: Avatar → **Verbindung**: Server leer lassen (= `http://<Dashboard-Host>:8788`) oder eintragen, dazu das **eigene** HA-Token (wie bei Mace Family). Optional `tools/meals/config.example.json` nach `config.json` kopieren (gitignored, nur Adressen, keine Tokens).
+- **Ohne Server:** `?mock=1` lädt Beispielrezepte (Zustände `&state=empty|loading|offline|conflict|saveerror`). `?store=local` bzw. `"storage": "local"` in `config.json` speichert nur im Browser (IndexedDB `mace-meals`); dann erinnert ein Hinweis nach 7 Tagen an den Export.
+- **Portionen und Einheiten:** Der Stepper rechnet alle Mengen sofort um (Bereiche wie „2–3“, Brüche wie ½ und ¾, „nach Geschmack“ bleibt stehen, Prisen und Spritzer skalieren nicht, Dosen und Päckchen nur ganzzahlig). Ein Tipp auf die Menge zeigt das Original. Im Profil schaltet **Einheiten** zwischen Metrisch und US um; das gilt für Mengen (Tassen ↔ Gramm über die Dichte der Zutat, falls eingetragen) und Ofentemperaturen im Schritttext (°C ↔ °F). Zeiten bleiben wie geschrieben.
+- **Zutaten im Schritt:** Wörter im Schritttext, die zu einer Zutat passen (auch Plural und Beugung, Aliasse), werden hervorgehoben; Maus darüber oder Tippen zeigt die umgerechnete Menge. Passt ein Wort zu mehreren Zutaten, bleibt es unmarkiert, bis jemand es im Editor verknüpft. Im Editor fügt `@` eine Zutat ein; erkannte Wörter stehen als Chips unter dem Schritt (× = „Keine Zutat“).
+- **Gemeinsam bearbeiten:** Jede Änderung wird nach kurzer Pause gespeichert. Hat jemand anderes inzwischen gespeichert, führt das Tool beide Stände zusammen; nur wenn beide dasselbe Rezept geändert haben, fragt es nach („Meine nehmen“ / „Deren behalten“). Verlauf und Sicherungen (mit Wiederherstellen) im Menü „…“. Export/Import als eine JSON-Datei mit Fotos; beim Import wird pro geändertem Rezept gefragt.
+- **Tests:** `node --test "tools/meals/tests/*.test.mjs"` (Einheiten, Mengen, Zutaten-Erkennung, Modell; ohne Abhängigkeiten). Oberfläche: `NODE_PATH=$(npm root -g) node tools/meals/tests/e2e.mjs [Ordner für Screenshots]` (Playwright global installiert; liefert die Dateien selbst aus, kein Server nötig).
+- **Phase 2 (noch nicht gebaut):** Import von Webseiten, Einkaufsliste, Kochmodus, Wochenplan.
+- **Version:** unten rechts klein eingeblendet; Stand in `tools/meals/js/version.js`.
+- **Design:** neue Bausteine (Rezeptkarte, Stepper, Zutatenliste, Schritte, Zutat-Hinweis, Vorschläge) stehen in `tools/design/bundle.css` und im Design System.
+
+## Gemeinsame Module (`tools/shared/`)
+
+`dom.js` (Elemente bauen), `net.js` (Adresse oder Pfad → http/ws, Mixed-Content-Prüfung), `prefs.js` (Sprache `np-lang`, Theme `theme-mode`), `popover.js` (Popover, Sheets, Toast; Präfix je Tool) und `profile.js` (Zeilen Dunkelmodus/Sprache im Profil). Family, Music Player und Meals binden sie relativ ein (`../../shared/…`). Änderungen dort betreffen alle Tools: danach alle drei mit `?mock=1` prüfen. Der Pages-Workflow kopiert den Ordner mit.
+
+---
+
 ## Grenzen & Fallstricke
 
 | Thema | Verhalten | Workaround |
@@ -270,3 +295,5 @@ Unter dem Dashboard steht eine dezente Zeile mit einem neuen US-Vokabelwort pro 
 | Mace Family „Familienserver nicht erreichbar“ | Container läuft nicht, Port falsch oder Adresse im Tool falsch | `docker compose logs family-api`; Adresse unter Avatar → Verbindung prüfen |
 | Mace Family „Nicht angemeldet“ / 403 | HA-Token falsch, HA-Benutzer nicht in `FAMILY_HA_USERS`, Dashboard-Adresse fehlt in `FAMILY_ALLOWED_ORIGINS` | Token neu anlegen; `.env` ergänzen und `docker compose up -d` |
 | Mace Family speichert nicht (500, „EACCES“) | `family-data` gehört nicht dem PUID-Benutzer | Ordner mit dem richtigen Benutzer anlegen bzw. `chown` |
+| Mace Meals „Meals Server Unreachable“ | Container `meals-api` läuft nicht, Port 8788 falsch oder Adresse im Tool falsch | `docker compose logs meals-api`; Adresse unter Avatar → Verbindung prüfen |
+| Mace Meals „Nicht angemeldet“ / 403 | HA-Token falsch, Benutzer nicht in `MEALS_HA_USERS`, Dashboard-Adresse fehlt in `MEALS_ALLOWED_ORIGINS` | `.env` ergänzen und `docker compose up -d` |

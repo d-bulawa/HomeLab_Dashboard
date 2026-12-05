@@ -1,5 +1,5 @@
 # Mace Family als Übergangslösung per URL (GitHub Pages), bis der NAS läuft.
-# Veröffentlicht NUR den Code des Tools (tools/family, tools/design, Logo), keine Daten:
+# Veröffentlicht NUR den Code des Tools (tools/family, tools/shared, tools/design, Logo), keine Daten:
 # Auf der Pages-Seite läuft das Tool im lokalen Modus ("storage": "local") und speichert
 # alles im Browser des jeweiligen Geräts (IndexedDB). Sicherung = Archiv-Export.
 # Einmalig einschalten: Settings › Pages › Source: GitHub Actions.
@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - "tools/family/**"
+      - "tools/shared/**"
       - "tools/design/**"
       - "images/logo.png"
       - ".github/workflows/family-pages.yml"
@@ -38,7 +39,7 @@ jobs:
         run: |
           set -eu
           mkdir -p _site/tools _site/images
-          cp -r tools/family tools/design _site/tools/
+          cp -r tools/family tools/shared tools/design _site/tools/
           cp images/logo.png _site/images/
           # lokale Konfiguration (config.json ist im Repo gitignored, hier nur der Speichermodus)
           rm -f _site/tools/family/config.json _site/tools/family/config.example.json

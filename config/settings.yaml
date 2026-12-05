@@ -33,6 +33,9 @@ layout:
   Smart Home:
     style: row
     columns: 3
+  Home:
+    style: row
+    columns: 3
   Media:
     style: row
     columns: 3

@@ -2,6 +2,8 @@
 // the same approach as I18N.de in config/custom.js. Language and theme are shared
 // with the dashboard through its localStorage keys (np-lang, theme-mode).
 
+import { initLang, getLang, setLang, initTheme, applyTheme, setTheme } from "../../shared/prefs.js";
+
 const DE = {
   "Music": "Musik",
   "Back to dashboard": "Zurück zum Dashboard",
@@ -162,42 +164,17 @@ const DE = {
 };
 
 const DICTS = { de: DE };
-let lang = "en";
 
-export function initLang() {
-  try { lang = localStorage.getItem("np-lang") === "de" ? "de" : "en"; } catch { lang = "en"; }
-  document.documentElement.lang = lang;
-  return lang;
-}
-export function getLang() { return lang; }
-export function setLang(l) {
-  lang = l === "de" ? "de" : "en";
-  try { localStorage.setItem("np-lang", lang); } catch { /* private mode */ }
-  document.documentElement.lang = lang;
-}
+export { initLang, getLang, setLang };
 
 /** Translate an exact English string and fill {placeholders}. */
 export function t(en, vars) {
-  let s = (DICTS[lang] && DICTS[lang][en]) || en;
+  let s = (DICTS[getLang()] && DICTS[getLang()][en]) || en;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
   return s;
 }
 
 /** Plural helper for "{n} tracks". */
-export function tn(n, one, many) { return t(n === 1 ? one : many, { n: n.toLocaleString(lang === "de" ? "de-DE" : "en-US") }); }
+export function tn(n, one, many) { return t(n === 1 ? one : many, { n: n.toLocaleString(getLang() === "de" ? "de-DE" : "en-US") }); }
 
-// Theme: Homepage stores "theme-mode" ("dark" | "light"); light is the default.
-export function initTheme() {
-  let mode = "light";
-  try { mode = localStorage.getItem("theme-mode") === "dark" ? "dark" : "light"; } catch { /* ignore */ }
-  applyTheme(mode);
-  return mode;
-}
-export function applyTheme(mode) {
-  document.documentElement.dataset.theme = mode;
-  document.documentElement.classList.toggle("dark", mode === "dark");
-}
-export function setTheme(mode) {
-  applyTheme(mode);
-  try { localStorage.setItem("theme-mode", mode); } catch { /* ignore */ }
-}
+export { initTheme, applyTheme, setTheme };

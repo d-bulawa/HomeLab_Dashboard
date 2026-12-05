@@ -1,22 +1,26 @@
-// Mace Family backend: one small Node process, built-in modules only (runs in the stock
-// node:22-alpine image, no build). Stores the family tree as JSON, uploaded files by
-// content hash, timestamped backups and a change log in FAMILY_DATA_DIR.
+// Mace backend: one small Node process, built-in modules only (runs in the stock
+// node:22-alpine image, no build). Stores one JSON document, uploaded files by content
+// hash, timestamped backups and a change log in the data folder. One script, two
+// collections, each in its own container with its own data folder:
+//   MACE_COLLECTION=family (default)  Mace Family: the family tree at /api/tree, FAMILY_* settings
+//   MACE_COLLECTION=meals             Mace Meals: the recipe book at /api/recipes, MEALS_* settings
+//                                     (same routes otherwise; images only, no Immich)
 //
 //   GET  /api/health                     no auth; { ok, auth, version, immich, emergency }
 //   GET  /api/whoami                     { name }
-//   GET  /api/tree                       tree JSON, ETag = version
+//   GET  /api/tree                       tree JSON, ETag = version          (meals: /api/recipes, key "book")
 //   PUT  /api/tree                       If-Match required; body { tree, changes: [{ summary }] }
 //                                        409 { version, tree } when the version moved on
 //   POST /api/files                      raw body, X-File-Name; type and size checked
 //   GET  /api/files/:id                  the file (nosniff, sandboxed)
-//   GET  /api/backups                    [{ id, at, size, people }]
+//   GET  /api/backups                    [{ id, at, size, people }]         (meals: recipes)
 //   POST /api/backups/:id/restore        snapshots the current state first
 //   GET  /api/changes?limit=             newest first
 //   GET|POST /api/immich/…               read-only allowlist, forwarded to Immich
 //
 //   node server.mjs --gc                 delete files no tree or backup refers to
 //
-// Settings (environment): FAMILY_PORT, FAMILY_DATA_DIR, FAMILY_ALLOWED_ORIGINS,
+// Settings (environment, MEALS_ instead of FAMILY_ for meals): FAMILY_PORT, FAMILY_DATA_DIR, FAMILY_ALLOWED_ORIGINS,
 // FAMILY_AUTH (none | password | homeassistant), FAMILY_PASSWORD (with homeassistant: the
 // emergency password, accepted only while Home Assistant is unreachable), FAMILY_HA_URL,
 // FAMILY_HA_USERS, FAMILY_IMMICH_URL, FAMILY_MAX_FILE_MB, FAMILY_UID/FAMILY_GID (when started
@@ -30,18 +34,26 @@ import crypto from "node:crypto";
 import dns from "node:dns/promises";
 import net from "node:net";
 
-const env = process.env;
-const PORT = Number(env.FAMILY_PORT || 8787);
-const DATA = path.resolve(env.FAMILY_DATA_DIR || "./family-data");
+const COLLECTION = process.env.MACE_COLLECTION === "meals" ? "meals" : "family";
+const MEALS = COLLECTION === "meals";
+const PREFIX = MEALS ? "MEALS" : "FAMILY";
+const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith(`${PREFIX}_`)).map(([k, v]) => [`FAMILY_${k.slice(PREFIX.length + 1)}`, v]));
+const NAME = MEALS ? "meals-api" : "family-api";
+const PORT = Number(env.FAMILY_PORT || (MEALS ? 8788 : 8787));
+const DATA = path.resolve(env.FAMILY_DATA_DIR || (MEALS ? "./meals-data" : "./family-data"));
 const ORIGINS = String(env.FAMILY_ALLOWED_ORIGINS || "").split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean);
 const AUTH = ["none", "password", "homeassistant"].includes(env.FAMILY_AUTH) ? env.FAMILY_AUTH : "homeassistant";
 const PASSWORD = env.FAMILY_PASSWORD || "";
 const HA_URL = String(env.FAMILY_HA_URL || "").replace(/\/+$/, "");
 const HA_USERS = String(env.FAMILY_HA_USERS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-const IMMICH_URL = String(env.FAMILY_IMMICH_URL || "").replace(/\/+$/, "");
+const IMMICH_URL = MEALS ? "" : String(env.FAMILY_IMMICH_URL || "").replace(/\/+$/, "");
 const MAX_FILE = Number(env.FAMILY_MAX_FILE_MB || 20) * 1024 * 1024;
-const MAX_TREE = 16 * 1024 * 1024;
+const MAX_TREE = (MEALS ? 32 : 16) * 1024 * 1024;
 const VERSION = "1";
+// What differs per collection: the document's route, key in the JSON bodies, file, check and count.
+const DOC = MEALS
+  ? { route: "/api/recipes", key: "book", file: "recipes.json", user: "x-meals-user", fallbackUser: "meals", what: "the recipes" }
+  : { route: "/api/tree", key: "tree", file: "tree.json", user: "x-family-user", fallbackUser: "family", what: "the family tree" };
 
 // Started as root with FAMILY_UID (the compose file does this): make the data folder ours,
 // then drop to that user for good. Docker creates a missing bind-mount folder as root, which
@@ -55,15 +67,16 @@ if (process.getuid?.() === 0 && env.FAMILY_UID) {
     if (st.isDirectory()) for (const n of readdirSync(p)) own(path.join(p, n));
   };
   // Docker Desktop on Windows may refuse chown on its drive mounts; those are writable anyway
-  try { if (statSync(DATA).uid !== uid) own(DATA); } catch (err) { console.warn(`family-api: could not take over ${DATA} (${err.code}), continuing`); }
+  try { if (statSync(DATA).uid !== uid) own(DATA); } catch (err) { console.warn(`${NAME}: could not take over ${DATA} (${err.code}), continuing`); }
   process.setgroups?.([gid]);
   process.setgid(gid);
   process.setuid(uid);
 }
-if (process.getuid?.() === 0) console.warn("family-api: running as root; set FAMILY_UID to drop privileges");
-try { accessSync(DATA, fsConstants.W_OK); } catch { console.error(`family-api: ${DATA} is not writable for uid ${process.getuid?.()}; create it as the PUID user or fix its owner`); }
+if (process.getuid?.() === 0) console.warn(`${NAME}: running as root; set ${PREFIX}_UID to drop privileges`);
+try { mkdirSync(DATA, { recursive: true }); } catch { /* reported just below */ }
+try { accessSync(DATA, fsConstants.W_OK); } catch { console.error(`${NAME}: ${DATA} is not writable for uid ${process.getuid?.()}; create it as the PUID user or fix its owner`); }
 
-const TREE = path.join(DATA, "tree.json");
+const TREE = path.join(DATA, DOC.file);
 const FILES = path.join(DATA, "files");
 const BACKUPS = path.join(DATA, "backups");
 const CHANGES = path.join(DATA, "changes.jsonl");
@@ -104,19 +117,30 @@ async function writeAtomic(file, data) {
 let queue = Promise.resolve();
 const serial = (fn) => { const p = queue.then(fn, fn); queue = p.catch(() => {}); return p; };
 
-const emptyTree = () => ({ schema: 1, meta: { homeId: null }, people: {}, unions: {}, files: {} });
+const emptyTree = () => MEALS ? { schema: 1, recipes: {}, files: {} } : { schema: 1, meta: { homeId: null }, people: {}, unions: {}, files: {} };
 
+// The stored state keeps the document under "tree" for the family and "book" for meals.
 async function loadState() {
   const s = await readJson(TREE, null);
-  return s && s.tree ? s : { version: 0, tree: emptyTree() };
+  return s && s[DOC.key] ? { ...s, tree: s[DOC.key] } : { version: 0, tree: emptyTree() };
 }
+const stored = (st) => MEALS ? { version: st.version, savedAt: st.savedAt, savedBy: st.savedBy, book: st.tree } : st;
+const docOf = (backup) => backup?.[DOC.key];
+const countOf = (doc) => Object.keys((MEALS ? doc?.recipes : doc?.people) || {}).length;
 
 function checkTree(t) {
   const obj = (x) => x && typeof x === "object" && !Array.isArray(x);
+  if (MEALS) return checkBook(t, obj);
   if (!obj(t) || t.schema !== 1 || !obj(t.people) || !obj(t.unions) || !obj(t.files) || !obj(t.meta)) throw new HttpError(400, "Not a family tree");
   for (const [id, p] of Object.entries(t.people)) if (!obj(p) || p.id !== id) throw new HttpError(400, "Broken person entry");
   for (const [id, u] of Object.entries(t.unions)) if (!obj(u) || u.id !== id || !Array.isArray(u.partners) || !Array.isArray(u.children)) throw new HttpError(400, "Broken relationship entry");
   for (const [id, f] of Object.entries(t.files)) if (!obj(f) || f.id !== id || !/^[a-f0-9]{32}$|^f_[\w-]+$/.test(id)) throw new HttpError(400, "Broken file entry");
+}
+
+function checkBook(b, obj) {
+  if (!obj(b) || b.schema !== 1 || !obj(b.recipes) || !obj(b.files)) throw new HttpError(400, "Not a recipe book");
+  for (const [id, r] of Object.entries(b.recipes)) if (!obj(r) || r.id !== id || !Array.isArray(r.ingredients) || !Array.isArray(r.steps)) throw new HttpError(400, "Broken recipe entry");
+  for (const [id, f] of Object.entries(b.files)) if (!obj(f) || f.id !== id || !/^[a-f0-9]{32}$|^f_[\w-]+$/.test(id)) throw new HttpError(400, "Broken file entry");
 }
 
 /** A change log entry from the client: English summary plus a message code and its values (for translation). */
@@ -147,7 +171,7 @@ const HA_TTL = 12 * 3600 * 1000;
 
 function haUser(token) {
   return new Promise((resolve, reject) => {
-    if (!HA_URL) return reject(new HttpError(500, "FAMILY_HA_URL is not set"));
+    if (!HA_URL) return reject(new HttpError(500, `${PREFIX}_HA_URL is not set`));
     if (typeof WebSocket === "undefined") return reject(new HttpError(500, "This Node version has no WebSocket (needs Node 22)"));
     const ws = new WebSocket(`${HA_URL.replace(/^http/, "ws")}/api/websocket`);
     let done = false;
@@ -184,7 +208,7 @@ function haReachable() {
 const sha = (s) => crypto.createHash("sha256").update(s).digest();
 
 async function authenticate(req) {
-  if (AUTH === "none") return { name: clean(req.headers["x-family-user"], 60) || "family" };
+  if (AUTH === "none") return { name: clean(req.headers[DOC.user], 60) || DOC.fallbackUser };
   const ip = req.socket.remoteAddress || "?";
   throttle(ip);
   const em = /^Emergency\s+(.+)$/i.exec(req.headers.authorization || "");
@@ -193,15 +217,15 @@ async function authenticate(req) {
     if (!PASSWORD || !HA_URL) throw new HttpError(403, "No emergency password is set", { code: "no-emergency" });
     if (!crypto.timingSafeEqual(sha(em[1].trim()), sha(PASSWORD))) { failed(ip); throw new HttpError(401, "Wrong emergency password", { code: "emergency-wrong" }); }
     if (await haReachable()) throw new HttpError(403, "Home Assistant is reachable again, sign in with your token", { code: "ha-reachable" });
-    return { name: `${clean(req.headers["x-family-user"], 60) || "family"} (emergency)` };
+    return { name: `${clean(req.headers[DOC.user], 60) || DOC.fallbackUser} (emergency)` };
   }
   const m = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || "");
   if (!m) throw new HttpError(401, "Not Signed In");
   const token = m[1].trim();
   if (AUTH === "password") {
-    if (!PASSWORD) throw new HttpError(500, "FAMILY_PASSWORD is not set");
+    if (!PASSWORD) throw new HttpError(500, `${PREFIX}_PASSWORD is not set`);
     if (!crypto.timingSafeEqual(sha(token), sha(PASSWORD))) { failed(ip); throw new HttpError(401, "Wrong password"); }
-    return { name: clean(req.headers["x-family-user"], 60) || "family" };
+    return { name: clean(req.headers[DOC.user], 60) || DOC.fallbackUser };
   }
   const key = sha(token).toString("hex");
   const hit = haCache.get(key);
@@ -212,14 +236,16 @@ async function authenticate(req) {
     if (err.status === 503) haProbe = { at: Date.now(), up: false };
     throw err;
   }
-  if (HA_USERS.length && !HA_USERS.includes(user.name.toLowerCase()) && !HA_USERS.includes(user.id.toLowerCase())) throw new HttpError(403, "This Home Assistant user may not use the family tree");
+  if (HA_USERS.length && !HA_USERS.includes(user.name.toLowerCase()) && !HA_USERS.includes(user.id.toLowerCase())) throw new HttpError(403, `This Home Assistant user may not use ${DOC.what}`);
   haCache.set(key, { user, exp: Date.now() + HA_TTL });
   return user;
 }
 
 // ── files ──
 
-const TYPES = { "application/pdf": "pdf", "text/plain": "txt", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+const TYPES = MEALS
+  ? { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } // recipe photos only
+  : { "application/pdf": "pdf", "text/plain": "txt", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 function sniff(buf) {
   const at = (i, ...xs) => xs.every((x, k) => buf[i + k] === x);
@@ -238,7 +264,7 @@ const stamp = (d = new Date()) => d.toISOString().replace(/[:.]/g, "-");
 const fromStamp = (id) => new Date(id.replace(/^(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)-(\d{3})Z$/, "$1T$2:$3:$4.$5Z"));
 
 async function snapshot(state) {
-  await writeAtomic(path.join(BACKUPS, `${stamp()}.json`), JSON.stringify(state));
+  await writeAtomic(path.join(BACKUPS, `${stamp()}.json`), JSON.stringify(stored(state)));
   await prune();
 }
 
@@ -323,28 +349,28 @@ async function immichProxy(req, res, sub, query) {
 async function handle(req, res) {
   const url = new URL(req.url, "http://x");
   const p = url.pathname;
-  if (p === "/api/health" && req.method === "GET") return send(res, 200, { ok: true, auth: AUTH, version: VERSION, immich: !!IMMICH_URL, emergency: AUTH === "homeassistant" && !!PASSWORD });
+  if (p === "/api/health" && req.method === "GET") return send(res, 200, { ok: true, auth: AUTH, version: VERSION, ...(MEALS ? { collection: COLLECTION } : { immich: !!IMMICH_URL }), emergency: AUTH === "homeassistant" && !!PASSWORD });
   if (!p.startsWith("/api/")) throw new HttpError(404, "Not found");
   const user = await authenticate(req);
 
   if (p === "/api/whoami" && req.method === "GET") return send(res, 200, { name: user.name });
 
-  if (p === "/api/tree" && req.method === "GET") {
+  if (p === DOC.route && req.method === "GET") {
     const s = await loadState();
     return send(res, 200, JSON.stringify(s.tree), { ETag: `"${s.version}"` });
   }
 
-  if (p === "/api/tree" && req.method === "PUT") {
+  if (p === DOC.route && req.method === "PUT") {
     const match = /^"?(\d+)"?$/.exec(String(req.headers["if-match"] || "").trim());
     if (!match) throw new HttpError(428, "If-Match is required");
     let body;
     try { body = JSON.parse((await readBody(req, MAX_TREE)).toString("utf8")); } catch (err) { if (err instanceof HttpError) throw err; throw new HttpError(400, "Bad JSON"); }
-    checkTree(body?.tree);
+    checkTree(body?.[DOC.key]);
     return serial(async () => {
       const cur = await loadState();
-      if (String(cur.version) !== match[1]) return send(res, 409, { version: String(cur.version), tree: cur.tree });
-      const next = { version: cur.version + 1, savedAt: new Date().toISOString(), savedBy: user.name, tree: body.tree };
-      await writeAtomic(TREE, JSON.stringify(next));
+      if (String(cur.version) !== match[1]) return send(res, 409, { version: String(cur.version), [DOC.key]: cur.tree });
+      const next = { version: cur.version + 1, savedAt: new Date().toISOString(), savedBy: user.name, tree: body[DOC.key] };
+      await writeAtomic(TREE, JSON.stringify(stored(next)));
       await snapshot(next);
       const at = next.savedAt;
       const lines = (Array.isArray(body.changes) ? body.changes : []).slice(0, 50).map((c) => JSON.stringify({ at, user: user.name, ...change(c) }));
@@ -385,9 +411,9 @@ async function handle(req, res) {
     const out = [];
     for (const n of names) {
       const st = await fs.stat(path.join(BACKUPS, n));
-      let people = null;
-      try { people = Object.keys((await readJson(path.join(BACKUPS, n), {})).tree?.people || {}).length; } catch { /* broken backup */ }
-      out.push({ id: n.slice(0, -5), at: fromStamp(n.slice(0, -5)).toISOString(), size: st.size, people });
+      let count = null;
+      try { count = countOf(docOf(await readJson(path.join(BACKUPS, n), {}))); } catch { /* broken backup */ }
+      out.push({ id: n.slice(0, -5), at: fromStamp(n.slice(0, -5)).toISOString(), size: st.size, [MEALS ? "recipes" : "people"]: count });
     }
     return send(res, 200, out);
   }
@@ -395,12 +421,12 @@ async function handle(req, res) {
   m = /^\/api\/backups\/([\w-]{10,40})\/restore$/.exec(p);
   if (m && req.method === "POST") {
     return serial(async () => {
-      const b = await readJson(path.join(BACKUPS, `${m[1]}.json`), null);
-      if (!b?.tree) throw new HttpError(404, "Backup Not Found");
+      const b = docOf(await readJson(path.join(BACKUPS, `${m[1]}.json`), null));
+      if (!b) throw new HttpError(404, "Backup Not Found");
       const cur = await loadState();
       await snapshot(cur);
-      const next = { version: cur.version + 1, savedAt: new Date().toISOString(), savedBy: user.name, tree: b.tree };
-      await writeAtomic(TREE, JSON.stringify(next));
+      const next = { version: cur.version + 1, savedAt: new Date().toISOString(), savedBy: user.name, tree: b };
+      await writeAtomic(TREE, JSON.stringify(stored(next)));
       await fs.appendFile(CHANGES, JSON.stringify({ at: next.savedAt, user: user.name, summary: `Restored backup from ${fromStamp(m[1]).toISOString().slice(0, 16).replace("T", " ")}` }) + "\n");
       send(res, 200, { version: String(next.version) });
     });
@@ -414,7 +440,7 @@ async function handle(req, res) {
     return send(res, 200, lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean));
   }
 
-  if (p.startsWith("/api/immich/")) return immichProxy(req, res, p.slice("/api/immich".length), url.search);
+  if (!MEALS && p.startsWith("/api/immich/")) return immichProxy(req, res, p.slice("/api/immich".length), url.search);
 
   throw new HttpError(404, "Not found");
 }
@@ -428,7 +454,7 @@ function cors(req, res) {
   res.setHeader("Access-Control-Expose-Headers", "ETag");
   if (req.method === "OPTIONS") {
     res.setHeader("Access-Control-Allow-Methods", "GET, PUT, POST, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, If-Match, X-File-Name, X-Family-User, X-Immich-Key, X-Immich-Url");
+    res.setHeader("Access-Control-Allow-Headers", MEALS ? "Authorization, Content-Type, If-Match, X-File-Name, X-Meals-User" : "Authorization, Content-Type, If-Match, X-File-Name, X-Family-User, X-Immich-Key, X-Immich-Url");
     res.setHeader("Access-Control-Max-Age", "600");
   }
   return true;
@@ -438,7 +464,7 @@ async function gc() {
   const used = new Set();
   const collect = (t) => { for (const id of Object.keys(t?.files || {})) used.add(id); };
   collect((await loadState()).tree);
-  for (const n of await fs.readdir(BACKUPS)) if (n.endsWith(".json")) collect((await readJson(path.join(BACKUPS, n), {})).tree);
+  for (const n of await fs.readdir(BACKUPS)) if (n.endsWith(".json")) collect(docOf(await readJson(path.join(BACKUPS, n), {})));
   let removed = 0;
   for (const n of await fs.readdir(FILES)) if (/^[a-f0-9]{32}$/.test(n) && !used.has(n)) { await fs.rm(path.join(FILES, n)); removed++; }
   console.log(`gc: removed ${removed} unreferenced file(s)`);
@@ -448,9 +474,9 @@ async function main() {
   await fs.mkdir(FILES, { recursive: true });
   await fs.mkdir(BACKUPS, { recursive: true });
   if (process.argv.includes("--gc")) return gc();
-  if (AUTH === "none") console.warn("family-api: FAMILY_AUTH=none, anyone in the network can read and change the tree");
-  if (AUTH === "password" && !PASSWORD) console.warn("family-api: FAMILY_PASSWORD is empty, every request will fail");
-  if (AUTH === "homeassistant" && !HA_URL) console.warn("family-api: FAMILY_HA_URL is empty, every request will fail");
+  if (AUTH === "none") console.warn(`${NAME}: ${PREFIX}_AUTH=none, anyone in the network can read and change ${DOC.what}`);
+  if (AUTH === "password" && !PASSWORD) console.warn(`${NAME}: ${PREFIX}_PASSWORD is empty, every request will fail`);
+  if (AUTH === "homeassistant" && !HA_URL) console.warn(`${NAME}: ${PREFIX}_HA_URL is empty, every request will fail`);
   const server = http.createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -458,13 +484,13 @@ async function main() {
     if (req.method === "OPTIONS") return send(res, 204);
     try { await handle(req, res); } catch (err) {
       const status = err instanceof HttpError ? err.status : 500;
-      if (status === 500) console.error("family-api:", err?.stack || err);
+      if (status === 500) console.error(`${NAME}:`, err?.stack || err);
       if (!res.headersSent) send(res, status, { error: err instanceof HttpError ? err.message : "Server error", ...(err?.extra?.code ? { code: err.extra.code } : {}) });
       else res.destroy();
     }
   });
   server.requestTimeout = 300_000;
-  server.listen(PORT, () => console.log(`family-api listening on ${PORT}, auth=${AUTH}, data=${DATA}`));
+  server.listen(PORT, () => console.log(`${NAME} listening on ${PORT}, auth=${AUTH}, data=${DATA}`));
 }
 
 main().catch((err) => { console.error(err); process.exit(1); });

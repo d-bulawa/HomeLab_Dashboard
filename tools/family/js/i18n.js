@@ -2,23 +2,14 @@
 // German), the same approach as I18N.de in config/custom.js. Language and theme are
 // shared with the dashboard through its localStorage keys (np-lang, theme-mode).
 
+import { initLang, getLang, setLang, initTheme, applyTheme, setTheme } from "../../shared/prefs.js";
+
 import { DE } from "./i18n-de.js";
 
 const DICTS = { de: DE };
-let lang = "en";
 
-export function initLang() {
-  try { lang = localStorage.getItem("np-lang") === "de" ? "de" : "en"; } catch { lang = "en"; }
-  document.documentElement.lang = lang;
-  return lang;
-}
-export function getLang() { return lang; }
-export function setLang(l) {
-  lang = l === "de" ? "de" : "en";
-  try { localStorage.setItem("np-lang", lang); } catch { /* private mode */ }
-  document.documentElement.lang = lang;
-}
-export const locale = () => (lang === "de" ? "de-DE" : "en-GB");
+export { initLang, getLang, setLang };
+export const locale = () => (getLang() === "de" ? "de-DE" : "en-GB");
 
 /** Translate an exact English string and fill {placeholders}. */
 // The English text is Title Case. Text that reaches t() in an older case (messages from a
@@ -32,7 +23,7 @@ const canonical = (en) => {
 
 export function t(en, vars) {
   if (typeof en === "string" && !(DE[en] !== undefined)) en = canonical(en);
-  let s = (DICTS[lang] && DICTS[lang][en]) || en;
+  let s = (DICTS[getLang()] && DICTS[getLang()][en]) || en;
   if (s.includes("|")) s = s.replace(/\|[a-z]+$/, ""); // "Partner|f": context for German only
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
   return s;
@@ -56,21 +47,7 @@ export function formatBytes(n) {
   return `${f(n / 1024 / 1024, 1)} MB`;
 }
 
-// Theme: Homepage stores "theme-mode" ("dark" | "light"); light is the default.
-export function initTheme() {
-  let mode = "light";
-  try { mode = localStorage.getItem("theme-mode") === "dark" ? "dark" : "light"; } catch { /* ignore */ }
-  applyTheme(mode);
-  return mode;
-}
-export function applyTheme(mode) {
-  document.documentElement.dataset.theme = mode;
-  document.documentElement.classList.toggle("dark", mode === "dark");
-}
-export function setTheme(mode) {
-  applyTheme(mode);
-  try { localStorage.setItem("theme-mode", mode); } catch { /* ignore */ }
-}
+export { initTheme, applyTheme, setTheme };
 
 // Title Case for English text built at run time (kinship words): every word capitalized
 // except short function words; hyphenated parts too ("Great-Grandfather", "Sister-in-Law").

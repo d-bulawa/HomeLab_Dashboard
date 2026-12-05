@@ -328,3 +328,67 @@
 .m-outline-row[data-dim] { opacity: .5; }
 .m-btn:disabled, .m-circle:disabled, .m-pill:disabled { opacity: .45; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .m-switch::after, .m-tab, .m-circle { transition: none; } }
+
+/* ── Recipes (Mace Meals) ── */
+/* Recipe card = m-card + placeholder hero, favorite button, rating chip */
+.m-hero[data-ph] { background: linear-gradient(150deg, var(--ph-from), var(--ph-to)); }
+.m-hero[data-ph] .m-ph-icon { position: absolute; right: -14px; top: -18px; width: 150px; height: 150px; opacity: .28; transform: rotate(30deg); fill: none; stroke: #fff; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.m-fav { position: absolute; top: 10px; right: 10px; z-index: 2; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--chip-bg); color: var(--text-2); cursor: pointer; backdrop-filter: blur(6px); }
+.m-fav svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.m-fav[aria-pressed="true"] { color: var(--accent-text); }
+.m-fav[aria-pressed="true"] svg { fill: currentColor; }
+.m-rating { position: absolute; top: 10px; left: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 9px; border-radius: var(--radius-pill); background: var(--chip-bg); color: var(--text); font: 700 11.5px/1 var(--font-sans); font-variant-numeric: tabular-nums; backdrop-filter: blur(6px); }
+.m-rating svg { width: 12px; height: 12px; fill: var(--accent); }
+
+/* Toolbar above the groups: group-by segment, filter chips */
+.m-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.m-toolbar .m-label { margin: 0 4px 0 0; }
+.m-chip[data-removable]::after { content: "\00d7"; margin-left: 2px; font-size: 15px; line-height: 1; }
+
+/* Servings stepper: minus, editable number, plus */
+.m-stepper { display: inline-flex; align-items: center; gap: 2px; height: 40px; padding: 3px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--surface-2); }
+.m-stepper button { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer; box-shadow: var(--shadow-soft); }
+.m-stepper button:hover { background: var(--accent-soft); color: var(--accent-text); }
+.m-stepper button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.m-stepper input { width: 44px; height: 34px; border: 0; background: transparent; color: var(--text); text-align: center; font: 700 17px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.m-stepper[data-changed] { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.m-servings { display: inline-flex; align-items: center; gap: 10px; font: 600 13px/1.2 var(--font-sans); color: var(--text-2); }
+
+/* Ingredient list: right-aligned quantity column, name, note */
+.m-ing-group { margin: 14px 0 4px; font: 700 11px/1.2 var(--font-sans); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.m-ing { list-style: none; margin: 0; padding: 0; }
+.m-ing li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); font: 500 14px/1.4 var(--font-sans); }
+.m-ing li:last-child { border-bottom: 0; }
+.m-qty { justify-self: end; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.m-qty[data-scaled] { color: var(--accent-text); text-decoration: underline dotted 1.5px; text-underline-offset: 3px; cursor: help; }
+.m-qty[data-fixed] { font-weight: 500; color: var(--text-2); font-style: italic; white-space: normal; }
+.m-ing-note { color: var(--text-2); }
+.m-opt { margin-left: 6px; padding: 2px 7px; border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1px var(--border); font: 600 10.5px/1.3 var(--font-sans); color: var(--text-2); vertical-align: 1px; }
+
+/* Step list: numbered main steps with title, text, optional time */
+.m-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; counter-reset: step; }
+.m-step { display: grid; grid-template-columns: 34px 1fr; gap: 14px; }
+.m-step-no { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font: 800 14px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.m-step h4 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 6px; font: 700 15px/1.3 var(--font-sans); }
+.m-step p { margin: 0; font: 400 15px/1.65 var(--font-sans); color: var(--text); }
+.m-time { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-2); font: 600 11.5px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.m-time svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+
+/* Highlighted ingredient in step text: weight + underline, not color alone */
+.m-ing-ref { position: relative; padding: 0 2px; margin: 0 -2px; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit; font-weight: 650; text-decoration: underline 2px var(--accent); text-underline-offset: 4px; cursor: pointer; }
+.m-ing-ref:hover, .m-ing-ref[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent-text); }
+.m-ing-pop { position: absolute; z-index: 5; display: flex; flex-direction: column; gap: 2px; min-width: 150px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-pop); border: 1px solid var(--line); font: 500 12px/1.35 var(--font-sans); color: var(--text-2); }
+.m-ing-pop b { font: 700 15px/1.3 var(--font-sans); color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* Edit: @-mention picker and link suggestion */
+.m-mention { display: inline; padding: 1px 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-text); font-weight: 650; box-shadow: inset 0 -2px 0 var(--accent); }
+.m-suggest { text-decoration: underline wavy 1.5px var(--accent); text-underline-offset: 4px; }
+.m-editrow { display: grid; gap: 8px; align-items: center; padding: 8px; border-radius: var(--radius-md); background: var(--surface-2); }
+.m-grip { width: 18px; height: 18px; color: var(--muted); fill: currentColor; cursor: grab; }
+
+/* Sticky servings strip on phones */
+.m-strip { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--shadow-pop); border: 1px solid var(--line); }
+
+.m-ing li[data-hl] { background: var(--accent-soft); border-radius: var(--radius-sm); }
+@media (prefers-reduced-motion: reduce) { .m-ing-ref, .m-stepper button { transition: none; } }
+button.m-qty { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--accent-text); }

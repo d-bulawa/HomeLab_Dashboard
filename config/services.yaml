@@ -48,6 +48,19 @@
             - template: "{{ 'Yes' if is_state('update.studio_code_server_update','on') else 'No' }}"
               label: Update
 
+- Home:
+    # Eigene Tools (tools/<name> + Backend family-api, siehe README „Mace Family“ / „Mace Meals“).
+    # Gleiche Origin wie das Dashboard → teilen Sprache/Theme.
+    - Family Tree:
+        icon: mdi-family-tree
+        href: /tools/family/index.html
+        description: Family tree with photos, documents and dates.
+
+    - Meals:
+        icon: mdi-silverware-fork-knife
+        href: /tools/meals/index.html
+        description: Family recipes with scaling, search and photos.
+
 - Media:
     # Plex, Immich, Komga und PDF Editor laufen auf dem NAS (Ports = Standard, bei Bedarf anpassen).
     # Karten je Gruppe alphabetisch sortieren (Reihenfolge hier = Reihenfolge im Dashboard).
@@ -84,13 +97,6 @@
         icon: komga.png
         href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:25600"
         description: Read and manage comics, manga and e-books.
-
-    # Eigenes Tool (tools/family + Backend family-api, siehe README „Mace Family“).
-    # Gleiche Origin wie das Dashboard → teilt Sprache/Theme.
-    - Mace Family:
-        icon: mdi-family-tree
-        href: /tools/family/index.html
-        description: Family tree with photos, documents and dates.
 
     - Music Assistant:
         icon: music-assistant.png
