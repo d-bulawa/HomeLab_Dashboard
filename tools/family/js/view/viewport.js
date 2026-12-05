@@ -6,6 +6,17 @@ import { prefersReducedMotion } from "../ui/dom.js";
 import { NODE_W, NODE_H } from "./layout.js";
 
 export const MIN_S = 0.08, MAX_S = 2.2;
+
+// Mouse wheel or trackpad? Firefox reports wheel notches in lines. Chromium and Safari give
+// pixels, scaled by page zoom and display scaling (so not always whole numbers), but keep the
+// old wheelDelta in steps of 120 per notch. Trackpads scroll in small, uneven steps, often sideways too.
+function isMouseWheel(e) {
+  if (e.deltaMode === 1) return true;
+  if (e.deltaX) return false;
+  const wd = e.wheelDeltaY;
+  if (wd && Math.abs(wd) >= 120 && wd % 120 === 0) return true;
+  return Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY);
+}
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class Viewport extends EventTarget {
@@ -116,7 +127,7 @@ export class Viewport extends EventTarget {
       if (e.ctrlKey || e.metaKey) {
         // trackpad pinch or ctrl+wheel
         this.zoomBy(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
-      } else if (e.deltaMode === 1 || (Math.abs(e.deltaY) >= 50 && !e.deltaX && Number.isInteger(e.deltaY))) {
+      } else if (isMouseWheel(e)) {
         // a mouse wheel: zoom (that is what people expect on a map-like canvas)
         this.zoomBy(e.deltaY > 0 ? 1 / 1.15 : 1.15, e.clientX - r.left, e.clientY - r.top);
       } else {
