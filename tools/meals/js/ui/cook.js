@@ -12,6 +12,7 @@ import { displayAmount, convertTemps } from "../model/quantity.js";
 import { segmentStep, plainText } from "../model/match.js";
 import { ingredientGroups, formatMinutes } from "../model/recipe.js";
 import { durationsIn } from "../model/durations.js";
+import { nameFor } from "../model/plural.js";
 
 export function mountCook(app, root, id) {
   const { store } = app;
@@ -101,7 +102,7 @@ export function mountCook(app, root, id) {
       timers.length ? h("div", { class: "ml-btnrow ml-cooktimers" }, timers.map((x) => h("button", { type: "button", class: "m-pill", onclick: () => app.timers.start(`${t("Step {n}", { n: at + 1 })}${label ? ` · ${label}` : ""}`, x.minutes) }, icon("timer"), t("Timer {time}", { time: x.text })))) : null,
       used.size ? h("ul", { class: "m-cook-uses", "aria-label": t("Ingredients in This Step") }, [...used].map((iid) => {
         const ing = r.ingredients.find((x) => x.id === iid);
-        return ing ? h("li", {}, h("b", {}, amountOf(ing).text), " ", h("span", { lang: r.lang }, ing.name)) : null;
+        return ing ? h("li", {}, h("b", {}, amountOf(ing).text), " ", h("span", { lang: r.lang }, nameFor(ing, { factor: factor(), lang: r.lang }))) : null;
       })) : null);
     prev.disabled = at === 0;
     clear(next, h("span", {}, at < r.steps.length - 1 ? t("Next Step") : t("Done Cooking")), icon(at < r.steps.length - 1 ? "chevronRight" : "check"));
@@ -124,7 +125,7 @@ export function mountCook(app, root, id) {
           return h("li", {}, h("button", { type: "button", class: "m-checkrow", role: "checkbox", "aria-checked": String(on), onclick: () => { if (on) checked.delete(ing.id); else checked.add(ing.id); renderPanel(); renderStep(); } },
             h("span", { class: "m-check", "aria-hidden": "true" }, icon("check", { cls: "" })),
             h("span", { class: "m-checkrow-qty" }, d.text),
-            h("span", { class: "m-checkrow-name", lang: r.lang }, ing.name, ing.note ? h("span", { class: "m-ing-note" }, `, ${ing.note}`) : null)));
+            h("span", { class: "m-checkrow-name", lang: r.lang }, nameFor(ing, { factor: factor(), lang: r.lang }), ing.note ? h("span", { class: "m-ing-note" }, `, ${ing.note}`) : null)));
         })),
       ]));
   }

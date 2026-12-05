@@ -12,6 +12,7 @@ import { heroOf, favButton, yieldLabel } from "./card.js";
 import { t, num, getLang } from "../i18n.js";
 import { displayAmount, convertTemps, parseNumber } from "../model/quantity.js";
 import { segmentStep } from "../model/match.js";
+import { nameFor } from "../model/plural.js";
 import { ingredientGroups, totalMinutes, formatMinutes, LEVELS, CATEGORY_LABELS } from "../model/recipe.js";
 
 export function mountRecipe(app, root, id) {
@@ -59,12 +60,14 @@ export function mountRecipe(app, root, id) {
       h("ul", { class: "m-ing" }, g.items.map((ing) => {
         const d = displayAmount(ing, opts);
         const changed = d.scaled || d.converted;
+        // the name follows the amount shown: "1 Zwiebel", "3 Zwiebeln" (also when showing the original)
+        const name = document.createTextNode(nameFor(ing, { factor, lang: r.lang }));
         const qty = changed
           ? h("button", { type: "button", class: "m-qty", "data-scaled": "", title: t("Original: {amount}", { amount: d.original }), "aria-label": t("{amount}, original: {original}", { amount: d.text, original: d.original }),
-            onclick: (e) => { const b = e.currentTarget; const orig = b.dataset.orig === "1"; b.dataset.orig = orig ? "0" : "1"; b.textContent = orig ? d.text : d.original; } }, d.text)
+            onclick: (e) => { const b = e.currentTarget; const orig = b.dataset.orig === "1"; b.dataset.orig = orig ? "0" : "1"; b.textContent = orig ? d.text : d.original; name.nodeValue = nameFor(ing, { factor: orig ? factor : 1, lang: r.lang }); } }, d.text)
           : h("span", { class: "m-qty", "data-fixed": d.fixed ? "" : null }, d.text);
         return h("li", { "data-ing": ing.id }, qty,
-          h("span", { class: "ml-ingname", lang: r.lang }, ing.name,
+          h("span", { class: "ml-ingname", lang: r.lang }, name,
             ing.note ? h("span", { class: "m-ing-note" }, `, ${ing.note}`) : null,
             ing.optional ? h("span", { class: "m-opt" }, t("Optional")) : null));
       })),
@@ -81,9 +84,9 @@ export function mountRecipe(app, root, id) {
       const ing = seg.ref && byId.get(seg.ref);
       if (ing) {
         const d = displayAmount(ing, { factor, system: s.units, lang: getLang() });
-        const tip = [d.text, ing.name].filter(Boolean).join(" ");
+        const tip = [d.text, nameFor(ing, { factor, lang: r.lang })].filter(Boolean).join(" ");
         out.push(h("button", { type: "button", class: "m-ing-ref", "aria-expanded": "false", "data-ing": ing.id, title: tip, "aria-label": `${seg.text} (${tip})`,
-          onclick: (e) => showRef(e.currentTarget, ing, d) }, seg.text));
+          onclick: (e) => showRef(e.currentTarget, ing, d, factor) }, seg.text));
       } else {
         for (const part of convertTemps(seg.text, s.units)) {
           out.push(part.temp ? h("span", { class: "ml-temp", title: t("Original: {amount}", { amount: part.original }) }, part.text) : part.text);
@@ -93,12 +96,12 @@ export function mountRecipe(app, root, id) {
     return out;
   }
 
-  function showRef(btn, ing, d) {
+  function showRef(btn, ing, d, factor = 1) {
     const again = openRef?.btn === btn;
     closeRef();
     if (again) return;
     const pop = h("span", { class: "m-ing-pop", role: "tooltip", id: nextId("ml-ref") },
-      h("b", {}, d.text || "–"), h("span", { lang: btn.closest("[lang]")?.lang }, [ing.name, ing.note].filter(Boolean).join(", ")),
+      h("b", {}, d.text || "–"), h("span", { lang: btn.closest("[lang]")?.lang }, [nameFor(ing, { factor, lang: btn.closest("[lang]")?.lang }), ing.note].filter(Boolean).join(", ")),
       d.scaled || d.converted ? h("span", { class: "ml-popsub" }, t("Original: {amount}", { amount: d.original })) : null,
       ing.optional ? h("span", { class: "ml-popsub" }, t("Optional")) : null);
     btn.after(pop);

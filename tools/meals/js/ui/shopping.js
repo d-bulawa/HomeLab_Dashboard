@@ -11,6 +11,7 @@ import { t, tn, getLang } from "../i18n.js";
 import { displayAmount, parseLine } from "../model/quantity.js";
 import { groupItems, openCount, listText, addItems, SECTIONS, SECTION_LABELS, sectionOf } from "../model/shopping.js";
 import { newId } from "../model/recipe.js";
+import { nameFor } from "../model/plural.js";
 
 export function mountShopping(app, root) {
   const { store } = app;
@@ -60,7 +61,7 @@ export function mountShopping(app, root) {
   }
 
   async function share() {
-    const text = listText(groupItems(app.ctl.book.shopping), { label: (k) => t(SECTION_LABELS[k]), amountText });
+    const text = listText(groupItems(app.ctl.book.shopping), { label: (k) => t(SECTION_LABELS[k]), amountText, nameOf: (it) => nameFor(it) });
     if (!text) return;
     if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
       try { await navigator.share({ title: t("Shopping List"), text }); return; } catch (err) { if (err?.name === "AbortError") return; }
@@ -108,7 +109,7 @@ export function mountShopping(app, root) {
           h("button", { type: "button", class: "m-checkrow", role: "checkbox", "aria-checked": String(it.done), onclick: () => toggle(it) },
             h("span", { class: "m-check", "aria-hidden": "true" }, icon("check", { cls: "" })),
             h("span", { class: "m-checkrow-qty" }, amountText(it)),
-            h("span", { class: "m-checkrow-name" }, it.name, it.note ? h("span", { class: "m-ing-note" }, `, ${it.note}`) : null,
+            h("span", { class: "m-checkrow-name" }, nameFor(it), it.note ? h("span", { class: "m-ing-note" }, `, ${it.note}`) : null,
               from.length ? h("small", { class: "m-checkrow-from" }, from.join(", ")) : null)),
           iconButton("more", t("More for {title}", { title: it.name }), (e) => itemMenu(e.currentTarget, it), { size: "xs", haspopup: "menu", cls: "ml-rowmore" }));
       })))));

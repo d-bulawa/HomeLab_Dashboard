@@ -18,5 +18,7 @@
 //        selection).
 // 0.3.3  Körbchen import: "Karotte(n)" becomes "Karotte"/"Karotten" by amount, serving
 //        headings ("3 Personen") are no ingredient group.
+// 0.4.0  Counted ingredients show singular or plural for the amount shown, also scaled
+//        ("1 Ei" / "3 Eier"): recipe page, cooking mode, shopping list (model/plural.js).
 
-export const VERSION = "0.3.3";
+export const VERSION = "0.4.0";

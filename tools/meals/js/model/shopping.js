@@ -148,13 +148,13 @@ export function groupItems(shopping, collator = new Intl.Collator("de")) {
 export const openCount = (shopping) => Object.values(shopping || {}).filter((x) => !x.done).length;
 
 /** The list as plain text (for copying or sharing): one line per open item, by section. */
-export function listText(groups, { label, amountText }) {
+export function listText(groups, { label, amountText, nameOf = (it) => it.name }) {
   const lines = [];
   for (const g of groups) {
     const open = g.items.filter((x) => !x.done);
     if (!open.length) continue;
     lines.push(`${label(g.key)}:`);
-    for (const it of open) { const a = amountText(it); lines.push(`- ${a ? `${a} ` : ""}${it.name}${it.note ? `, ${it.note}` : ""}`); }
+    for (const it of open) { const a = amountText(it); lines.push(`- ${a ? `${a} ` : ""}${nameOf(it)}${it.note ? `, ${it.note}` : ""}`); }
     lines.push("");
   }
   return lines.join("\n").trim();
