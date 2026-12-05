@@ -31,6 +31,8 @@
     // Exakte Namen aus services.yaml / bookmarks.yaml.
     defaultFavorites: ["Home Assistant", "FRITZ!Box 7690", "Music Assistant", "Games"],
     storageKey: "np-favorites",
+    // Alte Kartennamen → neue; gespeicherte Favoriten werden beim Laden übernommen.
+    renamedServices: { "Mace Family": "Family Tree" },
     defaultTheme: "light",       // erster Besuch → hell
     // Versionsnummer erhöhen = Standard-Theme wird einmalig neu angewendet
     // (auch in Browsern, die vorher schon auf "dark" gestellt waren).
@@ -44,7 +46,8 @@
       "FRITZ!Box 7690":        ["#2FB8C9", "#0B6475"],
       "FRITZ!Repeater 3000 AX": ["#5CCFB0", "#14735B"],
       "Music Assistant":       ["#7B6CFF", "#33288F"],
-      "Mace Family":           ["#D9A05B", "#7A4B1E"],
+      "Family Tree":           ["#D9A05B", "#7A4B1E"],
+      "Meals":                 ["#F4A259", "#7C3A12"],
       "Music Player":          ["#FF9F1C", "#6B2A5C"],
       "Plex":                  ["#F0B21A", "#9A5B00"],
       "Immich":                ["#5B6BE0", "#262F8A"],
@@ -73,7 +76,8 @@
     favIcons: {
       "Home Assistant":     "home-assistant",
       "Music Assistant":    "music-assistant",
-      "Mace Family":        "mace-family",
+      "Family Tree":        "mace-family",
+      "Meals":              "meals",
       "Music Player":       "music-player",
       "Studio Code Server": "studio-code-server",
       "Games":              "games",
@@ -97,6 +101,8 @@
       "Music from every source on any speaker.": "Musik aus allen Quellen auf jedem Lautsprecher.",
       "Browse the library, build playlists and control playback.": "Bibliothek durchsuchen, Playlists bauen und Wiedergabe steuern.",
       "Family tree with photos, documents and dates.": "Stammbaum mit Fotos, Dokumenten und Daten.",
+      "Family Tree": "Stammbaum", "Meals": "Rezepte",
+      "Family recipes with scaling, search and photos.": "Familienrezepte mit Umrechnen, Suche und Fotos.",
       "Edit your HA configuration and dashboards right in the browser.": "HA-Konfiguration und Dashboards direkt im Browser bearbeiten.",
       "Stream movies, shows and videos on any device.": "Filme, Serien und Videos auf jedem Gerät streamen.",
       "Back up, sort and share photos and videos.": "Fotos und Videos sichern, sortieren und teilen.",
@@ -274,7 +280,9 @@
     try {
       const raw = localStorage.getItem(CONFIG.storageKey);
       const parsed = raw ? JSON.parse(raw) : null;
-      return Array.isArray(parsed) ? parsed : [...CONFIG.defaultFavorites];
+      // umbenannte Karten (Favoriten hängen am exakten Namen)
+      if (Array.isArray(parsed)) return parsed.map((n) => CONFIG.renamedServices[n] || n);
+      return [...CONFIG.defaultFavorites];
     } catch {
       return [...CONFIG.defaultFavorites];
     }

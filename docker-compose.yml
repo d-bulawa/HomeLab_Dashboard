@@ -78,6 +78,44 @@ services:
       - no-new-privileges:true
     restart: unless-stopped
 
+  # Mace Meals: Backend für die Rezepte (tools/meals/). Dasselbe server.mjs wie family-api,
+  # als eigener Container mit MACE_COLLECTION=meals, eigenem Port und eigenem Datenordner
+  # ./meals-data (recipes.json, files/, backups/, changes.jsonl). Nur im LAN/VPN.
+  meals-api:
+    image: node:22-alpine
+    container_name: meals-api
+    working_dir: /app
+    command: ["node", "server.mjs"]
+    environment:
+      - TZ=${TZ:-Europe/Berlin}
+      - MACE_COLLECTION=meals
+      - MEALS_UID=${PUID:-1000}
+      - MEALS_GID=${PGID:-1000}
+      - MEALS_PORT=8788
+      - MEALS_DATA_DIR=/data
+      - MEALS_ALLOWED_ORIGINS=${MEALS_ALLOWED_ORIGINS:-http://localhost:3000}
+      - MEALS_AUTH=${MEALS_AUTH:-homeassistant}
+      - MEALS_PASSWORD=${MEALS_PASSWORD:-}
+      - MEALS_HA_URL=${MEALS_HA_URL:-}
+      - MEALS_HA_USERS=${MEALS_HA_USERS:-}
+      - MEALS_MAX_FILE_MB=${MEALS_MAX_FILE_MB:-15}
+      - MEALS_WEB_IMPORT=${MEALS_WEB_IMPORT:-on}
+    ports:
+      - "${MEALS_API_PORT:-8788}:8788"
+    volumes:
+      - ./family-api:/app:ro
+      - ./meals-data:/data
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:          # nur für den Start: Datenordner übernehmen, dann Rechte abgeben
+      - CHOWN
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
   # ── Phase 2 (nur NAS): Uptime Kuma für Verlauf + Alerts ────────────────────
   # uptime-kuma:
   #   image: louislam/uptime-kuma:2

@@ -29,5 +29,6 @@
 // 0.14.4 timeline events and eras from 1618 to 1870
 // 0.15.0 favourites in the home person picker; focus person with its own frame and pill, tooltips relative to it
 // 0.15.1 photo preview fits the whole picture on screen (only shrinks, never enlarges)
-// 0.15.2 mouse wheel zooms again with page zoom or display scaling (wheel notches recognised by wheelDelta)
-export const VERSION = "0.15.2";
+// 0.15.2 shared modules moved to tools/shared (no visible change)
+// 0.15.3 mouse wheel zooms again with page zoom or display scaling (wheel notches recognised by wheelDelta)
+export const VERSION = "0.15.3";

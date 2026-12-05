@@ -328,3 +328,147 @@
 .m-outline-row[data-dim] { opacity: .5; }
 .m-btn:disabled, .m-circle:disabled, .m-pill:disabled { opacity: .45; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .m-switch::after, .m-tab, .m-circle { transition: none; } }
+
+/* ── Recipes (Mace Meals) ── */
+/* Recipe card = m-card + placeholder hero, favorite button, rating chip */
+.m-hero[data-ph] { background: linear-gradient(150deg, var(--ph-from), var(--ph-to)); }
+.m-hero[data-ph] .m-ph-icon { position: absolute; right: -14px; top: -18px; width: 150px; height: 150px; opacity: .28; transform: rotate(30deg); fill: none; stroke: #fff; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.m-fav { position: absolute; top: 10px; right: 10px; z-index: 2; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--chip-bg); color: var(--text-2); cursor: pointer; backdrop-filter: blur(6px); }
+.m-fav svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.m-fav[aria-pressed="true"] { color: var(--accent-text); }
+.m-fav[aria-pressed="true"] svg { fill: currentColor; }
+.m-rating { position: absolute; top: 10px; left: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 9px; border-radius: var(--radius-pill); background: var(--chip-bg); color: var(--text); font: 700 11.5px/1 var(--font-sans); font-variant-numeric: tabular-nums; backdrop-filter: blur(6px); }
+.m-rating svg { width: 12px; height: 12px; fill: var(--accent); }
+
+/* Toolbar above the groups: group-by segment, filter chips */
+.m-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.m-toolbar .m-label { margin: 0 4px 0 0; }
+.m-chip[data-removable]::after { content: "\00d7"; margin-left: 2px; font-size: 15px; line-height: 1; }
+
+/* Servings stepper: minus, editable number, plus */
+.m-stepper { display: inline-flex; align-items: center; gap: 2px; height: 40px; padding: 3px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--surface-2); }
+.m-stepper button { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer; box-shadow: var(--shadow-soft); }
+.m-stepper button:hover { background: var(--accent-soft); color: var(--accent-text); }
+.m-stepper button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.m-stepper input { width: 44px; height: 34px; border: 0; background: transparent; color: var(--text); text-align: center; font: 700 17px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.m-stepper[data-changed] { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.m-servings { display: inline-flex; align-items: center; gap: 10px; font: 600 13px/1.2 var(--font-sans); color: var(--text-2); }
+
+/* Ingredient list: right-aligned quantity column, name, note */
+.m-ing-group { margin: 14px 0 4px; font: 700 11px/1.2 var(--font-sans); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.m-ing { list-style: none; margin: 0; padding: 0; }
+.m-ing li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); font: 500 14px/1.4 var(--font-sans); }
+.m-ing li:last-child { border-bottom: 0; }
+.m-qty { justify-self: end; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.m-qty[data-scaled] { color: var(--accent-text); text-decoration: underline dotted 1.5px; text-underline-offset: 3px; cursor: help; }
+.m-qty[data-fixed] { font-weight: 500; color: var(--text-2); font-style: italic; white-space: normal; }
+.m-ing-note { color: var(--text-2); }
+.m-opt { margin-left: 6px; padding: 2px 7px; border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1px var(--border); font: 600 10.5px/1.3 var(--font-sans); color: var(--text-2); vertical-align: 1px; }
+
+/* Step list: numbered main steps with title, text, optional time */
+.m-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; counter-reset: step; }
+.m-step { display: grid; grid-template-columns: 34px 1fr; gap: 14px; }
+.m-step-no { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font: 800 14px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.m-step h4 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 6px; font: 700 15px/1.3 var(--font-sans); }
+.m-step p { margin: 0; font: 400 15px/1.65 var(--font-sans); color: var(--text); }
+.m-time { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-2); font: 600 11.5px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.m-time svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+
+/* Highlighted ingredient in step text: weight + underline, not color alone */
+.m-ing-ref { position: relative; padding: 0 2px; margin: 0 -2px; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit; font-weight: 650; text-decoration: underline 2px var(--accent); text-underline-offset: 4px; cursor: pointer; }
+.m-ing-ref:hover, .m-ing-ref[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent-text); }
+.m-ing-pop { position: absolute; z-index: 5; display: flex; flex-direction: column; gap: 2px; min-width: 150px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-pop); border: 1px solid var(--line); font: 500 12px/1.35 var(--font-sans); color: var(--text-2); }
+.m-ing-pop b { font: 700 15px/1.3 var(--font-sans); color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* Edit: @-mention picker and link suggestion */
+.m-mention { display: inline; padding: 1px 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-text); font-weight: 650; box-shadow: inset 0 -2px 0 var(--accent); }
+.m-suggest { text-decoration: underline wavy 1.5px var(--accent); text-underline-offset: 4px; }
+.m-editrow { display: grid; gap: 8px; align-items: center; padding: 8px; border-radius: var(--radius-md); background: var(--surface-2); }
+.m-grip { width: 18px; height: 18px; color: var(--muted); fill: currentColor; cursor: grab; }
+
+/* Sticky servings strip on phones */
+.m-strip { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--shadow-pop); border: 1px solid var(--line); }
+
+.m-ing li[data-hl] { background: var(--accent-soft); border-radius: var(--radius-sm); }
+@media (prefers-reduced-motion: reduce) { .m-ing-ref, .m-stepper button { transition: none; } }
+button.m-qty { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--accent-text); }
+
+/* ── Recipes, phase 2: shopping list, week plan, cooking mode, timers ── */
+/* Count bubble on a round button or tab icon. Accent, never red (red is for alerts). */
+.m-badge { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; display: grid; place-items: center; border-radius: var(--radius-pill); background: linear-gradient(135deg, var(--accent-from), var(--accent-to)); color: var(--accent-ink); font: 800 10px/1 var(--font-sans); font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--bg-top); pointer-events: none; }
+.m-circle[aria-current="true"], .m-circle[aria-current="page"] { background: var(--ink); color: var(--on-ink); }
+
+/* Bottom tab bar (phones): icon over label, current view in accent */
+.m-tabbar { display: flex; justify-content: space-around; gap: 4px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
+.m-tabbar-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0; border-radius: var(--radius-md); color: var(--text-2); font: 600 10.5px/1.2 var(--font-sans); text-decoration: none; }
+.m-tabbar-icon { position: relative; width: 44px; height: 28px; display: grid; place-items: center; border-radius: var(--radius-pill); }
+.m-tabbar-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.m-tabbar-item[aria-current="page"] { color: var(--accent-text); }
+.m-tabbar-item[aria-current="page"] .m-tabbar-icon { background: var(--accent-soft); }
+.m-tabbar .m-badge { top: -4px; right: 2px; }
+
+/* Check list (shopping list, cooking mode ingredients): round check, amount, name */
+.m-checklist { list-style: none; margin: 0; padding: 0; }
+.m-checklist li { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); }
+.m-checklist li:last-child { border-bottom: 0; }
+.m-checkrow { flex: 1; min-width: 0; display: grid; grid-template-columns: 26px minmax(64px, auto) 1fr; align-items: baseline; gap: 10px; padding: 10px 4px; border: 0; background: none; color: var(--text); text-align: left; font: 500 14px/1.4 var(--font-sans); cursor: pointer; border-radius: var(--radius-sm); }
+.m-checkrow:hover { background: var(--surface-2); }
+.m-check { align-self: center; width: 22px; height: 22px; display: grid; place-items: center; box-sizing: border-box; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--border); color: transparent; }
+.m-check svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.m-checkrow[aria-checked="true"] .m-check { background: linear-gradient(135deg, var(--accent-from), var(--accent-to)); box-shadow: none; color: var(--accent-ink); }
+.m-checkrow-qty { justify-self: end; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.m-checkrow-name { min-width: 0; overflow-wrap: anywhere; }
+.m-checkrow-from { display: block; margin-top: 1px; font: 500 11.5px/1.3 var(--font-sans); color: var(--muted); }
+.m-checkrow[aria-checked="true"] :is(.m-checkrow-qty, .m-checkrow-name) { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+
+/* Week plan: one row per day, dishes as small items with thumbnail */
+.m-day { display: grid; grid-template-columns: 92px 1fr auto; align-items: start; gap: 14px; padding: 14px 16px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-soft); }
+.m-day[data-today] { box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-soft); }
+.m-day[data-past] { opacity: .72; }
+.m-day-head { display: flex; flex-direction: column; gap: 3px; padding-top: 4px; font: 500 12px/1.2 var(--font-sans); color: var(--text-2); }
+.m-day-head b { font: 800 15px/1.2 var(--font-sans); color: var(--text); text-transform: capitalize; }
+.m-day-head .m-tag { align-self: flex-start; margin-top: 2px; }
+.m-day-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.m-plan-item { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 12px; padding: 6px; border-radius: var(--radius-md); background: var(--surface-2); }
+.m-plan-thumb { width: 56px; height: 40px; display: grid; place-items: center; overflow: hidden; border-radius: var(--radius-sm); background: var(--seg-track) center / cover no-repeat; color: #fff; }
+.m-plan-thumb svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+.m-plan-item[data-text] .m-plan-thumb { color: var(--text-2); }
+.m-plan-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; font: 700 14px/1.3 var(--font-sans); }
+.m-plan-text a { color: var(--text); text-decoration: none; }
+.m-plan-text a:hover { color: var(--accent-text); text-decoration: underline; }
+.m-plan-item[data-text] .m-plan-text > span:first-child { font-weight: 600; font-style: italic; color: var(--text-2); }
+.m-plan-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 500 12px/1.3 var(--font-sans); color: var(--text-2); }
+.m-plan-meta svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Cooking mode: full screen, one step in large type */
+.m-cook { display: flex; flex-direction: column; min-height: 100dvh; background: var(--bg); }
+.m-cook-bar { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.m-cook-step { display: flex; flex-direction: column; gap: 18px; max-width: 760px; touch-action: pan-y; }
+.m-cook-no { font: 700 12px/1 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
+.m-cook-title { margin: 0; font: 800 26px/1.2 var(--font-sans); color: var(--text); }
+.m-cook-text { margin: 0; font: 500 clamp(20px, 2.4vw, 28px)/1.55 var(--font-sans); color: var(--text); }
+.m-cook-ing { font-weight: 750; text-decoration: underline 3px var(--accent); text-underline-offset: 6px; }
+.m-cook-ing small { margin-left: 6px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent-text); font: 700 .62em/1.4 var(--font-sans); vertical-align: .18em; white-space: nowrap; text-decoration: none; display: inline-block; }
+.m-cook-ing[data-done] { text-decoration-color: var(--border); }
+.m-cook-uses { list-style: none; margin: 0; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px 18px; border-radius: var(--radius-md); background: var(--surface-2); font: 500 14px/1.4 var(--font-sans); color: var(--text-2); }
+.m-cook-uses b { color: var(--text); font-variant-numeric: tabular-nums; }
+.m-cook-dots { display: flex; flex-wrap: wrap; gap: 6px; }
+.m-cook-dot { width: 26px; height: 8px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--seg-track); cursor: pointer; }
+.m-cook-dot[aria-selected="true"] { background: linear-gradient(135deg, var(--accent-from), var(--accent-to)); width: 40px; }
+.m-cook-nav { display: flex; justify-content: space-between; gap: 12px; }
+.m-cook-nav .m-btn { height: 54px; padding: 0 26px; font-size: 15px; }
+
+/* Timer chip: label, remaining time, pause, +1 minute, remove; done = accent and a pulse */
+.m-timer { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 6px 0 14px; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-ink); box-shadow: var(--shadow-pop); font: 600 12.5px/1 var(--font-sans); }
+.m-timer > svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.m-timer-label { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
+.m-timer-time { font: 800 16px/1 var(--font-sans); font-variant-numeric: tabular-nums; min-width: 46px; }
+.m-timer button { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.m-timer button:hover { background: color-mix(in srgb, var(--on-ink) 16%, transparent); }
+.m-timer button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.m-timer-plus { font: 800 11px/1 var(--font-sans); }
+.m-timer[data-paused] .m-timer-time { opacity: .6; }
+.m-timer[data-done] { background: linear-gradient(135deg, var(--accent-from), var(--accent-to)); color: var(--accent-ink); animation: m-timer-pulse 1.2s ease-in-out infinite; }
+@keyframes m-timer-pulse { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 25%, transparent), var(--shadow-pop); } }
+.m-checkrow:focus-visible, .m-cook-dot:focus-visible, .m-tabbar-item:focus-visible, .m-timer button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .m-timer[data-done] { animation: none; } }

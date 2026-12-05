@@ -3,6 +3,7 @@
 
 import { h, icon, clear } from "./dom.js";
 import { openPopover, closePopover } from "./popover.js";
+import { profileRows } from "../../../shared/profile.js";
 import { t, tn, getLang, setLang, setTheme } from "../i18n.js";
 
 const initials = (name) => (name || "").trim().split(/\s+/).slice(0, 2).map((w) => (w[0] || "").toUpperCase()).join("");
@@ -55,12 +56,6 @@ export function mountHeader(app, root) {
     openPopover({
       id: "profile", anchor, label: t("Profile: dark mode and language"), width: 320,
       content: () => {
-        const dark = document.documentElement.dataset.theme === "dark";
-        const sw = h("button", { type: "button", class: "m-switch", role: "switch", "aria-checked": String(dark), "aria-label": t("Dark mode"),
-          onclick: () => { const on = sw.getAttribute("aria-checked") !== "true"; sw.setAttribute("aria-checked", String(on)); setTheme(on ? "dark" : "light"); } });
-        const seg = h("div", { class: "m-seg", role: "group", "aria-label": t("Language") },
-          ["en", "de"].map((l) => h("button", { type: "button", "aria-pressed": String(getLang() === l), text: l.toUpperCase(), lang: l,
-            onclick: () => { if (getLang() === l) return; setLang(l); closePopover({ restoreFocus: false }); app.remount(); } })));
         const field = (value, placeholder, type = "url") => h("input", { type, value: value || "", placeholder, autocomplete: "off", spellcheck: "false" });
         const url = field(app.conn.url, "http://192.168.178.100:8095");
         const token = field(app.conn.token, "", "password");
@@ -88,8 +83,7 @@ export function mountHeader(app, root) {
           app.saveConnection({ url: clean(url), token: token.value.trim(), haUrl: clean(haUrl), haToken: haToken.value.trim() });
         });
         return h("div", {},
-          h("div", { class: "m-row" }, h("span", { text: t("Dark mode") }), sw),
-          h("div", { class: "m-row" }, h("span", { text: t("Language") }), seg),
+          profileRows({ darkLabel: t("Dark mode"), langLabel: t("Language"), onLang: () => { closePopover({ restoreFocus: false }); app.remount(); } }),
           app.mock ? null : h("div", { class: "m-sep" }),
           app.mock ? null : h("div", { class: "m-pop-title", text: t("Connection") }),
           app.mock ? null : form);

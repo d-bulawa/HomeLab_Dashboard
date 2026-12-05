@@ -7,6 +7,7 @@ import { h, icon, iconButton, clear, nextId } from "./dom.js";
 import { relationTag } from "../model/kinship.js";
 import { confirmInline } from "./dialogs.js";
 import { openPopover, closePopover, menuKeys } from "./popover.js";
+import { profileRows } from "../../../shared/profile.js";
 import { t, tn, getLang, setLang, setTheme, formatStamp, formatBytes } from "../i18n.js";
 import { displayName, searchText } from "../model/model.js";
 import { photo, lifeYears } from "./person.js";
@@ -185,15 +186,9 @@ export function mountHeader(app, root) {
     openPopover({
       id: "profile", anchor, label: t("Profile: Dark Mode, Language and Connection"), width: 340,
       content: () => {
-        const dark = document.documentElement.dataset.theme === "dark";
-        const sw = h("button", { type: "button", class: "m-switch", role: "switch", "aria-checked": String(dark), "aria-label": t("Dark Mode"),
-          onclick: () => { const on = sw.getAttribute("aria-checked") !== "true"; sw.setAttribute("aria-checked", String(on)); setTheme(on ? "dark" : "light"); app.themeChanged?.(); } });
-        const seg = h("div", { class: "m-seg", role: "group", "aria-label": t("Language") },
-          ["en", "de"].map((l) => h("button", { type: "button", "aria-pressed": String(getLang() === l), lang: l, text: l.toUpperCase(),
-            onclick: () => { if (getLang() === l) return; setLang(l); closePopover({ restoreFocus: false }); app.remount(); } })));
         return h("div", {},
-          h("div", { class: "m-row" }, h("span", {}, t("Dark Mode")), sw),
-          h("div", { class: "m-row" }, h("span", {}, t("Language")), seg),
+          profileRows({ darkLabel: t("Dark Mode"), langLabel: t("Language"),
+            onTheme: () => app.themeChanged?.(), onLang: () => { closePopover({ restoreFocus: false }); app.remount(); } }),
           store.get().user?.name && !app.local ? h("p", { class: "m-hint fam-signedin" }, t("Signed In as {name}", { name: store.get().user.name })) : null,
           h("div", { class: "m-sep" }),
           h("div", { class: "m-pop-title" }, app.local ? t("This Device") : t("Connection")),

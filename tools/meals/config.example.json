@@ -1,0 +1,5 @@
+{
+  "_comment": "Copy to config.json (gitignored). Everything is optional: without it the tool uses http://<this host>:8788 for the meals server. No tokens or passwords here; those go into the form in the tool. \"storage\": \"local\" keeps the recipes only in this browser (no server).",
+  "mealsApiUrl": "http://192.168.178.20:8788",
+  "dashboardUrl": "/"
+}
