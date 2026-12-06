@@ -175,7 +175,7 @@ async function start() {
     if (key === pageKey && !force) return;
     page?.destroy?.(); page = null; pageKey = key;
     clear(stageEl);
-    document.title = `Mace ${t("Meals")}`;
+    document.title = "Mace Meals";
     if (kind === "list") page = mountOverview(app, stageEl);
     else if (kind === "recipe") page = mountRecipe(app, stageEl, id);
     else if (kind === "edit") page = mountEditor(app, stageEl, id);

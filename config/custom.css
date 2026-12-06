@@ -687,6 +687,13 @@ body.np-drag-active * { cursor: grabbing !important; }
 .np-vocab-de { font-weight: 600; color: var(--accent-text); }
 .np-vocab-de[hidden] { display: none; }
 
+/* ── 8c. Versionsanzeige (custom.js): klein unten rechts wie bei den Tools ──── */
+.np-version {
+  position: fixed; right: 12px; bottom: 5px; z-index: 1;
+  font: 500 10px/1 "Inter", sans-serif; letter-spacing: .04em;
+  color: var(--text-2); opacity: .55; pointer-events: none; user-select: none;
+}
+
 /* ── 9. Scrollbar ─────────────────────────────────────────────────────────── */
 ::-webkit-scrollbar       { width: 6px; height: 6px; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }

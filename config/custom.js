@@ -12,6 +12,21 @@
 
 (() => {
   // ═══ CONFIG ════════════════════════════════════════════════════════════════
+  // Version der Toolbox-Seite (unten rechts klein eingeblendet). Pre-Launch 0.MINOR.PATCH:
+  // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
+  // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
+  //
+  // 0.9.0  Library (Comic-/Ebook-Reader für Komga) statt Reader-Platzhalter, deviceLinks für iOS-Apps
+  // 0.8.0  Karten verlinkt (HA, FRITZ!Box, Tailscale), Admin-Sektion entfernt, Platzhalter-Marker, Reader-Karte
+  // 0.7.0  Marke "Mace Toolbox", öffentliche Demo (GitHub Pages)
+  // 0.6.0  Wort des Tages (Englisch lernen)
+  // 0.5.0  Logo, Gruppe Media, KPI-Hervorhebung (Games)
+  // 0.4.0  Favoriten per Drag & Drop, Sprache EN/DE, Dunkelmodus im Profil-Menü
+  // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
+  // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
+  // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
+  const VERSION = "0.9.0";
+
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
     brandLight: "Toolbox",
@@ -32,7 +47,11 @@
     defaultFavorites: ["Home Assistant", "FRITZ!Box 7690", "Music Assistant", "Games"],
     storageKey: "np-favorites",
     // Alte Kartennamen → neue; gespeicherte Favoriten werden beim Laden übernommen.
-    renamedServices: { "Mace Family": "Family Tree", "Komga": "Reader" },
+    renamedServices: { "Mace Family": "Family Tree", "Reader": "Library", "Komga": "Library" },
+    // Auf iPhone/iPad öffnen diese Karten eine App statt der Web-Seite: { "Karte": { ios: "<URL-Schema>" } }.
+    // Nur das Schema (z. B. "meineapp" → meineapp://), keine Serveradresse. Leer = Web-Seite.
+    // Schemata nicht raten: nur eintragen, was die App dokumentiert (siehe README „Mace Library“).
+    deviceLinks: { "Library": { ios: "" } },
     defaultTheme: "light",       // erster Besuch → hell
     // Versionsnummer erhöhen = Standard-Theme wird einmalig neu angewendet
     // (auch in Browsern, die vorher schon auf "dark" gestellt waren).
@@ -51,7 +70,7 @@
       "Music Player":          ["#FF9F1C", "#6B2A5C"],
       "Plex":                  ["#F0B21A", "#9A5B00"],
       "Immich":                ["#5B6BE0", "#262F8A"],
-      "Reader":                ["#8CC63F", "#3F6B12"],
+      "Library":               ["#8CC63F", "#3F6B12"],
       "PDF Editor":            ["#B56BE0", "#5A2A85"],
       "Studio Code Server":    ["#2F8FF2", "#0F4C99"],
       "Tailscale":             ["#46557A", "#1A2238"],
@@ -103,7 +122,7 @@
       "Edit your HA configuration and dashboards right in the browser.": "HA-Konfiguration und Dashboards direkt im Browser bearbeiten.",
       "Stream movies, shows and videos on any device.": "Filme, Serien und Videos auf jedem Gerät streamen.",
       "Back up, sort and share photos and videos.": "Fotos und Videos sichern, sortieren und teilen.",
-      "Read your comics and e-books.": "Comics und E-Books lesen.",
+      "Read your comics and ebooks from Komga.": "Comics und Ebooks aus Komga lesen.",
       "Merge, split, rotate and edit PDFs.": "PDFs zusammenfügen, teilen, drehen und bearbeiten.",
       "Router, Wi-Fi and internet connection at a glance.": "Router, WLAN und Internetanschluss im Blick.",
       "Mesh repeater for Wi-Fi coverage around the house.": "Mesh-Repeater für die WLAN-Abdeckung im Haus.",
@@ -291,6 +310,14 @@
 
   // ── Homepage-DOM lesen ─────────────────────────────────────────────────────
   // Liefert alle Services + Bookmarks: { name, href, target, iconNode, li }
+  // iPhone und iPad (iPadOS meldet sich als "Macintosh" mit Touch).
+  const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  function deviceHref(name) {
+    const scheme = isAppleMobile && CONFIG.deviceLinks[name] && CONFIG.deviceLinks[name].ios;
+    return scheme ? `${String(scheme).replace(/:\/*$/, "")}://` : null;
+  }
+
   function collectItems() {
     const items = [];
     $$("li.service[data-name], li.bookmark[data-name]").forEach((li) => {
@@ -299,10 +326,12 @@
       if (!name || items.some((i) => i.name === name)) return;
       const link = li.querySelector("a[href]");
       const iconWrap = li.querySelector(".service-icon, .bookmark-icon");
+      const appHref = deviceHref(name);
+      if (appHref && link && link.getAttribute("href") !== appHref) { link.setAttribute("href", appHref); link.setAttribute("target", "_self"); }
       items.push({
         name,
-        href: link ? link.getAttribute("href") : null,
-        target: link ? link.getAttribute("target") || "_blank" : "_blank",
+        href: appHref || (link ? link.getAttribute("href") : null),
+        target: appHref ? "_self" : link ? link.getAttribute("target") || "_blank" : "_blank",
         iconNode: iconWrap && iconWrap.firstElementChild ? iconWrap.firstElementChild : null,
         li,
       });
@@ -984,6 +1013,13 @@
     });
   }
 
+  // ── Versionsanzeige (unten rechts, wie bei den Tools) ───────────────────────
+  function ensureVersion() {
+    let v = $("#np-version");
+    if (!v) { v = el("div", { id: "np-version", class: "np-version", "aria-hidden": "true" }); document.body.appendChild(v); }
+    setText(v, `v${VERSION}`);
+  }
+
   // ── Wort des Tages (dezente Fußzeile) ─────────────────────────────────────────
   // Jeden Tag ein neuer Eintrag aus CONFIG.vocabUrl; die deutsche Übersetzung erscheint erst auf Klick.
   let vocabList = null, vocabLoading = false, vocabShown = false, vocabDay = "";
@@ -1233,6 +1269,7 @@
     updateWeather();
     collapseInfoRow();
     ensureVocab();
+    ensureVersion();
     updateBell();
     renderTabs();
     applyStaticLabels();
@@ -1265,7 +1302,7 @@
         if (rec && rec.shown === m.target.data) return false;      // unsere eigene Übersetzung
       }
       const t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
-      return t && !t.closest("#np-header, #np-favorites, #np-clock, #np-vocab");
+      return t && !t.closest("#np-header, #np-favorites, #np-clock, #np-vocab, #np-version");
     });
     if (foreign) schedule();
   });

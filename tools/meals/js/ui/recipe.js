@@ -178,7 +178,7 @@ export function mountRecipe(app, root, id) {
         h("h2", { class: "m-dialog-title" }, t("Recipe Not Found")),
         h("p", { class: "m-hint" }, t("It may have been deleted.")),
         h("a", { class: "m-btn", href: "#/" }, icon("arrowLeft"), t("All Recipes")))));
-      document.title = `Mace ${t("Meals")}`;
+      document.title = "Mace Meals";
       return;
     }
     document.title = `${r.title} · Mace ${t("Meals")}`;

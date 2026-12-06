@@ -24,4 +24,5 @@
 //        filters and grouping).
 
 // 0.4.2  Backdrop colour from the new --scrim design token (no visible change)
-export const VERSION = "0.4.2";
+// 0.4.3  Brand title is never translated
+export const VERSION = "0.4.3";

@@ -91,7 +91,7 @@ export function mountHeader(app, root) {
   clear(root,
     h("div", { class: "m-brand" },
       h("a", { class: "m-logo", href: "#/", "aria-label": t("All Recipes") }, logo),
-      h("div", { class: "ml-brandtext" }, h("h1", { class: "m-title" }, h("b", {}, "Mace"), ` ${t("Meals")}`), subtitle)),
+      h("div", { class: "ml-brandtext" }, h("h1", { class: "m-title" }, h("b", {}, "Mace"), " Meals"), subtitle)),
     center,
     h("div", { class: "m-actions" },
       search,

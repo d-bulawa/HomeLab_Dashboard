@@ -105,7 +105,7 @@ export function mountHeader(app, root) {
   clear(root,
     h("div", { class: "m-brand" },
       h("div", { class: "m-logo" }, logo),
-      h("div", { class: "fam-brandtext" }, h("h1", { class: "m-title" }, h("b", {}, "Mace"), ` ${t("Family")}`), subtitle)),
+      h("div", { class: "fam-brandtext" }, h("h1", { class: "m-title" }, h("b", {}, "Mace"), " Family"), subtitle)),
     h("div", { class: "m-center" }, tabs),
     h("div", { class: "m-actions" },
       search,

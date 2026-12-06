@@ -1,8 +1,8 @@
 # Mace Toolbox online (GitHub Pages) als Übergangslösung, bis der NAS läuft.
 # Startseite = Demo des Dashboards (scripts/build-demo.py: dieselben Karten, custom.css und custom.js
 # mit Beispielwerten, ohne URLs, Tokens oder Live-Daten) mit Links auf Mace Family, Mace Meals und
-# Mace Music (Music Player, Demo mit Beispiel-Bibliothek).
-# Veröffentlicht NUR Code (tools/family, tools/meals, tools/music-player, tools/shared, tools/design, images, Demo), keine
+# Mace Music (Music Player) und Mace Library (beide als Demo mit Beispiel-Bibliothek).
+# Veröffentlicht NUR Code (tools/family, tools/meals, tools/music-player, tools/library, tools/shared, tools/design, images, Demo), keine
 # Daten: Auf der Pages-Seite laufen die Tools im lokalen Modus ("storage": "local")
 # und speichern alles im Browser des jeweiligen Geräts (IndexedDB). Sicherung = Archiv-Export.
 # Meals: ohne Server kein Web-Import (nur Text/Quelltext einfügen).
@@ -17,6 +17,7 @@ on:
       - "tools/family/**"
       - "tools/meals/**"
       - "tools/music-player/**"
+      - "tools/library/**"
       - "tools/shared/**"
       - "tools/design/**"
       - "images/**"
@@ -50,7 +51,7 @@ jobs:
         run: |
           set -eu
           mkdir -p _site/tools _site/images
-          cp -r tools/family tools/meals tools/music-player tools/shared tools/design _site/tools/
+          cp -r tools/family tools/meals tools/music-player tools/library tools/shared tools/design _site/tools/
           cp -r images/. _site/images/
           # Startseite: Demo des Dashboards (Beispieldaten)
           python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pyyaml
@@ -63,8 +64,11 @@ jobs:
           # Music Player: nur Demo mit Beispiel-Bibliothek (Music Assistant liegt im Heimnetz, nie von hier erreichbar)
           rm -f _site/tools/music-player/config.json _site/tools/music-player/config.example.json
           printf '{ "demo": true, "dashboardUrl": "../../" }\n' > _site/tools/music-player/config.json
+          # Library: nur Demo mit Canvas-Beispielbibliothek (Komga liegt im Heimnetz, nie von hier erreichbar)
+          rm -f _site/tools/library/config.json _site/tools/library/config.example.json
+          printf '{ "demo": true, "dashboardUrl": "../../" }\n' > _site/tools/library/config.json
           # Tests gehören nicht auf die Seite
-          rm -rf _site/tools/meals/tests
+          rm -rf _site/tools/meals/tests _site/tools/library/tests
           # interne Entwicklerdoku gehört nicht auf die öffentliche Seite
           find _site -name CLAUDE.md -delete
           # nicht in Suchmaschinen (index.html des Tools hat bereits noindex)

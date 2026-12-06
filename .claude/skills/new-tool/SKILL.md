@@ -17,7 +17,7 @@ wholesale: copy the skeleton of the smallest one and read only the files named b
 - `index.html`: viewport meta, pre-paint theme script, `../design/tokens.css`, `../design/bundle.css`, own `css/<prefix>.css`, `<script type="module" src="js/main.js">`. Copy from music-player.
 - `css/<prefix>.css`: class prefix of two letters (`fam-`, `ml-`, `mp-`: pick a free one). Colors, radii, shadows and spacing only from `var(--…)` in `tools/design/tokens.css`. A missing token goes into `tools/design/tokens.json` (then `node scripts/sync-design.mjs --write`), never as a literal in the tool.
 - `js/`: plain ES modules, no build. Data behind an interface with a **mock implementation** reachable by `?mock=1` (and `&state=empty|loading|offline`), so the tool can be tested without a backend. Language and theme via `shared/prefs.js` (`np-lang`, `theme-mode`).
-- UI text: English Title Case, German in `js/i18n-de.js` (exact English → German). No emoji, no `alert/confirm/prompt`, red only for real errors.
+- UI text: English Title Case, German in `js/i18n-de.js` (exact English → German). The brand title ("Mace <Name>" in the header and `document.title`) is a literal English string, never `t()`. Header logo and favicon: `../../images/logo.png` (relative, so it also works on GitHub Pages); copy the header from music-player. No emoji, no `alert/confirm/prompt`, red only for real errors.
 - `config.example.json` (real `config.json` is gitignored: add it to `.gitignore`), `README` section (German) and `CLAUDE.md` for the tool (structure, data model, gotchas, test commands).
 - Need persistent data? Prefer the existing backend: add a collection to `family-api/server.mjs` (`DOC` table), a compose service, variables in `.env.example`, a data folder in `.gitignore`. Data never goes under `tools/` (served without login).
 
@@ -34,4 +34,4 @@ NODE_PATH=$(npm root -g) node scripts/check-tools.mjs <slug> --shots /tmp/shots 
 Look at the screenshots. A shared module change needs `node scripts/check-tools.mjs` for all tools.
 
 ## 5. Finish
-Update the tool's `CLAUDE.md`, add one line to the root `CLAUDE.md` index of tool files, and push to `main`.
+Update the tool's `CLAUDE.md`, add one line to the root `CLAUDE.md` index of tool files, bump the Toolbox version (a new card/tool is a feature: `node scripts/bump-version.mjs minor "New tool <Name>"` before committing; the pre-commit hook would otherwise only add a patch) and push to `main`.
