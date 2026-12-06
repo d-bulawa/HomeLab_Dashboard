@@ -234,6 +234,13 @@
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8765"
         description: Track your internet speed over time.
 
+    # Eigene Statusseite (tools/status): Uptime Kuma, Speedtest Tracker, What's Up Docker und AdGuard in
+    # einem Blick. Adressen und Schlüssel nur im Browser (Profil), siehe README „Mace Status“.
+    - Status:
+        icon: mdi-heart-pulse
+        href: /tools/status/index.html
+        description: Services, internet speed, updates and DNS at a glance.
+
     - Uptime Kuma:
         icon: uptime-kuma.png
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:3001"

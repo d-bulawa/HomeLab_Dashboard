@@ -16,6 +16,7 @@
   // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
   // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
   //
+  // 0.11.0 New tool Mace Status (services, speed, updates and DNS in one view)
   // 0.10.0 Geplante NAS-Dienste als Platzhalter (Gruppen Network & Security, Monitoring, Automation & Dev), Karten ausblenden
   // 0.9.1  Favicon der Toolbox-Seite (Logo)
   // 0.9.0  Library (Comic-/Ebook-Reader für Komga) statt Reader-Platzhalter, deviceLinks für iOS-Apps
@@ -27,7 +28,7 @@
   // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
   // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
   // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
-  const VERSION = "0.10.0";
+  const VERSION = "0.11.0";
 
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
@@ -84,6 +85,7 @@
       "Games":                 ["#FFA21F", "#D9480F"],
       "Synology DS225+":       ["#3B82F6", "#1E3A8A"],
       "Paperless-ngx":         ["#3FA34D", "#1B5E2B"],
+      "Status":                ["#2FB8A8", "#0B5C54"],
     },
 
     // Bilder der Service-Cards. Datei-Konvention (Ordner ./images/tiles):
@@ -121,6 +123,7 @@
       "Media": "Medien", "Network & Security": "Netzwerk & Sicherheit", "Automation & Dev": "Automation & Entwicklung",
       "Listen to audiobooks and podcasts with synced progress.": "Hörbücher und Podcasts mit synchronisiertem Fortschritt hören.",
       "Open-source media server for movies, shows and music.": "Open-Source-Medienserver für Filme, Serien und Musik.",
+      "Services, internet speed, updates and DNS at a glance.": "Dienste, Internetgeschwindigkeit, Updates und DNS auf einen Blick.",
       "Block ads and trackers for the whole network.": "Werbung und Tracker im ganzen Netzwerk blockieren.",
       "Reverse proxy with HTTPS certificates for your services.": "Reverse Proxy mit HTTPS-Zertifikaten für deine Dienste.",
       "Situational awareness server for ATAK clients and the mesh network.": "Lagebild-Server für ATAK-Clients und das Mesh-Netz.",

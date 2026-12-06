@@ -12,4 +12,6 @@ tools/meals/config.json
 # Mace Library: lokale Tool-Konfiguration, Beispielbücher und Komga-Testdaten, nie einchecken
 tools/library/config.json
 library-sample/
+# Mace Status: lokale Tool-Konfiguration (Adressen), nie einchecken
+tools/status/config.json
 komga-config/

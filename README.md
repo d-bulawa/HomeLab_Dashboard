@@ -316,6 +316,20 @@ Schlanker Comic- und Ebook-Reader im Look des Dashboards, als reiner Browser-Cli
 - **Zum Ausprobieren ohne NAS:** `python3 scripts/make-library-sample.py` (Pillow) erzeugt unter `./library-sample` selbst gezeichnete Beispielbücher (Comics mit gemischten Seitenformaten, Manga R→L, Webtoon, Text-EPUB, Fixed-Layout-EPUB, PDF-Magazin; gitignored). Dann `docker compose --profile komga up -d komga` (Profil standardmäßig aus; `KOMGA_CORS_ORIGINS` in `.env`), http://localhost:25600 öffnen, Admin anlegen, Bibliotheken `/data/comics` und `/data/ebooks` anlegen, weiter ab Schritt 3. Komga-Daten liegen in `./komga-config` (gitignored).
 - **Tests:** `node --test "tools/library/tests/*.test.mjs"` (Logik, deutsches Wörterbuch) und `NODE_PATH=$(npm root -g) node tools/library/tests/e2e.mjs [Ordner]` (Playwright gegen den Mock). Details und die geprüften Komga-Endpunkte: `tools/library/CLAUDE.md`.
 
+## Mace Status (`tools/status/`, Betriebsübersicht)
+
+Eine Seite für die Überwachungstools im Look des Dashboards: **Uptime Kuma** (Dienste oben/unten), **Speedtest Tracker** (Download/Upload/Ping mit Verlauf), **What's Up Docker** (Container mit Update) und **AdGuard Home** (Anfragen, Blockanteil). Reiner Browser-Client ohne eigenen Container; jede Quelle ist einzeln optional, fällt eine aus, bleibt der Rest sichtbar. Aktualisiert sich jede Minute.
+
+- **Aufruf:** Karte „Status“ in der Gruppe Monitoring, Adresse `/tools/status/index.html`. Sprache und Hell/Dunkel kommen vom Dashboard.
+- **Ohne Dienste testen:** `/tools/status/index.html?mock=1` (Beispieldaten; Zustände `&state=empty|loading|offline|down`). Auf GitHub Pages läuft diese Demo.
+- **Verbinden (nach dem Go-live der Dienste):** Avatar › **Verbindung** → Adresse (und je nach Dienst Schlüssel) eintragen. Das liegt nur im localStorage dieses Browsers (`st-*`), nie in `config.json`.
+  - Uptime Kuma: eine **Status-Seite** anlegen und veröffentlichen, deren Kürzel („Slug“) im Tool eintragen.
+  - Speedtest Tracker: API-Token im Benutzerprofil erzeugen.
+  - AdGuard Home: Benutzer/Passwort, falls gesetzt.
+  - **CORS:** Der Browser darf die Dienste nur abfragen, wenn sie die Adresse des Dashboards erlauben (oder man leitet sie über den Nginx Proxy Manager auf die Dashboard-Adresse). Sonst steht „Offline“.
+- **Stand:** die Antwortformate der vier Dienste sind aus der Doku gebaut, aber noch nicht gegen laufende Instanzen geprüft; das passiert beim Go-live (siehe `tools/status/CLAUDE.md`).
+- **Tests:** `node --test "tools/status/tests/*.test.mjs"` und `NODE_PATH=$(npm root -g) node scripts/check-tools.mjs status`.
+
 ---
 
 ## Entwicklung mit Claude Code (kleiner Kontext, einheitlicher Stil)
