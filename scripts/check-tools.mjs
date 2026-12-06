@@ -94,6 +94,12 @@ for (const tool of tools) {
       err(tool, `${rel(f)}: alert/confirm/prompt (stattdessen Inline-Bestätigung)`);
     }
     if (EMOJI.test(s) && !/glossary|i18n/.test(f)) err(tool, `${rel(f)}: Emoji (Icons statt Emoji)`);
+    // Dateien nur relativ laden: auf GitHub Pages liegt die Seite unter /<Repo>/, "/images/…" ginge ins Leere
+    // (Logo fehlte, nur der orange Punkt blieb). Logo: ../../images/logo.png
+    const abs = s.match(/(?:src|href)\s*[:=]\s*["']\/(?!\/)[A-Za-z][^"']*/);
+    if (abs && !/\.md$/.test(f)) err(tool, `${rel(f)}: absoluter Pfad «${abs[0].slice(0, 60)}»: relativ laden (../../images/logo.png)`);
+    // Tool-Titel ("Mace Music", "Mace Family", …) bleiben in jeder Sprache englisch
+    if (/(?:["']Mace["'][^\n]{0,12}|`Mace\s)\$\{\s*t\(/.test(s) && !/i18n/.test(f)) err(tool, `${rel(f)}: Tool-Titel über t() übersetzt: "Mace <Name>" bleibt englisch`);
   }
 }
 

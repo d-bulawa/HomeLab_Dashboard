@@ -36,4 +36,5 @@
 // 0.16.2  bar heights from the bars' own spans, lane order with fewest crossings, line jumps at unavoidable crossings
 // 0.16.3 hovering a child's line also lights up the parents' line and dot; highlighted lines on top; solid grey lines
 // 0.16.4 backdrop colour from the new --scrim design token (no visible change)
-export const VERSION = "0.16.4";
+// 0.16.5 brand title is never translated
+export const VERSION = "0.16.5";

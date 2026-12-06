@@ -11,7 +11,7 @@ const initials = (name) => (name || "").trim().split(/\s+/).slice(0, 2).map((w) 
 export function mountHeader(app, root) {
   const { store } = app;
   const subtitle = h("div", { class: "m-subtitle mp-subtitle" });
-  const logo = h("img", { src: "/images/logo.png", alt: "" });
+  const logo = h("img", { src: "../../images/logo.png", alt: "" });
   logo.addEventListener("error", () => logo.replaceWith(h("span", { class: "mp-logofallback m-grad", "aria-hidden": "true" })));
   const avatar = h("button", {
     type: "button", class: "m-avatar", "aria-label": t("Profile: dark mode and language"), "aria-haspopup": "dialog", "aria-expanded": "false",
@@ -32,7 +32,7 @@ export function mountHeader(app, root) {
   clear(root,
     h("div", { class: "m-brand" },
       h("div", { class: "m-logo" }, logo),
-      h("div", { class: "mp-brandtext" }, h("h1", { class: "m-title" }, h("b", { text: "Mace" }), ` ${t("Music")}`), subtitle)),
+      h("div", { class: "mp-brandtext" }, h("h1", { class: "m-title" }, h("b", { text: "Mace" }), " Music"), subtitle)),
     h("div", { class: "m-center" }),
     h("div", { class: "m-actions" },
       h("a", { class: "m-circle", href: app.config.dashboardUrl || "/", "aria-label": t("Back to dashboard"), title: t("Back to dashboard") }, icon("home", { cls: "" })),

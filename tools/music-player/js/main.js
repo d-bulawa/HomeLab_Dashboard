@@ -87,7 +87,7 @@ async function start() {
   function mount() {
     views.forEach((v) => v.destroy?.());
     closePopover({ restoreFocus: false });
-    document.title = `Mace ${t("Music")}`;
+    document.title = "Mace Music";   // tool titles are never translated
     leftCard.querySelector("#mp-left-h").textContent = t("Song lists");
     rightCard.setAttribute("aria-label", t("Playback"));
     const header = mountHeader(app, headerEl);

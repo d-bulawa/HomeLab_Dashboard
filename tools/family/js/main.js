@@ -142,7 +142,7 @@ async function start() {
     views.forEach((v) => v.destroy?.());
     stageView?.destroy?.(); stageView = null; stageKind = null;
     closePopover({ restoreFocus: false });
-    document.title = `Mace ${t("Family")}`;
+    document.title = "Mace Family";
     focusEl.setAttribute("aria-label", t("Focus"));
     const header = mountHeader(app, headerEl);
     app.header = header;
