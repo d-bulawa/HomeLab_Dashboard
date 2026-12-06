@@ -57,7 +57,7 @@ for g in bookmarks:
     bm += f'<div class="bookmark-group"><div class="service-group-head"><h2 class="bookmark-group-name">{e(gname)}</h2></div><ul class="bookmark-list">{lis}</ul></div>'
 
 css = (R/'config/custom.css').read_text() + '''
-.demo-note { position: fixed; right: 12px; bottom: 12px; z-index: 50; padding: 5px 11px; border-radius: 999px;
+.demo-note { position: fixed; right: 12px; bottom: 24px; z-index: 50; padding: 5px 11px; border-radius: 999px;
   font: 600 11px/1 "Inter", sans-serif; letter-spacing: .02em; color: var(--text-2); background: var(--surface, #fff);
   box-shadow: inset 0 0 0 1px var(--line); pointer-events: none; }
 '''

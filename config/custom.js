@@ -12,6 +12,20 @@
 
 (() => {
   // ═══ CONFIG ════════════════════════════════════════════════════════════════
+  // Version der Toolbox-Seite (unten rechts klein eingeblendet). Pre-Launch 0.MINOR.PATCH:
+  // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
+  // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
+  //
+  // 0.8.0  Karten verlinkt (HA, FRITZ!Box, Tailscale), Admin-Sektion entfernt, Platzhalter-Marker, Reader-Karte
+  // 0.7.0  Marke "Mace Toolbox", öffentliche Demo (GitHub Pages)
+  // 0.6.0  Wort des Tages (Englisch lernen)
+  // 0.5.0  Logo, Gruppe Media, KPI-Hervorhebung (Games)
+  // 0.4.0  Favoriten per Drag & Drop, Sprache EN/DE, Dunkelmodus im Profil-Menü
+  // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
+  // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
+  // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
+  const VERSION = "0.8.0";
+
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
     brandLight: "Toolbox",
@@ -984,6 +998,13 @@
     });
   }
 
+  // ── Versionsanzeige (unten rechts, wie bei den Tools) ───────────────────────
+  function ensureVersion() {
+    let v = $("#np-version");
+    if (!v) { v = el("div", { id: "np-version", class: "np-version", "aria-hidden": "true" }); document.body.appendChild(v); }
+    setText(v, `v${VERSION}`);
+  }
+
   // ── Wort des Tages (dezente Fußzeile) ─────────────────────────────────────────
   // Jeden Tag ein neuer Eintrag aus CONFIG.vocabUrl; die deutsche Übersetzung erscheint erst auf Klick.
   let vocabList = null, vocabLoading = false, vocabShown = false, vocabDay = "";
@@ -1233,6 +1254,7 @@
     updateWeather();
     collapseInfoRow();
     ensureVocab();
+    ensureVersion();
     updateBell();
     renderTabs();
     applyStaticLabels();
@@ -1265,7 +1287,7 @@
         if (rec && rec.shown === m.target.data) return false;      // unsere eigene Übersetzung
       }
       const t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
-      return t && !t.closest("#np-header, #np-favorites, #np-clock, #np-vocab");
+      return t && !t.closest("#np-header, #np-favorites, #np-clock, #np-vocab, #np-version");
     });
     if (foreign) schedule();
   });

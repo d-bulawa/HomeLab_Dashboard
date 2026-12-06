@@ -243,6 +243,10 @@ Empfehlung: **Tailscale Serve** (nicht Funnel). Die Dienste bekommen echte HTTPS
 
 ---
 
+## Versionsnummer der Toolbox
+
+Unten rechts steht klein die Version der Toolbox-Seite (`VERSION` oben in `config/custom.js`, wie bei den Tools). Sie wird bei jeder Änderung am Dashboard hochgezählt (0.MINOR.PATCH, Verlauf im Kommentar darüber) und steht auch in der Demo auf GitHub Pages.
+
 ## Wort des Tages (Englisch lernen)
 
 Unter dem Dashboard steht eine dezente Zeile mit einem neuen US-Vokabelwort pro Tag: Wort, Wortart, kurze englische Erklärung und ein kleiner Button **Show German** (auf Deutsch: „Deutsch anzeigen“), der die deutsche(n) Übersetzung(en) aufklappt. Jeden Tag beginnt sie wieder eingeklappt.
