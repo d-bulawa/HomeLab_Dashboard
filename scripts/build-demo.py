@@ -14,7 +14,7 @@ R = pathlib.Path(__file__).resolve().parent.parent
 def load(name):
     t = re.sub(r'\{\{[^}]*\}\}', 'x', (R/'config'/name).read_text())
     return yaml.safe_load(t)
-services = load('services.yaml'); bookmarks = load('bookmarks.yaml')
+services = load('services.yaml') or []; bookmarks = load('bookmarks.yaml') or []
 SAMPLE = {
  ('Home Assistant','Home'):'2', ('Home Assistant','Lights on'):'5', ('Home Assistant','Updates'):'1', ('Home Assistant','Core'):'2026.11.3',
  ('Music Assistant','Playing'):'0', ('Music Assistant','Players'):'6',
@@ -27,7 +27,7 @@ e = html.escape
 def href_of(h):
     # Demo ohne echte Adressen: nur die eigenen Tools (relativ) und öffentliche Doku-Links bleiben Links
     h = h or ''
-    if h.startswith(('/tools/family/', '/tools/meals/')): return h[1:]   # nur diese Tools stehen auf der Seite (Music Player braucht Music Assistant im LAN)
+    if h.startswith(('/tools/family/', '/tools/meals/', '/tools/music-player/')): return h[1:]   # diese Tools stehen auf der Seite (Music Player mit Beispiel-Bibliothek)
     if h.startswith('https://gethomepage.dev'): return h
     return '#'
 def card(name, c):
@@ -40,7 +40,9 @@ def card(name, c):
     tags = f'<div class="service-tags"><div class="service-tag"><div class="w-3 h-3 rounded-full {"bg-emerald-500" if dot=="ok" else "bg-orange-400"}"></div></div></div>' if dot else ''
     blocks = ''.join(f'<div class="service-block"><div class="service-block-value">{e(v)}</div><div class="service-block-label">{e(l)}</div></div>' for l, v in kp)
     cont = f'<div class="service-container">{blocks}</div>' if blocks else ''
-    return f'''<li class="service" data-name="{e(name)}"><div class="service-card"><div class="service-title"><a class="service-title-link" href="{href_of(c.get('href'))}"><div class="service-icon"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div><div class="service-title-text"><div class="service-name">{e(name)}</div><div class="service-description">{e(c.get("description",""))}</div></div></a>{tags}</div>{cont}</div></li>'''
+    # Karte ohne href in services.yaml: kein Link (wie in Homepage) → custom.js setzt den Platzhalter-Marker
+    tag, attr = ('a', f' href="{href_of(c.get("href"))}"') if c.get('href') else ('div', '')
+    return f'''<li class="service" data-name="{e(name)}"><div class="service-card"><div class="service-title"><{tag} class="service-title-link"{attr}><div class="service-icon"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div><div class="service-title-text"><div class="service-name">{e(name)}</div><div class="service-description">{e(c.get("description",""))}</div></div></{tag}>{tags}</div>{cont}</div></li>'''
 groups = ''
 for g in services:
     gname = list(g)[0]
@@ -55,7 +57,7 @@ for g in bookmarks:
     bm += f'<div class="bookmark-group"><div class="service-group-head"><h2 class="bookmark-group-name">{e(gname)}</h2></div><ul class="bookmark-list">{lis}</ul></div>'
 
 css = (R/'config/custom.css').read_text() + '''
-.demo-note { position: fixed; left: 12px; bottom: 12px; z-index: 50; padding: 5px 11px; border-radius: 999px;
+.demo-note { position: fixed; right: 12px; bottom: 12px; z-index: 50; padding: 5px 11px; border-radius: 999px;
   font: 600 11px/1 "Inter", sans-serif; letter-spacing: .02em; color: var(--text-2); background: var(--surface, #fff);
   box-shadow: inset 0 0 0 1px var(--line); pointer-events: none; }
 '''

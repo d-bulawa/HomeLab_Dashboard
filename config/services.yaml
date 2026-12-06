@@ -16,7 +16,7 @@
 - Smart Home:
     - Home Assistant:
         icon: home-assistant.png
-        href: "{{HOMEPAGE_VAR_HA_URL}}"
+        href: "{{HOMEPAGE_VAR_HA_LINK}}/home/overview"
         description: Central control for lights, scenes and automations.
         siteMonitor: "{{HOMEPAGE_VAR_HA_URL}}"
         widget:
@@ -36,7 +36,7 @@
 
     - Studio Code Server:
         icon: visual-studio-code.png
-        href: "{{HOMEPAGE_VAR_HA_URL}}/hassio/ingress/a0d7b954_vscode"
+        href: "{{HOMEPAGE_VAR_HA_LINK}}/a0d7b954_vscode"
         description: Edit your HA configuration and dashboards right in the browser.
         widget:
           type: homeassistant
@@ -62,13 +62,14 @@
         description: Family recipes with scaling, search and photos.
 
 - Media:
-    # Plex, Immich, Komga und PDF Editor laufen auf dem NAS (Ports = Standard, bei Bedarf anpassen).
+    # Immich, PDF Editor, Plex und Reader sind Platzhalter: ohne "href" zeigt custom.js einen
+    # Platzhalter-Marker. Sobald der Dienst läuft (NAS), die auskommentierte href-Zeile aktivieren.
     # Karten je Gruppe alphabetisch sortieren (Reihenfolge hier = Reihenfolge im Dashboard).
-    # Für Live-KPIs (Plex, Immich, Komga) später ein "widget:" ergänzen, siehe README.
+    # Für Live-KPIs später ein "widget:" ergänzen, siehe README.
 
     - Games:
         icon: mdi-gamepad-variant-outline
-        href: "{{HOMEPAGE_VAR_HA_URL}}/local/games-dashboard-v2.html"
+        href: "{{HOMEPAGE_VAR_HA_LINK}}/games-db/0?kiosk"
         description: Game library with playtime, genres and free games.
         widget:
           type: homeassistant
@@ -90,17 +91,12 @@
 
     - Immich:
         icon: immich.png
-        href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:2283"
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:2283"
         description: Back up, sort and share photos and videos.
-
-    - Komga:
-        icon: komga.png
-        href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:25600"
-        description: Read and manage comics, manga and e-books.
 
     - Music Assistant:
         icon: music-assistant.png
-        href: "{{HOMEPAGE_VAR_HA_URL}}/hassio/ingress/d5369777_music_assistant"
+        href: "{{HOMEPAGE_VAR_HA_LINK}}/d5369777_music_assistant"
         description: Music from every source on any speaker.
         # Slug prüfen: HA → Einstellungen → Add-ons → Music Assistant → URL-Ende
         widget:
@@ -124,13 +120,19 @@
 
     - PDF Editor:
         icon: stirling-pdf.png
-        href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8080"
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8080"
         description: Merge, split, rotate and edit PDFs.
 
     - Plex:
         icon: plex.png
-        href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:32400/web"
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:32400/web"
         description: Stream movies, shows and videos on any device.
+
+    # Eigener Comic-/E-Book-Reader (statt Komga), noch nicht gebaut.
+    - Reader:
+        icon: mdi-book-open-page-variant-outline
+        # href: /tools/reader/index.html
+        description: Read your comics and e-books.
 
     # Weitere eigene HA-Dashboards als Karten nach demselben Muster (Dateinamen aus /config/www):
     # - Media:
@@ -145,7 +147,7 @@
 - Network:
     - FRITZ!Box 7690:
         icon: fritzbox.png
-        href: "{{HOMEPAGE_VAR_FRITZ_URL}}"
+        href: "{{HOMEPAGE_VAR_FRITZ_LINK}}"
         description: Router, Wi-Fi and internet connection at a glance.
         siteMonitor: "{{HOMEPAGE_VAR_FRITZ_URL}}"
         widget:
@@ -161,7 +163,7 @@
 
     - Tailscale:
         icon: tailscale.png
-        href: https://login.tailscale.com/admin/machines
+        href: "{{HOMEPAGE_VAR_HA_LINK}}/app/a0d7b954_tailscale"
         description: Secure remote access to your home network.
 
 # ═══ GO-LIVE ═════════════════════════════════════════════════════════════════

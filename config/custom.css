@@ -194,6 +194,17 @@ html, body {
   text-shadow: 0 1px 6px rgba(0, 0, 0, .5);
 }
 .np-hero-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Platzhalter-Karte (noch ohne Ziel): Marker oben links, Bild leicht zurückgenommen */
+.np-hero-ph {
+  position: absolute; z-index: 3; left: 12px; top: 12px;
+  height: 22px; padding: 0 10px; display: inline-flex; align-items: center;
+  border-radius: 999px; background: var(--chip-bg); color: var(--chip-fg);
+  font: 700 10px/1 "Inter", sans-serif; letter-spacing: .08em; text-transform: uppercase;
+  text-shadow: none; box-shadow: inset 0 0 0 1px var(--line);
+}
+li.service[data-np-placeholder] .np-hero-img { opacity: .55; filter: saturate(.6); }
+li.service[data-np-placeholder] .service-card:hover { border-color: var(--line); }
+li.service[data-np-placeholder] .service-card:hover .np-hero-img { transform: none; }
 
 /* 4b. Original-Titelzeile → nur noch One-Liner (Name steckt im Hero) */
 .service-card .service-title { order: 2; padding: 12px 8px 4px; }

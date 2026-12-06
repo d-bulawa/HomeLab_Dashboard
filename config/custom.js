@@ -32,7 +32,7 @@
     defaultFavorites: ["Home Assistant", "FRITZ!Box 7690", "Music Assistant", "Games"],
     storageKey: "np-favorites",
     // Alte Kartennamen → neue; gespeicherte Favoriten werden beim Laden übernommen.
-    renamedServices: { "Mace Family": "Family Tree" },
+    renamedServices: { "Mace Family": "Family Tree", "Komga": "Reader" },
     defaultTheme: "light",       // erster Besuch → hell
     // Versionsnummer erhöhen = Standard-Theme wird einmalig neu angewendet
     // (auch in Browsern, die vorher schon auf "dark" gestellt waren).
@@ -51,16 +51,13 @@
       "Music Player":          ["#FF9F1C", "#6B2A5C"],
       "Plex":                  ["#F0B21A", "#9A5B00"],
       "Immich":                ["#5B6BE0", "#262F8A"],
-      "Komga":                 ["#8CC63F", "#3F6B12"],
+      "Reader":                ["#8CC63F", "#3F6B12"],
       "PDF Editor":            ["#B56BE0", "#5A2A85"],
       "Studio Code Server":    ["#2F8FF2", "#0F4C99"],
       "Tailscale":             ["#46557A", "#1A2238"],
       "Games":                 ["#FFA21F", "#D9480F"],
       "Synology DS225+":       ["#3B82F6", "#1E3A8A"],
       "Paperless-ngx":         ["#3FA34D", "#1B5E2B"],
-      "HA Developer Tools":    ["#1AA7E0", "#0B5C94"],
-      "HA Add-ons":            ["#22B7D6", "#0B6E8A"],
-      "Homepage Docs":         ["#7C5CF0", "#3B2A99"],
     },
 
     // Bilder der Service-Cards. Datei-Konvention (Ordner ./images/tiles):
@@ -106,7 +103,7 @@
       "Edit your HA configuration and dashboards right in the browser.": "HA-Konfiguration und Dashboards direkt im Browser bearbeiten.",
       "Stream movies, shows and videos on any device.": "Filme, Serien und Videos auf jedem Gerät streamen.",
       "Back up, sort and share photos and videos.": "Fotos und Videos sichern, sortieren und teilen.",
-      "Read and manage comics, manga and e-books.": "Comics, Manga und E-Books lesen und verwalten.",
+      "Read your comics and e-books.": "Comics und E-Books lesen.",
       "Merge, split, rotate and edit PDFs.": "PDFs zusammenfügen, teilen, drehen und bearbeiten.",
       "Router, Wi-Fi and internet connection at a glance.": "Router, WLAN und Internetanschluss im Blick.",
       "Mesh repeater for Wi-Fi coverage around the house.": "Mesh-Repeater für die WLAN-Abdeckung im Haus.",
@@ -117,8 +114,6 @@
       "Home": "Zuhause", "Lights on": "Lichter an", "Playing": "Spielt", "Players": "Player",
       "Titles": "Spiele", "Hours": "Stunden", "Free now": "Gratis jetzt",
       "Yes": "Ja", "No": "Nein",
-      "HA Developer Tools": "HA Entwicklerwerkzeuge", "Check entities": "Entitäten prüfen",
-      "Homepage Docs": "Homepage Doku",
       // Wetterlagen des Wetter-Widgets (Open-Meteo, Texte aus Homepages englischer Übersetzung)
       "Clear": "Klar", "Mainly Clear": "Überwiegend klar", "Sunny": "Sonnig", "Mainly Sunny": "Überwiegend sonnig",
       "Partly Cloudy": "Teils bewölkt", "Cloudy": "Bewölkt", "Foggy": "Neblig",
@@ -136,6 +131,7 @@
     en: {
       favorites: "Favorites", edit: "Edit", done: "Done",
       vocabLabel: "Word of the day", vocabShow: "Show German", vocabHide: "Hide",
+      placeholder: "Placeholder",
       hint: "Drag the tiles to reorder them (keyboard: Alt + arrow keys). Tap the star on a card to add or remove it.",
       empty: "No favorites yet. Use “Edit” to pick some.", emptyEditing: "Tap the stars below to add favorites.",
       sections: "Sections", searchLabel: "Search", alerts: "Alerts", profile: "Profile",
@@ -147,6 +143,7 @@
     de: {
       favorites: "Favoriten", edit: "Bearbeiten", done: "Fertig",
       vocabLabel: "Wort des Tages", vocabShow: "Deutsch anzeigen", vocabHide: "Ausblenden",
+      placeholder: "Platzhalter",
       hint: "Kacheln ziehen, um sie zu sortieren (Tastatur: Alt + Pfeiltasten). Stern an einer Karte antippen, um sie hinzuzufügen oder zu entfernen.",
       empty: "Noch keine Favoriten – über „Bearbeiten“ auswählen.", emptyEditing: "Tippe unten auf die Sterne, um Favoriten hinzuzufügen.",
       sections: "Sektionen", searchLabel: "Suche", alerts: "Hinweise", profile: "Profil",
@@ -362,6 +359,15 @@
         applyGradient(hero, it.name);          // Hintergrund, solange/falls kein Bild lädt
         card.insertBefore(hero, card.firstChild);
       }
+      // Platzhalter: Karte ganz ohne Link (kein href in services.yaml) bekommt einen Marker.
+      // "#" zählt nicht (so markiert die Demo Karten, die nur dort kein Ziel haben).
+      const ph = !it.href;
+      it.li.toggleAttribute("data-np-placeholder", ph);
+      let chip = hero.querySelector(":scope > .np-hero-ph");
+      if (ph) {
+        if (!chip) { chip = el("span", { class: "np-hero-ph" }); hero.appendChild(chip); }
+        setText(chip, S("placeholder"));
+      } else if (chip) chip.remove();
       // Ziel immer aktuell halten (Homepage kann href nachträglich ändern)
       if (hero.tagName === "A" && it.href) {
         hero.setAttribute("href", it.href);

@@ -15,7 +15,8 @@ import { mountQueue } from "./ui/queue.js";
 import { mountPlayback } from "./ui/playback.js";
 
 const params = new URLSearchParams(location.search);
-const MOCK = params.get("mock") === "1";
+const MOCK_PARAM = params.get("mock") === "1";
+let MOCK = MOCK_PARAM;   // also true with config.json "demo": true (online demo without Music Assistant)
 const LS_URL = "mp-ma-url", LS_TOKEN = "mp-ma-token", LS_HA_URL = "mp-ha-url", LS_HA_TOKEN = "mp-ha-token";
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -23,7 +24,7 @@ const ls = {
 };
 
 async function loadConfig() {
-  if (MOCK) return {};
+  if (MOCK_PARAM) return {};
   try {
     const res = await fetch("./config.json", { cache: "no-store" });
     return res.ok ? await res.json() : {};
@@ -34,6 +35,7 @@ async function start() {
   initLang();
   initTheme();
   const config = await loadConfig();
+  if (config.demo === true) MOCK = true;
   const conn = {
     url: ls.get(LS_URL) || config.musicAssistantUrl || "", token: ls.get(LS_TOKEN) || config.token || "",
     haUrl: ls.get(LS_HA_URL) || config.homeAssistantUrl || "", haToken: ls.get(LS_HA_TOKEN) || "",

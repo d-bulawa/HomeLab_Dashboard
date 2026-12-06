@@ -45,6 +45,3 @@ layout:
   NAS & Docker:
     style: row
     columns: 3
-  Admin:
-    style: row
-    columns: 4

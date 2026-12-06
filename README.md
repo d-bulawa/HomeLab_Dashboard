@@ -13,7 +13,7 @@ HomeLab_Dashboard/
 │   ├── settings.yaml      Layout, Theme, Sprache
 │   ├── services.yaml      Karten + Live-Widgets (HA, FRITZ!Box, NAS)
 │   ├── widgets.yaml       Kopfzeile: Uhrzeit, Wetter, Suche
-│   ├── bookmarks.yaml     Links zu den eigenen HA-Dashboards
+│   ├── bookmarks.yaml     Link-Pillen (aktuell leer, Gruppe Admin entfernt)
 │   ├── docker.yaml        Docker-Host "nas" → Socket-Proxy
 │   ├── custom.css         Look: heller Standard + Orange-Verläufe, weiche Schatten, Card-Layout, Header, Favoriten
 │   └── custom.js          Header (Tabs, Wetter, Suche, Hinweise, Profil mit Dark Mode + Sprache), Favoriten (Drag & Drop), Card-Bilder
@@ -124,7 +124,9 @@ Container starten, Homepage neu laden, und die Karte erscheint. Das Bild dazu le
   - **Bild:** Screenshot als `images/tiles/<slug>.png` ablegen (auch `.jpg` oder `.webp`). Der Slug ist der Name in Kleinbuchstaben mit `-` statt Sonderzeichen, z. B. `FRITZ!Box 7690` → `fritz-box-7690.png`. Ideal sind 1280×640 px (Seitenverhältnis 2:1). Ohne Screenshot erscheint der mitgelieferte `.svg`-Platzhalter. Abweichende Dateinamen trägst du in `custom.js` unter `tileImages` ein.
   - Karten ohne Widget (Repeater, Tailscale) zeigen keine KPI-Reihe.
   - **Verlaufsfarbe:** Jedes Tool hat eine eigene Farbe (`toolColors` in `custom.js`). Sie färbt die Favoriten-Kacheln und dient als Hintergrund des Karten-Bilds. Tools ohne Eintrag bekommen automatisch einen Orange-/Bernstein-Verlauf, der aus dem Namen abgeleitet wird.
-- **Bookmarks** (Gruppe Admin) bleiben kompakte Link-Pillen ohne Bild.
+- **Links der HA-Karten:** Sie nutzen `HOMEPAGE_VAR_HA_LINK` (Standard `http://homeassistant.local:8123`, die Adresse, die dein Browser öffnet) und die FRITZ!Box `HOMEPAGE_VAR_FRITZ_LINK` (`https://fritz.box`). Die Widgets sprechen weiter über `HA_URL`/`FRITZ_URL` (Container-Sicht, meist per IP). Beide neuen Variablen in deine `.env` übernehmen (siehe `.env.example`).
+- **Platzhalter-Karten:** Eine Karte ohne `href` in `services.yaml` (aktuell Immich, PDF Editor, Plex, Reader) bekommt automatisch den Marker „Platzhalter“ und ein leicht zurückgenommenes Bild. Sobald der Dienst läuft, die auskommentierte `href`-Zeile aktivieren.
+- **Bookmarks:** `bookmarks.yaml` ist leer (die Gruppe Admin wurde entfernt). Eine neue Gruppe braucht einen Eintrag in `settings.yaml` (`layout:`) und den deutschen Namen in `I18N.de`.
 - **KPI-Entitäten prüfen:** Die Templates in `services.yaml` verwenden Entitäten aus deiner `configuration.yaml` (`sensor.games_summary`, `sensor.free_games_tracker`) und Standardnamen für die Add-on-Updates (`update.studio_code_server_update`). Gib die IDs einmal unter Entwicklerwerkzeuge → Zustände ein. Passt eine ID nicht, zeigt die Karte „0“, „Nein“ oder „–“.
 
 ---
