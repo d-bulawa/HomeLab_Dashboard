@@ -147,9 +147,9 @@ async function start() {
     mini.hidden = !show;
     document.body.classList.toggle("mp-hasmini", show);
     if (!show) { clear(mini); return; }
-    const tr = cur.track;
+    const tr = s.quizHide ? { title: t("Quiz Running"), artist: t("Which song is it?") } : cur.track;
     const playing = s.queue.state === "playing";
-    const thumb = tr.image || (s.detail?.key === tr.key ? s.detail.artistImage : null);
+    const thumb = s.quizHide ? null : tr.image || (s.detail?.key === tr.key ? s.detail.artistImage : null);
     clear(mini,
       h("button", { type: "button", class: "mp-miniopen", "aria-label": `${t("Now playing")}: ${tr.title} – ${tr.artist || ""}`, onclick: () => store.set({ view: "playback" }) },
         thumb ? h("img", { src: thumb, alt: "" }) : h("span", { class: "mp-minithumb", "aria-hidden": "true" }, icon("note", { size: 18 })),
@@ -254,7 +254,7 @@ async function start() {
     if (changed.has("conn")) renderBanner();
     if (changed.has("playerId")) { store.set({ queue: null, queueItems: [], detail: null }); loadQueue(); }
     if (changed.has("view")) { renderView(); if (store.get().view === "playback") rightCard.focus?.(); }
-    if (changed.has("view") || changed.has("queue") || changed.has("detail")) renderMini();
+    if (changed.has("view") || changed.has("queue") || changed.has("detail") || changed.has("quizHide")) renderMini();
   });
 
   // Theme and language changed in the dashboard (another tab): follow it.

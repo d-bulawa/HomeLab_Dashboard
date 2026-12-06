@@ -39,6 +39,33 @@ services:
       - ./tools:/app/public/tools   # eigene Tools (z. B. /tools/music-player/), ohne Login lesbar
     restart: unless-stopped
 
+  # Gateway (Caddy): ein Port für Dashboard und Music Assistant. /ma/… geht an
+  # MA_UPSTREAM (Music Assistant, auch WebSocket), alles andere an Homepage. Damit reicht
+  # für HTTPS ein einziges `tailscale serve` auf GATEWAY_PORT, und der Music Player nimmt
+  # als Adresse einfach "/ma". Nur im LAN/VPN; Music Assistant verlangt weiter sein Token.
+  gateway:
+    image: caddy:2-alpine
+    container_name: gateway
+    depends_on:
+      - homepage
+    environment:
+      - MA_UPSTREAM=${MA_UPSTREAM:-192.168.178.100:8095}
+    ports:
+      - "${GATEWAY_PORT:-3080}:80"
+    volumes:
+      - ./gateway/Caddyfile:/etc/caddy/Caddyfile:ro
+    read_only: true
+    tmpfs:
+      - /data
+      - /config
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE   # Port 80 im Container
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
   # Mace Family: kleines Backend für den Stammbaum (tools/family/). Kein eigenes Image,
   # nur das offizielle Node-Image mit server.mjs (read-only eingehängt). Daten liegen in
   # ./family-data (tree.json, files/, backups/, changes.jsonl). Der Server startet als root,

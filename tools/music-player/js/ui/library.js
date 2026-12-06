@@ -7,8 +7,9 @@ import { openAddMenu } from "./menus.js";
 import { t, tn } from "../i18n.js";
 import { fmtTime } from "../data/client.js";
 import { DEFAULT_COLUMNS, emptyFilters } from "../state.js";
+import { mountQuiz } from "./quiz.js";
 
-const TABS = [["tracks", "Tracks"], ["artists", "Artists"], ["albums", "Albums"], ["genres", "Genres"], ["playlists", "Playlists"]];
+const TABS = [["tracks", "Tracks"], ["artists", "Artists"], ["albums", "Albums"], ["genres", "Genres"], ["playlists", "Playlists"], ["quiz", "Quiz"]];
 const FILTERS = [["artist", "Artist"], ["album", "Album"], ["genre", "Genre"], ["year", "Year"], ["rating", "Rating"]];
 const COLS = [
   ["title", "Title", "minmax(0, 2.2fr)"], ["artist", "Artist", "minmax(0, 1.5fr)"], ["album", "Album", "minmax(0, 1.5fr)"],
@@ -44,11 +45,20 @@ export function mountLibrary(app, root) {
   }, spacer);
   const help = h("p", { id: "mp-list-help", class: "mp-sr", text: t("Keyboard: arrows move, Enter plays, A adds to playlist, left/right collapse groups.") });
   const stateBox = h("div", { class: "mp-liststate" });
+  const quizHost = h("div", { class: "mp-quizhost" });
+  let quiz = null;
+  // Tab Quiz: the list and its tools step aside, the quiz is mounted on first use.
+  function renderQuizTab() {
+    const on = store.get().tab === "quiz";
+    root.dataset.tab = on ? "quiz" : "";
+    if (on && !quiz) quiz = mountQuiz(app, quizHost);
+  }
 
   clear(root,
     h("div", { class: "mp-libhead" }, tabsEl, h("span", { class: "mp-flex" }), searchWrap, filterMenuBtn, colsBtn),
     filterBar,
     h("div", { class: "mp-listwrap" }, header, scroller, stateBox, help),
+    quizHost,
   );
 
   // ── tabs ──
@@ -251,6 +261,7 @@ export function mountLibrary(app, root) {
   }
 
   async function reload() {
+    if (store.get().tab === "quiz") return;
     const token = Symbol("q");
     model = { groups: [], done: false, loading: true, error: null, token };
     activeId = null;
@@ -542,6 +553,7 @@ export function mountLibrary(app, root) {
     if (changed.has("tab")) { renderTabs(); scroller.setAttribute("aria-label", t(TABS.find(([k]) => k === s.tab)[1])); }
     if (changed.has("filters")) renderFilters();
     if (changed.has("columns")) { renderHeader(); queueRender(); }
+    if (changed.has("tab")) renderQuizTab();
     if (changed.has("tab") || changed.has("search") || changed.has("filters") || changed.has("source")) { countCache.clear(); reload(); }
     if (changed.has("queue")) queueRender();
     if (changed.has("conn")) {
@@ -556,10 +568,10 @@ export function mountLibrary(app, root) {
   const onRate = () => { if (store.get().filters.rating?.length) { countCache.clear(); reload(); } else queueRender(); };
   ratings.addEventListener("change", onRate);
 
-  renderTabs(); renderSearch(); renderFilters(); renderHeader();
+  renderTabs(); renderSearch(); renderFilters(); renderHeader(); renderQuizTab();
   scroller.setAttribute("aria-label", t(TABS.find(([k]) => k === store.get().tab)[1]));
   if (store.get().conn.status === "online") reload();
   else { model = { groups: [], done: true, loading: store.get().conn.status === "connecting", error: null, placeholder: true }; rebuild(); }
 
-  return { destroy() { unsub(); client.removeEventListener("library", onLib); ratings.removeEventListener("change", onRate); closePopover({ restoreFocus: false }); } };
+  return { destroy() { quiz?.destroy(); unsub(); client.removeEventListener("library", onLib); ratings.removeEventListener("change", onRate); closePopover({ restoreFocus: false }); } };
 }

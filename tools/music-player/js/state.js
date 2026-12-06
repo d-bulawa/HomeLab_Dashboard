@@ -11,6 +11,7 @@ const PERSIST = {
   viz: "mp-viz",
   vizSource: "mp-viz-source",
   karaoke: "mp-karaoke",
+  kscore: "mp-kscore",
   fsQueue: "mp-fs-queue",
 };
 
@@ -50,9 +51,11 @@ export function createStore(initial = {}) {
     overlay: null,           // lyrics|info|rate|playlist|output|source|columns|profile|filter:<kind>|add
     view: "list",            // phone: list | playback
     fullscreen: false,
+    quizHide: false,         // a quiz clip is unanswered: hide title, cover and playlist
     viz: load(PERSIST.viz, false),               // fullscreen: beat visuals instead of the cover
     vizSource: load(PERSIST.vizSource, "sim"),   // sim | mic
     karaoke: load(PERSIST.karaoke, true),         // karaoke line over the visuals
+    kscore: load(PERSIST.kscore, false),          // karaoke: score the singing via microphone
     fsQueue: load(PERSIST.fsQueue, false),        // fullscreen: playlist panel on the right
     ...initial,
   };

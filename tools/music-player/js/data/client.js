@@ -70,6 +70,12 @@ export class DataClient extends EventTarget {
   /** option: "play" | "replace" | "next" | "add" */
   async playTracks(queueId, tracks, option = "play") {}
   async playPause(queueId) {}
+  async pause(queueId) {}
+  /**
+   * Random tracks for the quiz. kind: all | genre | decade | playlist | rated;
+   * value: a filter value ({ id, label, ref }) or a decade number; rated: track URIs.
+   */
+  async quizPool({ kind = "all", value = null, rated = null, size = 80 } = {}) { return []; }
   async next(queueId) {}
   async previous(queueId) {}
   async seek(queueId, seconds) {}
@@ -97,4 +103,11 @@ export function fmtTime(sec) {
 export function letterOf(name) {
   const c = (name || "").trim().normalize("NFD").replace(/[̀-ͯ]/g, "").charAt(0).toUpperCase();
   return c >= "A" && c <= "Z" ? c : "#";
+}
+
+/** Fisher–Yates shuffle (copy). */
+export function shuffled(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
 }

@@ -11,7 +11,7 @@
 // offset/limit paging; nothing loads the whole library at once.
 
 import { serviceBase } from "./net.js";
-import { DataClient, letterOf } from "./client.js";
+import { DataClient, letterOf, shuffled } from "./client.js";
 
 const PAGE = 200;               // rows per request for list views
 const SCAN_PAGE = 500;          // rows per request when a client-side filter has to scan
@@ -617,6 +617,35 @@ export class MusicAssistantClient extends DataClient {
     return this.call("player_queues/play_media", { queue_id: queueId, media: tracks.map((t) => t.uri), option });
   }
   playPause(queueId) { return this.call("player_queues/play_pause", { queue_id: queueId }); }
+  pause(queueId) { return this.call("player_queues/pause", { queue_id: queueId }); }
+
+  async quizPool({ kind = "all", value = null, rated = null, size = 80 } = {}) {
+    let list = [];
+    if (kind === "rated") {
+      list = (await this._trackQuery({ search: "", filters: {}, source: null, rated }).page(0, SCAN_CAP)).items;
+    } else if (kind === "playlist") {
+      const page = (await this.call("music/playlists/playlist_tracks", { item_id: value.ref.itemId, provider_instance_id_or_domain: value.ref.provider, limit: SCAN_PAGE, offset: 0 })) || [];
+      list = page.map((t) => this._track(t));
+    } else {
+      // random order from the server where supported, else a random window of the library
+      const base = { limit: SCAN_PAGE, summary: true };
+      if (kind === "genre") base.genre = [value.ref?.itemId ?? value.id];
+      const pages = kind === "decade" ? 3 : 1;
+      for (let i = 0; i < pages; i++) {
+        let page;
+        try { page = await this.call("music/tracks/library_items", { ...base, offset: 0, order_by: "random" }); }
+        catch {
+          const total = (kind === "all" ? await this.countTracks() : null) || SCAN_PAGE;
+          page = await this.call("music/tracks/library_items", { ...base, offset: Math.max(0, Math.floor(Math.random() * Math.max(1, total - SCAN_PAGE))) });
+        }
+        list.push(...(page || []).map((t) => this._track(t)));
+        if (kind === "decade") list = list.filter((t) => t.year && Math.floor(t.year / 10) * 10 === Number(value));
+        if (list.length >= size) break;
+      }
+    }
+    const seen = new Set();
+    return shuffled(list.filter((t) => t.duration >= 40 && !seen.has(t.key) && seen.add(t.key))).slice(0, size);
+  }
   next(queueId) { return this.call("player_queues/next", { queue_id: queueId }); }
   previous(queueId) { return this.call("player_queues/previous", { queue_id: queueId }); }
   seek(queueId, seconds) { return this.call("player_queues/seek", { queue_id: queueId, position: Math.round(seconds) }); }
