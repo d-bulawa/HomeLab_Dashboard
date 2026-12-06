@@ -316,7 +316,7 @@ body.np-has-header .information-widget-datetime { display: none !important; }
 .np-tabs-wrap { grid-area: tabs; }
 .np-actions { grid-area: actions; }
 
-/* Marke: Logo, "Mace" fett + "Dashboard" normal, Begrüßung darunter */
+/* Marke: Logo, "Mace" fett + "Toolbox" normal, Begrüßung darunter */
 /* Schriftgrößen als Variablen: der Logo-Kreis ist exakt so hoch wie Titel + Begrüßung zusammen */
 .np-brand {
   --np-t: 22px; --np-s: 13px; --np-gap: 3px;

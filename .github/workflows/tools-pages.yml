@@ -1,11 +1,13 @@
-# Mace Family und Mace Meals als Übergangslösung per URL (GitHub Pages), bis der NAS läuft.
-# Veröffentlicht NUR den Code der Tools (tools/family, tools/meals, tools/shared, tools/design,
-# Logo), keine Daten: Auf der Pages-Seite laufen die Tools im lokalen Modus ("storage": "local")
+# Mace Toolbox online (GitHub Pages) als Übergangslösung, bis der NAS läuft.
+# Startseite = Demo des Dashboards (scripts/build-demo.py: dieselben Karten, custom.css und custom.js
+# mit Beispielwerten, ohne URLs, Tokens oder Live-Daten) mit Links auf Mace Family und Mace Meals.
+# Veröffentlicht NUR Code (tools/family, tools/meals, tools/shared, tools/design, images, Demo), keine
+# Daten: Auf der Pages-Seite laufen die Tools im lokalen Modus ("storage": "local")
 # und speichern alles im Browser des jeweiligen Geräts (IndexedDB). Sicherung = Archiv-Export.
 # Meals: ohne Server kein Web-Import (nur Text/Quelltext einfügen).
 # Einmalig einschalten: Settings › Pages › Source: GitHub Actions.
 # Nach dem Umzug auf den NAS: Workflow löschen und Pages abschalten.
-name: Mace Tools (Pages)
+name: Mace Toolbox (Pages)
 
 on:
   push:
@@ -15,7 +17,12 @@ on:
       - "tools/meals/**"
       - "tools/shared/**"
       - "tools/design/**"
-      - "images/logo.png"
+      - "images/**"
+      - "config/services.yaml"
+      - "config/bookmarks.yaml"
+      - "config/custom.css"
+      - "config/custom.js"
+      - "scripts/build-demo.py"
       - ".github/workflows/tools-pages.yml"
   workflow_dispatch:
 
@@ -42,27 +49,19 @@ jobs:
           set -eu
           mkdir -p _site/tools _site/images
           cp -r tools/family tools/meals tools/shared tools/design _site/tools/
-          cp images/logo.png _site/images/
+          cp -r images/. _site/images/
+          # Startseite: Demo des Dashboards (Beispieldaten)
+          python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pyyaml
+          python3 scripts/build-demo.py _site
           # lokale Konfiguration (config.json ist im Repo gitignored, hier nur der Speichermodus)
           for t in family meals; do
             rm -f "_site/tools/$t/config.json" "_site/tools/$t/config.example.json"
-            printf '{ "storage": "local" }\n' > "_site/tools/$t/config.json"
+            printf '{ "storage": "local", "dashboardUrl": "../../" }\n' > "_site/tools/$t/config.json"
           done
           # Tests gehören nicht auf die Seite
           rm -rf _site/tools/meals/tests
           # nicht in Suchmaschinen (index.html des Tools hat bereits noindex)
           printf 'User-agent: *\nDisallow: /\n' > _site/robots.txt
-          cat > _site/index.html <<'HTML'
-          <!DOCTYPE html>
-          <html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
-          <meta name="viewport" content="width=device-width, initial-scale=1"><title>Mace Tools</title>
-          <style>body{font:16px/1.5 system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#f4f1ec;color:#1d2328}
-          main{display:flex;flex-direction:column;gap:12px;padding:24px}a{display:block;padding:16px 22px;border-radius:16px;background:#fff;color:inherit;text-decoration:none;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.08)}
-          span{display:block;font-weight:400;font-size:13px;color:#5b6670}</style></head>
-          <body><main><a href="tools/family/index.html">Mace Family<span>Stammbaum, nur in diesem Browser gespeichert</span></a>
-          <a href="tools/meals/index.html">Mace Meals<span>Rezepte, nur in diesem Browser gespeichert</span></a></main></body></html>
-          HTML
-          sed -i 's/^          //' _site/index.html
           touch _site/.nojekyll
           # Sicherheitsnetz: keine Daten oder Tokens veröffentlichen
           if find _site -name '*.jsonl' -o -name '.env' -o -path '*family-data*' -o -path '*meals-data*' | grep -q .; then echo "Daten im Paket" >&2; exit 1; fi

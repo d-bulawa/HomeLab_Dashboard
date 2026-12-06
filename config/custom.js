@@ -13,8 +13,8 @@
 (() => {
   // ═══ CONFIG ════════════════════════════════════════════════════════════════
   const CONFIG = {
-    brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Dashboard")
-    brandLight: "Dashboard",
+    brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
+    brandLight: "Toolbox",
     greetingName: "Dennis",          // Begrüßung unter dem Titel + Initiale im Profil-Button ("" = ohne Namen)
     defaultLang: "en",               // Standardsprache: "en" | "de" (Umschalter im Profil-Menü, pro Browser gespeichert)
     langKey: "np-lang",
