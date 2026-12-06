@@ -301,6 +301,7 @@ body:not(.mp-fs) .mp-vizbtn { display: none; }
 .mp-lbl { display: flex; flex-direction: column; gap: 6px; font: 600 12px/1 var(--font-sans); color: var(--text-2); }
 .mp-endrow { justify-content: flex-end; padding: 0; }
 .mp-connform .mp-note { padding: 0 4px; }
+.mp-version { padding: 2px 12px 4px; font-variant-numeric: tabular-nums; }
 
 /* banner */
 .mp-bannerhost:empty { display: none; }
