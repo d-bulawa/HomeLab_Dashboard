@@ -16,6 +16,7 @@
   // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
   // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
   //
+  // 0.12.0 New tool Mace Health (workouts, muscle heatmap, training coach, badges)
   // 0.11.0 New tool Mace Status (services, speed, updates and DNS in one view)
   // 0.10.0 Geplante NAS-Dienste als Platzhalter (Gruppen Network & Security, Monitoring, Automation & Dev), Karten ausblenden
   // 0.9.1  Favicon der Toolbox-Seite (Logo)
@@ -28,7 +29,7 @@
   // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
   // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
   // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
-  const VERSION = "0.11.0";
+  const VERSION = "0.12.0";
 
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
@@ -86,6 +87,7 @@
       "Synology DS225+":       ["#3B82F6", "#1E3A8A"],
       "Paperless-ngx":         ["#3FA34D", "#1B5E2B"],
       "Status":                ["#2FB8A8", "#0B5C54"],
+      "Health":                ["#FF8A3D", "#9C3B12"],
     },
 
     // Bilder der Service-Cards. Datei-Konvention (Ordner ./images/tiles):
@@ -143,7 +145,8 @@
       "Music from every source on any speaker.": "Musik aus allen Quellen auf jedem Lautsprecher.",
       "Browse the library, build playlists and control playback.": "Bibliothek durchsuchen, Playlists bauen und Wiedergabe steuern.",
       "Family tree with photos, documents and dates.": "Stammbaum mit Fotos, Dokumenten und Daten.",
-      "Family Tree": "Stammbaum", "Meals": "Rezepte",
+      "Family Tree": "Stammbaum", "Meals": "Rezepte", "Health": "Gesundheit",
+      "Workouts, trained muscle zones and a training coach.": "Trainings, trainierte Muskelzonen und ein Trainingscoach.",
       "Family recipes with scaling, search and photos.": "Familienrezepte mit Umrechnen, Suche und Fotos.",
       "Edit your HA configuration and dashboards right in the browser.": "HA-Konfiguration und Dashboards direkt im Browser bearbeiten.",
       "Stream movies, shows and videos on any device.": "Filme, Serien und Videos auf jedem Gerät streamen.",

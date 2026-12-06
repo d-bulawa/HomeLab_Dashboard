@@ -131,7 +131,7 @@ Container starten, Homepage neu laden, und die Karte erscheint. Das Bild dazu le
   | Gruppe | Karten | Notion-Kategorien |
   |---|---|---|
   | Smart Home | Home Assistant, Studio Code Server | Automation (HA), Entwicklung (HA-Add-on) |
-  | Home | Family Tree, Meals, Paperless-ngx, PDF Editor | Haushalt, Dokumente |
+  | Home | Family Tree, Health, Meals, Paperless-ngx, PDF Editor | Haushalt, Dokumente |
   | Media | Audiobookshelf, Games, Immich, Jellyfin, Library, Music Assistant, Music Player, Plex | Medien |
   | Network & Security | AdGuard Home, FRITZ!Box 7690, FRITZ!Repeater 3000 AX, Nginx Proxy Manager, Tailscale, TAK / Meshtastic Node, Vaultwarden | Netzwerk & Sicherheit, Kommunikation |
   | Monitoring | Dozzle, Grafana, Speedtest Tracker, Uptime Kuma, What's Up Docker | Monitoring |
@@ -331,6 +331,20 @@ Eine Seite für die Überwachungstools im Look des Dashboards: **Uptime Kuma** (
   - **CORS:** Der Browser darf die Dienste nur abfragen, wenn sie die Adresse des Dashboards erlauben (oder man leitet sie über den Nginx Proxy Manager auf die Dashboard-Adresse). Sonst steht „Offline“.
 - **Stand:** die Antwortformate der vier Dienste sind aus der Doku gebaut, aber noch nicht gegen laufende Instanzen geprüft; das passiert beim Go-live (siehe `tools/status/CLAUDE.md`).
 - **Tests:** `node --test "tools/status/tests/*.test.mjs"` und `NODE_PATH=$(npm root -g) node scripts/check-tools.mjs status`.
+
+## Mace Health (`tools/health/`, Training und Gesundheit)
+
+Fitness- und Gesundheitsübersicht mit Garmin-Connect-Daten, drei Bereiche:
+
+- **Übersicht:** Kennzahlen der Woche (Trainings, Zeit, Distanz, Schritte, Ruhepuls, Body Battery), links die letzten Trainings als Karten (anheftbar), rechts eine Körpersilhouette (vorne/hinten) mit Heatmap der trainierten Muskelzonen der letzten 2/4/6 Wochen. Die Zonen kommen bei Ausdauer aus der Sportart, bei Krafttraining aus den von Garmin erkannten Übungen. Die Heatmap geht von neutral bis Orange, Rot bleibt Fehlern vorbehalten.
+- **Coach:** Ziel wählen (10 km laufen, Muskelaufbau mit Schwerpunkt, Abnehmen, Fit bleiben), Trainingstage, Dauer, Start und Uhrzeit. Daraus entsteht ein regelbasierter Plan (offline, immer gleich bei gleicher Eingabe; Startniveau aus den Trainings der letzten vier Wochen, jede vierte Woche Erholung). „Zum Kalender hinzufügen“ lädt eine `.ics`-Datei, die man einmal in den Kalender „Sport“ importiert (Apple Kalender/iCloud, Google, Outlook). „Mit KI verfeinern“ erscheint nur, wenn das Backend ein Sprachmodell meldet, und ergänzt einen Hinweis.
+- **Erfolge:** Garmin-Abzeichen (erreicht und in Arbeit), Bestleistungen, Summen der letzten sechs Wochen, Wochen in Folge und angeheftete Trainings.
+
+- **Aufruf:** Karte „Health“ (deutsch „Gesundheit“) in der Gruppe Home, Adresse `/tools/health/index.html`.
+- **Ohne Backend testen:** `/tools/health/index.html?mock=1` (Beispieldaten; Zustände `&state=empty|loading|offline|login`). Auf GitHub Pages läuft diese Demo.
+- **Datenweg (geplant, noch nicht gebaut):** ein kleiner Backend-Container `health-api` mit `python-garminconnect`, der sich einmal mit Garmin-Passwort und MFA anmeldet und die Sitzung in seinem Datenordner hält. Der Browser speichert nur Backend-Adresse und optional ein Zugriffstoken (`hl-*` im localStorage), **nie** in `config.json` und nie das Garmin-Passwort. Später kann das Backend auch direkt in den iCloud-Kalender (CalDAV) und den Garmin-Kalender schreiben; der Browser selbst kann das nicht (CORS).
+- **Stand:** Die angenommenen Garmin-Felder und die API des Backends stehen in `tools/health/CLAUDE.md` und sind ungeprüft, bis das Backend läuft.
+- **Tests:** `node --test "tools/health/tests/*.test.mjs"` und `NODE_PATH=$(npm root -g) node scripts/check-tools.mjs health`.
 
 ---
 

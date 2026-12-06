@@ -60,6 +60,13 @@
         href: /tools/family/index.html
         description: Family tree with photos, documents and dates.
 
+    # Fitness und Gesundheit (tools/health): Garmin-Connect-Daten über ein eigenes Backend (geplant),
+    # bis dahin nur ?mock=1. Backend-Adresse nur im Browser (Profil), siehe README „Mace Health“.
+    - Health:
+        icon: mdi-run
+        href: /tools/health/index.html
+        description: Workouts, trained muscle zones and a training coach.
+
     - Meals:
         icon: mdi-silverware-fork-knife
         href: /tools/meals/index.html

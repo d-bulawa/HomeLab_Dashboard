@@ -14,4 +14,6 @@ tools/library/config.json
 library-sample/
 # Mace Status: lokale Tool-Konfiguration (Adressen), nie einchecken
 tools/status/config.json
+# Mace Health: lokale Tool-Konfiguration (Backend-Adresse), nie einchecken
+tools/health/config.json
 komga-config/
