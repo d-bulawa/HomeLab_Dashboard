@@ -9,3 +9,7 @@ tools/family/config.json
 # Mace Meals: Rezeptdaten und lokale Tool-Konfiguration, nie einchecken
 meals-data/
 tools/meals/config.json
+# Mace Library: lokale Tool-Konfiguration, Beispielbücher und Komga-Testdaten, nie einchecken
+tools/library/config.json
+library-sample/
+komga-config/

@@ -28,6 +28,16 @@
   --seg-track: #1111140f;
   --chip-bg: #ffffffd1;
   --scrim: #0e12126b;
+  --reader-bg: #000000;
+  --reader-ink: #ffffff;
+  --reader-bar: #000000b3;
+  --reader-line: #ffffff2e;
+  --paper-light: #fbfaf7;
+  --paper-light-text: #1d1d1f;
+  --paper-dark: #16191c;
+  --paper-dark-text: #e4e2dd;
+  --paper-sepia: #f3e9d2;
+  --paper-sepia-text: #5b4636;
 
   --space-1: 4px; --space-2: 8px; --space-3: 10px; --space-4: 12px; --space-5: 16px; --space-6: 20px; --space-7: 22px; --space-8: 32px;
   --radius-sm: 9px; --radius-md: 14px; --radius-lg: 20px; --radius-tile: 22px; --radius-xl: 28px; --radius-pill: 999px; --radius-round: 50%;

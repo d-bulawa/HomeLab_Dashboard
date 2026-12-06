@@ -62,7 +62,7 @@
         description: Family recipes with scaling, search and photos.
 
 - Media:
-    # Immich, PDF Editor, Plex und Reader sind Platzhalter: ohne "href" zeigt custom.js einen
+    # Immich, PDF Editor und Plex sind Platzhalter: ohne "href" zeigt custom.js einen
     # Platzhalter-Marker. Sobald der Dienst läuft (NAS), die auskommentierte href-Zeile aktivieren.
     # Karten je Gruppe alphabetisch sortieren (Reihenfolge hier = Reihenfolge im Dashboard).
     # Für Live-KPIs später ein "widget:" ergänzen, siehe README.
@@ -93,6 +93,13 @@
         icon: immich.png
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:2283"
         description: Back up, sort and share photos and videos.
+
+    # Eigener Comic-/Ebook-Reader (tools/library) als Client für Komga; Komga-Adresse und
+    # API-Schlüssel stehen nur im Browser (Profil › Verbindung), siehe README „Mace Library“.
+    - Library:
+        icon: mdi-book-open-page-variant-outline
+        href: /tools/library/index.html
+        description: Read your comics and ebooks from Komga.
 
     - Music Assistant:
         icon: music-assistant.png
@@ -127,12 +134,6 @@
         icon: plex.png
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:32400/web"
         description: Stream movies, shows and videos on any device.
-
-    # Eigener Comic-/E-Book-Reader (statt Komga), noch nicht gebaut.
-    - Reader:
-        icon: mdi-book-open-page-variant-outline
-        # href: /tools/reader/index.html
-        description: Read your comics and e-books.
 
     # Weitere eigene HA-Dashboards als Karten nach demselben Muster (Dateinamen aus /config/www):
     # - Media:
