@@ -33,4 +33,5 @@
 // 0.15.3 mouse wheel zooms again with page zoom or display scaling (wheel notches recognised by wheelDelta)
 // 0.16.0 profile photo opens in full size; the uncropped upload is kept (photoOriginal)
 // 0.16.1 wheel always zooms (Shift+wheel or sideways swipe pans), smaller Ctrl+wheel steps; no dark fringe around photos
-export const VERSION = "0.16.1";
+// 0.16.2  bar heights from the bars' own spans, lane order with fewest crossings, line jumps at unavoidable crossings
+export const VERSION = "0.16.2";

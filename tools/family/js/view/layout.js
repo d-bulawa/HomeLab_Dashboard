@@ -331,20 +331,27 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
     let ux, uy, single = pts.length === 1;
     if (single) { ux = pts[0].x; uy = pts[0].y + NODE_H / 2; }
     else { ux = (pts[0].x + pts[1].x) / 2; uy = Math.min(pts[0].y, pts[1].y); }
-    const xs = [ux, ...x.children.map((c) => nodes.get(c).x), ...pts.map((p) => p.x)];
-    info.push({ x, pts, ux, uy, single, lo: Math.min(...xs), hi: Math.max(...xs), g: Math.round(Math.min(...pts.map((p) => p.y)) / ROW_H) });
+    // the span of the bar itself (start and children), not of the partner cards: two couples
+    // next to each other whose bars do not touch share one height
+    // (a dashed step line that only joins the birth parents' bar has no bar of its own)
+    const cx = x.children.filter((c) => !stepOnly.has(`${x.u.id}:${c}`)).map((c) => nodes.get(c).x);
+    const xs = [ux, ...cx];
+    info.push({ x, pts, ux, uy, single, cx, lo: Math.min(...xs), hi: Math.max(...xs), g: Math.round(Math.min(...pts.map((p) => p.y)) / ROW_H) });
   }
   const laneOf = new Map(), lanesInRow = new Map();
   const byRow = new Map();
-  for (const it of info) if (it.x.children.length) { if (!byRow.has(it.g)) byRow.set(it.g, []); byRow.get(it.g).push(it); }
+  for (const it of info) if (it.cx.length) { if (!byRow.has(it.g)) byRow.set(it.g, []); byRow.get(it.g).push(it); }
   for (const [g, list] of byRow) {
     list.sort((a, b) => a.lo - b.lo || a.hi - b.hi);
     const ends = [];
     for (const it of list) {
       let lane = ends.findIndex((e) => e + 16 < it.lo);
       if (lane < 0) { lane = ends.length; ends.push(it.hi); } else ends[lane] = it.hi;
-      laneOf.set(it.x.u.id, lane);
+      it.lane = lane;
     }
+    // stack the lanes so that as few lines as possible cross another couple's bar
+    const order = bestLaneOrder(list, ends.length);
+    for (const it of list) laneOf.set(it.x.u.id, order[it.lane]);
     lanesInRow.set(g, ends.length);
   }
   const laneY = (g, lane) => {
@@ -416,6 +423,7 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
       }
     }
   }
+  addHops(edges);
   const rowsOut = rows.map((row, g) => ({ gen: g, y: g * ROW_H, ids: row.flatMap((b) => b.members) }));
   let maxX = 0;
   for (const n of nodes.values()) maxX = Math.max(maxX, n.x + NODE_W / 2);
@@ -423,6 +431,79 @@ export function layoutTree(tree, { visible = null, homeId = null } = {}) {
     nodes, unions: unionOut, edges, rows: rowsOut,
     bounds: { minX: 0, minY: -NODE_H / 2, maxX, maxY: maxGen * ROW_H + NODE_H / 2 },
   };
+}
+
+/** Crossings when bar a sits above bar b: a's bar over b's start line, b's bar over a's child lines. */
+function barCrossings(a, b) {
+  const inside = (v, it) => it.lo + 6 < v && v < it.hi - 6;
+  return (inside(b.ux, a) ? 1 : 0) + a.cx.filter((v) => inside(v, b)).length;
+}
+
+/** Height order of the lanes in one row (lane -> level) with the fewest crossings; the first one found wins ties. */
+function bestLaneOrder(list, n) {
+  const ident = [...Array(n).keys()];
+  if (n < 2 || n > 6) return ident;
+  const pairs = [];
+  for (const a of list) for (const b of list) if (a.lane < b.lane) pairs.push([a, b, barCrossings(a, b), barCrossings(b, a)]);
+  const cost = (perm) => pairs.reduce((s, [a, b, ab, ba]) => s + (perm[a.lane] < perm[b.lane] ? ab : ba), 0);
+  let best = ident, bestCost = cost(ident);
+  const perm = [], used = new Array(n).fill(false);
+  const rec = () => {
+    if (!bestCost) return;
+    if (perm.length === n) { const c = cost(perm); if (c < bestCost) { bestCost = c; best = [...perm]; } return; }
+    for (let i = 0; i < n; i++) if (!used[i]) { used[i] = true; perm.push(i); rec(); perm.pop(); used[i] = false; }
+  };
+  rec();
+  return best;
+}
+
+const HOP = 5;
+/** Points of a path made of M / V / H / L commands (absolute). */
+function pathPoints(d) {
+  const pts = [];
+  let x = 0, y = 0;
+  for (const [, c, a, b] of d.matchAll(/([MVHL])\s*(-?[\d.]+)(?:\s+(-?[\d.]+))?/g)) {
+    if (c === "V") y = +a; else if (c === "H") x = +a; else { x = +a; y = +b; }
+    pts.push({ c, x, y });
+  }
+  return pts;
+}
+
+/**
+ * Where a vertical child line crosses the bar of another couple, the vertical line jumps over
+ * it in a small half circle (bulging right), so the crossing does not read as a junction.
+ */
+export function addHops(edges) {
+  const child = edges.filter((e) => e.type === "child");
+  const parsed = new Map(child.map((e) => [e, pathPoints(e.d)]));
+  const bars = [];
+  for (const [e, pts] of parsed) {
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      if (a.y === b.y && a.x !== b.x) bars.push({ union: e.union, y: a.y, lo: Math.min(a.x, b.x), hi: Math.max(a.x, b.x) });
+    }
+  }
+  for (const [e, pts] of parsed) {
+    let changed = false, out = `M${pts[0].x} ${pts[0].y}`;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      if (a.x === b.x && a.y !== b.y) {
+        const down = b.y > a.y, top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y);
+        const ys = [...new Set(bars
+          .filter((r) => r.union !== e.union && r.lo + HOP < a.x && a.x < r.hi - HOP && top + HOP + 2 < r.y && r.y < bottom - HOP - 2)
+          .map((r) => r.y))].sort((p, q) => (down ? p - q : q - p));
+        let last = a.y;
+        for (const y of ys) {
+          if (Math.abs(y - last) < 2 * HOP + 2) continue;
+          const s = down ? 1 : -1;
+          out += `V${y - s * HOP}A${HOP} ${HOP} 0 0 ${down ? 1 : 0} ${a.x} ${y + s * HOP}`;
+          last = y; changed = true;
+        }
+        out += `V${b.y}`;
+      } else out += a.y === b.y ? `H${b.x}` : `L${b.x} ${b.y}`;
+    }
+    if (changed) e.d = out;
+  }
 }
 
 function emptyLayout() {
