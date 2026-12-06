@@ -243,7 +243,7 @@ async function start() {
       client.disconnect();
       for (const [ev, fn] of Object.entries(handlers)) client.removeEventListener(ev, fn.wrapped);
     }
-    client = MOCK ? new MockClient({ state: params.get("state") || "" }) : new MusicAssistantClient({ url: conn.url, token: conn.token });
+    client = MOCK ? new MockClient({ state: params.get("state") || "", latency: Number(params.get("latency")) || undefined }) : new MusicAssistantClient({ url: conn.url, token: conn.token });
     for (const [ev, fn] of Object.entries(handlers)) { fn.wrapped = (e) => fn(e.detail); client.addEventListener(ev, fn.wrapped); }
     store.set({ queue: null, queueItems: [], detail: null, players: [], conn: { status: "connecting", attempt: 0 } });
     mount();

@@ -11,7 +11,11 @@ const PERSIST = {
   viz: "mp-viz",
   vizSource: "mp-viz-source",
   karaoke: "mp-karaoke",
+  fsQueue: "mp-fs-queue",
 };
+
+/** Filters with nothing selected (rating = star levels, kept in the player, not in Music Assistant). */
+export const emptyFilters = () => ({ artist: [], album: [], genre: [], year: [], rating: [] });
 
 export const DEFAULT_COLUMNS = { title: true, artist: true, album: true, genre: true, length: true, rating: false, year: false, lyrics: false };
 
@@ -29,7 +33,7 @@ export function createStore(initial = {}) {
     trackCount: null,
     tab: load(PERSIST.tab, "tracks"),
     search: "",
-    filters: { artist: [], album: [], genre: [], year: [] },
+    filters: emptyFilters(),
     columns: { ...DEFAULT_COLUMNS, ...load(PERSIST.columns, {}) },
     source: load(PERSIST.source, null),
     sources: [],
@@ -49,6 +53,7 @@ export function createStore(initial = {}) {
     viz: load(PERSIST.viz, false),               // fullscreen: beat visuals instead of the cover
     vizSource: load(PERSIST.vizSource, "sim"),   // sim | mic
     karaoke: load(PERSIST.karaoke, true),         // karaoke line over the visuals
+    fsQueue: load(PERSIST.fsQueue, false),        // fullscreen: playlist panel on the right
     ...initial,
   };
   const listeners = new Set();

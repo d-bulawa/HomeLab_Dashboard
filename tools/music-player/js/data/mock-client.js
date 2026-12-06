@@ -46,8 +46,9 @@ function coverArt(seed, size = 512, kind = "cover") {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export class MockClient extends DataClient {
-  constructor({ state = "" } = {}) {
+  constructor({ state = "", latency = LATENCY } = {}) {
     super();
+    this.latency = latency;   // ?latency=ms simulates a slow server
     this.mode = state;
     this.lib = buildLibrary({ empty: state === "empty" });
     this.byUri = new Map(this.lib.tracks.map((t) => [t.uri, t]));
@@ -80,7 +81,7 @@ export class MockClient extends DataClient {
 
   async _delay() {
     if (this.mode === "loading") await new Promise(() => {}); // never resolves: keeps the loading state
-    await wait(LATENCY);
+    await wait(this.latency);
   }
 
   async connect() {
@@ -158,9 +159,11 @@ export class MockClient extends DataClient {
     };
   }
 
-  _filtered({ search = "", filters = {}, source = null }) {
+  _filtered({ search = "", filters = {}, source = null, rated = null }) {
     const s = search.toLowerCase();
+    const r = rated ? new Set(rated) : null;
     return this.lib.tracks.filter((t) => {
+      if (r && !r.has(t.uri)) return false;
       if (source && t.album.provider !== source) return false;
       if (s && ![t.title, t.artist.name, t.album.name].some((v) => v.toLowerCase().includes(s))) return false;
       if (filters.artist?.length && !filters.artist.some((f) => f.id === t.artist.uri)) return false;
@@ -175,9 +178,9 @@ export class MockClient extends DataClient {
   async listSources() { await this._delay(); return [{ id: "filesystem", name: "Filesystem (NAS music share)" }, { id: "spotify", name: "Spotify" }]; }
   async countTracks() { await this._delay(); return this.lib.tracks.length; }
 
-  async listGroups({ tab, search = "", filters = {}, source = null, offset = 0, limit = 200 }) {
+  async listGroups({ tab, search = "", filters = {}, source = null, rated = null, offset = 0, limit = 200 }) {
     await this._delay();
-    const tracks = this._filtered({ search, filters, source });
+    const tracks = this._filtered({ search, filters, source, rated });
     const s = search.toLowerCase();
     let groups = [];
     if (tab === "tracks") {
@@ -200,19 +203,23 @@ export class MockClient extends DataClient {
       groups = this.lib.genres.filter((g) => (!filters.genre?.length || filters.genre.some((f) => f.id === g)) && (!s || g.toLowerCase().includes(s)))
         .sort().map((g) => ({ key: `genre:${g}`, kind: "genre", id: g, label: g, count: tracks.filter((t) => t.album.genre === g).length }));
     } else if (tab === "playlists") {
+      const r = rated ? new Set(rated) : null;
       groups = this.lib.playlists.filter((p) => !s || p.name.toLowerCase().includes(s))
-        .map((p) => ({ key: `playlist:${p.uri}`, kind: "playlist", id: p.uri, label: p.name, count: p.tracks.length }));
+        .map((p) => ({ key: `playlist:${p.uri}`, kind: "playlist", id: p.uri, label: p.name, count: r ? p.tracks.filter((t) => r.has(t.uri)).length : p.tracks.length }))
+        .filter((g) => !r || g.count > 0);
     }
     if (tab !== "tracks" && tab !== "playlists") groups = groups.filter((g) => g.count > 0 || !tracks.length);
     return { items: groups.slice(offset, offset + limit), done: offset + limit >= groups.length };
   }
 
-  async listGroupTracks({ group, search = "", filters = {}, source = null, offset = 0, limit = 200 }) {
+  async listGroupTracks({ group, search = "", filters = {}, source = null, rated = null, offset = 0, limit = 200 }) {
     await this._delay();
     let list;
-    if (group.kind === "playlist") list = this.lib.playlists.find((p) => p.uri === group.id)?.tracks || [];
-    else {
-      list = this._filtered({ search, filters, source });
+    if (group.kind === "playlist") {
+      list = this.lib.playlists.find((p) => p.uri === group.id)?.tracks || [];
+      if (rated) list = list.filter((t) => rated.includes(t.uri));
+    } else {
+      list = this._filtered({ search, filters, source, rated });
       if (group.kind === "letter") list = list.filter((t) => letterOf(t.title) === group.id);
       else if (group.kind === "artist") list = list.filter((t) => t.artist.uri === group.id);
       else if (group.kind === "album") list = list.filter((t) => t.album.uri === group.id).sort((a, b) => a.trackNo - b.trackNo);

@@ -6,10 +6,10 @@ import { openPopover, closePopover } from "./popover.js";
 import { openAddMenu } from "./menus.js";
 import { t, tn } from "../i18n.js";
 import { fmtTime } from "../data/client.js";
-import { DEFAULT_COLUMNS } from "../state.js";
+import { DEFAULT_COLUMNS, emptyFilters } from "../state.js";
 
 const TABS = [["tracks", "Tracks"], ["artists", "Artists"], ["albums", "Albums"], ["genres", "Genres"], ["playlists", "Playlists"]];
-const FILTERS = [["artist", "Artist"], ["album", "Album"], ["genre", "Genre"], ["year", "Year"]];
+const FILTERS = [["artist", "Artist"], ["album", "Album"], ["genre", "Genre"], ["year", "Year"], ["rating", "Rating"]];
 const COLS = [
   ["title", "Title", "minmax(0, 2.2fr)"], ["artist", "Artist", "minmax(0, 1.5fr)"], ["album", "Album", "minmax(0, 1.5fr)"],
   ["genre", "Genre", "minmax(0, 1fr)"], ["year", "Year", "52px"], ["rating", "Rating", "84px"], ["lyrics", "Lyrics", "60px"], ["length", "Length", "56px"],
@@ -114,7 +114,7 @@ export function mountLibrary(app, root) {
       h("div", { class: "mp-pills mp-desk" }, pills),
       chips.length ? h("span", { class: "mp-vsep mp-desk", "aria-hidden": "true" }) : null,
       chips,
-      chips.length ? h("button", { type: "button", class: "mp-link", text: t("Clear all"), onclick: () => store.set({ filters: { artist: [], album: [], genre: [], year: [] } }) }) : null);
+      chips.length ? h("button", { type: "button", class: "mp-link", text: t("Clear all"), onclick: () => store.set({ filters: emptyFilters() }) }) : null);
     filterBar.hidden = isPhone() && !chips.length;
   }
   function setFilter(kind, values) { store.set({ filters: { ...store.get().filters, [kind]: values } }); }
@@ -142,7 +142,7 @@ export function mountLibrary(app, root) {
       const my = ++reqId;
       if (!values.length) listEl.replaceChildren(h("div", { class: "m-pop-empty", text: t("Loading…") }));
       try {
-        const page = await client.filterValues(kind, { search, offset, limit: 50, source: store.get().source });
+        const page = kind === "rating" ? ratingValues() : await client.filterValues(kind, { search, offset, limit: 50, source: store.get().source });
         if (my !== reqId) return;
         values = values.concat(page.items); offset += page.items.length; done = page.done;
       } catch (err) {
@@ -169,7 +169,7 @@ export function mountLibrary(app, root) {
     openPopover({
       id: `filter:${kind}`, anchor, label: t("Filter by {name}", { name: label }), width: 300,
       content: (close) => h("div", { class: "mp-filterpop" },
-        h("label", { class: "mp-field" }, icon("search", { size: 16 }), input),
+        kind === "rating" ? null : h("label", { class: "mp-field" }, icon("search", { size: 16 }), input),
         listEl, more,
         h("div", { class: "m-sep" }),
         h("div", { class: "m-row" },
@@ -217,10 +217,20 @@ export function mountLibrary(app, root) {
       h("span", { role: "columnheader", "aria-label": t("Add to playlist") }));
   }
 
+  // Star levels with the number of rated tracks (ratings live in the player, see ratings.js).
+  function ratingValues() {
+    const counts = [0, 0, 0, 0, 0, 0];
+    for (const v of ratings.all().values()) if (v >= 1 && v <= 5) counts[v]++;
+    return { done: true, items: [5, 4, 3, 2, 1].map((n) => ({ id: n, label: tn(n, "{n} star", "{n} stars"), count: counts[n] })) };
+  }
+
   // ── data model ──
   function queryOpts() {
     const s = store.get();
-    return { tab: s.tab, search: s.search, filters: s.filters, source: s.source };
+    const levels = new Set(s.filters.rating.map((v) => Number(v.id)));
+    // rated: URIs of the tracks with a selected star level (null = no rating filter)
+    const rated = levels.size ? [...ratings.all()].filter(([, v]) => levels.has(v)).map(([uri]) => uri).sort() : null;
+    return { tab: s.tab, search: s.search, filters: s.filters, source: s.source, rated };
   }
   function collapsedSet() {
     const tab = store.get().tab;
@@ -251,12 +261,17 @@ export function mountLibrary(app, root) {
 
   async function loadGroups() {
     const m = model;
-    if (!m || m.done) return;
+    // One request at a time: every render that shows the "more" row asks again, and with a
+    // slow server parallel requests for the same offset appended each page several times.
+    if (!m || m.done || m.fetching) return;
     m.loading = true;
+    m.fetching = true;
     try {
-      const page = await client.listGroups({ ...queryOpts(), offset: m.groups.length, limit: GROUP_PAGE });
+      const page = await client.listGroups({ ...queryOpts(), offset: m.served || 0, limit: GROUP_PAGE });
       if (model !== m) return;
-      m.groups.push(...page.items.filter((g) => g.count !== 0).map((g) => ({ g, tracks: [], done: false, loading: false, error: null })));
+      m.served = (m.served || 0) + page.items.length;
+      const seen = new Set(m.groups.map((e) => e.g.key));
+      m.groups.push(...page.items.filter((g) => g.count !== 0 && !seen.has(g.key) && seen.add(g.key)).map((g) => ({ g, tracks: [], done: false, loading: false, error: null })));
       m.done = page.done || !page.items.length;
       m.error = null;
     } catch (err) {
@@ -264,6 +279,7 @@ export function mountLibrary(app, root) {
       m.error = err.message;
     }
     m.loading = false;
+    m.fetching = false;
     rebuild();
   }
 
@@ -317,7 +333,7 @@ export function mountLibrary(app, root) {
         content = emptyBox("refresh", t("Something went wrong: {msg}", { msg: model.error }), "", t("Reload"), reload);
       } else if (s.search || activeCount()) {
         content = emptyBox("search", t("Nothing matches these filters"), t("Change the search or remove a filter."), t("Clear all"), () => {
-          searchOpen = false; store.set({ search: "", filters: { artist: [], album: [], genre: [], year: [] } }); renderSearch();
+          searchOpen = false; store.set({ search: "", filters: emptyFilters() }); renderSearch();
         });
       } else {
         content = emptyBox("note", t("Your library is empty"), t("Add a music provider in Music Assistant, let it sync, then reload this page."), t("Reload"), reload);
@@ -536,7 +552,8 @@ export function mountLibrary(app, root) {
   });
   const onLib = () => reload();
   client.addEventListener("library", onLib);
-  const onRate = () => queueRender();
+  // with a rating filter the list itself changes; otherwise only the stars are redrawn
+  const onRate = () => { if (store.get().filters.rating?.length) { countCache.clear(); reload(); } else queueRender(); };
   ratings.addEventListener("change", onRate);
 
   renderTabs(); renderSearch(); renderFilters(); renderHeader();

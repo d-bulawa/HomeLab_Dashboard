@@ -78,7 +78,8 @@ export function mountPlayback(app, root) {
   const btnRate = iconButton("star", t("Rate"), (e) => openRate(e.currentTarget), { cls: "mp-sm", expanded: false });
   const btnLyr = iconButton("mic", t("Lyrics"), () => toggleOverlay("lyrics", btnLyr), { cls: "mp-sm", expanded: false });
   const btnInfo = iconButton("info", t("Track info"), () => toggleOverlay("info", btnInfo), { cls: "mp-sm", expanded: false });
-  const btnViz = iconButton("eq", t("Visualizer"), (e) => openViz(e.currentTarget), { cls: "mp-sm mp-vizbtn", expanded: false });
+  const btnQ = iconButton("list", t("Show Playlist"), () => store.set({ fsQueue: !store.get().fsQueue }), { cls: "mp-sm mp-fsonly mp-fsqbtn" });
+  const btnViz = iconButton("eq", t("Visualizer"), (e) => openViz(e.currentTarget), { cls: "mp-sm mp-fsonly mp-vizbtn", expanded: false });
   const btnFs = iconButton("expand", t("Fullscreen"), () => setFullscreen(!store.get().fullscreen), { cls: "mp-sm mp-fsbtn" });
   const headBtns = [btnPl, btnRate, btnLyr, btnInfo];
 
@@ -117,7 +118,7 @@ export function mountPlayback(app, root) {
   clear(root,
     h("div", { class: "mp-phead" },
       h("h2", { class: "m-heading", text: t("Now playing") }),
-      h("span", { class: "mp-flex" }), ...headBtns, btnViz, btnFs),
+      h("span", { class: "mp-flex" }), ...headBtns, btnQ, btnViz, btnFs),
     h("div", { class: "mp-stage" }, coverBox),
     h("div", { class: "mp-tinfo", "aria-live": "polite" }, titleEl, subEl),
     h("div", { class: "mp-progress" }, posEl, seek.el, durEl),
@@ -576,6 +577,12 @@ export function mountPlayback(app, root) {
   function renderFs() {
     const on = store.get().fullscreen;
     document.body.classList.toggle("mp-fs", on);
+    const q = on && store.get().fsQueue;
+    document.body.classList.toggle("mp-fsq", q);
+    btnQ.setAttribute("aria-pressed", String(q));
+    btnQ.dataset.on = q ? "true" : "";
+    btnQ.setAttribute("aria-label", q ? t("Hide Playlist") : t("Show Playlist"));
+    btnQ.title = btnQ.getAttribute("aria-label");
     clear(btnFs, icon(on ? "shrink" : "expand", { cls: "" }));
     btnFs.setAttribute("aria-label", on ? t("Exit fullscreen") : t("Fullscreen"));
     btnFs.title = btnFs.getAttribute("aria-label");
@@ -595,7 +602,7 @@ export function mountPlayback(app, root) {
     if (changed.has("time")) renderTime();
     if (changed.has("players") || changed.has("playerId") || changed.has("sources") || changed.has("source") || changed.has("conn")) renderFooter();
     if (changed.has("overlay")) renderOverlay();
-    if (changed.has("fullscreen")) renderFs();
+    if (changed.has("fullscreen") || changed.has("fsQueue")) renderFs();
     if (changed.has("fullscreen") || changed.has("viz")) renderViz();
     else if (changed.has("vizSource")) applySource();
     if (changed.has("karaoke")) { renderKaraoke(true); renderOverlay(); }

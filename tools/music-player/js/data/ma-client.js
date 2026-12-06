@@ -285,14 +285,27 @@ export class MusicAssistantClient extends DataClient {
   }
 
   /** A cached track query with a growing buffer; page() fetches until it can answer. */
-  _trackQuery({ search, filters, source }) {
-    const key = JSON.stringify({ search, filters, source });
+  _trackQuery({ search, filters, source, rated = null }) {
+    const key = JSON.stringify({ search, filters, source, rated });
     if (this.queryCache.has(key)) return this.queryCache.get(key);
     const q = { items: [], done: false, serverOffset: 0, scanned: 0, busy: null };
     const genreIds = (filters.genre || []).map((g) => g.ref?.itemId ?? g.id).filter((v) => v != null);
     const fromSets = filters.artist?.length || filters.album?.length;
 
     const fill = async (need) => {
+      if (rated && !q.done) {
+        // Rating filter: the stars live in the player, so fetch exactly the rated tracks
+        // (a handful of requests at a time), then apply the other filters locally.
+        const out = [];
+        for (let i = 0; i < Math.min(rated.length, SCAN_CAP); i += 8) {
+          const batch = await Promise.all(rated.slice(i, i + 8).map((uri) => this.call("music/item_by_uri", { uri }).catch(() => null)));
+          for (const t of batch) if (t && t.media_type === "track") out.push(this._track(t));
+        }
+        q.items = out.filter((t) => this._localMatch(t, { search, filters }) && (!source || t.provider === source || t.key.startsWith(`${source}:`)))
+          .sort((a, b) => a.title.localeCompare(b.title));
+        q.done = true;
+        return;
+      }
       if (fromSets && !q.done) {
         // Artist/album filters: union of the selected artists' and albums' tracks, then local filters.
         const byKey = new Map();
@@ -337,7 +350,25 @@ export class MusicAssistantClient extends DataClient {
     return q;
   }
 
-  async listGroups({ tab, search = "", filters = {}, source = null, offset = 0, limit = PAGE }) {
+  /** Groups built from the rated tracks (rating filter on the artist/album/genre tabs). */
+  async _ratedGroups(tab, opts) {
+    const { items } = await this._trackQuery(opts).page(0, SCAN_CAP);
+    const groups = new Map();
+    const add = (key, make) => { const g = groups.get(key) || make(); g.count = (g.count || 0) + 1; groups.set(key, g); };
+    for (const t of items) {
+      if (tab === "artists") for (const a of t.artists.slice(0, 1)) add(a.uri, () => ({ ...this._artistGroup({ uri: a.uri, name: a.name, item_id: a.itemId, provider: a.provider }), count: 0 }));
+      if (tab === "albums" && t.albumRef) add(t.albumRef.uri, () => ({ ...this._albumGroup({ uri: t.albumRef.uri, name: t.album, item_id: t.albumRef.itemId, provider: t.albumRef.provider, artists: t.artists, year: t.year }), image: null, count: 0 }));
+      if (tab === "genres") for (const g of t.genres.length ? t.genres : []) add(`genre:${g}`, () => ({ key: `ratedgenre:${g}`, kind: "results", id: `ratedgenre:${g}`, label: g, genreName: g, count: 0 }));
+    }
+    return { done: true, items: [...groups.values()].sort((a, b) => a.label.localeCompare(b.label)) };
+  }
+
+  async listGroups({ tab, search = "", filters = {}, source = null, rated = null, offset = 0, limit = PAGE }) {
+    if (rated) {
+      if (offset > 0) return { items: [], done: true };
+      if (tab === "artists" || tab === "albums" || tab === "genres") return this._ratedGroups(tab, { search, filters, source, rated });
+      if (tab === "tracks") return { done: true, items: [{ key: "results", kind: "results", id: "results", label: "Results", count: null }] };
+    }
     const args = { limit, offset, sort_field: "sort_name", summary: true };
     if (search) args.search = search;
     if (source) args.provider = source;
@@ -397,8 +428,20 @@ export class MusicAssistantClient extends DataClient {
     return { key: `album:${a.uri}`, kind: "album", id: a.uri, ref: { itemId: a.item_id, provider: a.provider }, label: a.name, sub: [artist, a.year].filter(Boolean).join(" · "), image: this._img(a.metadata?.images || a.image, "thumb", 80), count: null };
   }
 
-  async listGroupTracks({ group, search = "", filters = {}, source = null, offset = 0, limit = PAGE }) {
-    if (group.kind === "results") return this._trackQuery({ search, filters, source }).page(offset, limit);
+  async listGroupTracks({ group, search = "", filters = {}, source = null, rated = null, offset = 0, limit = PAGE }) {
+    if (group.kind === "results" && group.genreName) {
+      const q = this._trackQuery({ search, filters, source, rated });
+      const { items } = await q.page(0, SCAN_CAP);
+      const list = items.filter((t) => t.genres.includes(group.genreName));
+      return { items: list.slice(offset, offset + limit), done: offset + limit >= list.length };
+    }
+    if (group.kind === "results") return this._trackQuery({ search, filters, source, rated }).page(offset, limit);
+    if (rated && group.kind !== "playlist") {
+      // artist/album groups under a rating filter: only the rated tracks of that group
+      const { items } = await this._trackQuery({ search, filters, source, rated }).page(0, SCAN_CAP);
+      const list = items.filter((t) => (group.kind === "artist" ? t.artists.some((a) => a.uri === group.id) : group.kind === "album" ? t.albumRef?.uri === group.id : true));
+      return { items: list.slice(offset, offset + limit), done: offset + limit >= list.length };
+    }
     if (group.kind === "letter") {
       const start = group.start + offset;
       const max = group.end != null ? Math.min(limit, group.end - start) : limit;
@@ -421,7 +464,8 @@ export class MusicAssistantClient extends DataClient {
     if (group.kind !== "album") Object.assign(args, { limit, offset });
     const page = (await this.call(cmd, args)) || [];
     const rows = (group.kind === "album" ? page.slice(offset, offset + limit) : page).map((t) => this._track(t));
-    const items = rows.filter((t) => this._localMatch(t, { search, filters: { year: filters.year, genre: group.kind === "genre" ? [] : filters.genre } }));
+    const ratedSet = rated ? new Set(rated) : null;
+    const items = rows.filter((t) => (!ratedSet || ratedSet.has(t.uri)) && this._localMatch(t, { search, filters: { year: filters.year, genre: group.kind === "genre" ? [] : filters.genre } }));
     return { items, done: group.kind === "album" ? offset + limit >= page.length : page.length < limit };
   }
 

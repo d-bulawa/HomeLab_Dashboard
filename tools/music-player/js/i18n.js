@@ -161,6 +161,8 @@ const DE = {
   "Collapse {name}": "{name} einklappen",
   "Expand {name}": "{name} ausklappen",
   "Keyboard: arrows move, Enter plays, A adds to playlist, left/right collapse groups.": "Tastatur: Pfeile bewegen, Enter spielt, A fügt zur Playlist hinzu, links/rechts klappt Gruppen ein und aus.",
+  "Show Playlist": "Wiedergabeliste zeigen",
+  "Hide Playlist": "Wiedergabeliste ausblenden",
   "Music Player · version {v}": "Music Player · Version {v}",
   "Cover {i} of {n}: {name}": "Cover {i} von {n}: {name}",
   "Show cover {i} of {n}": "Cover {i} von {n} zeigen",
