@@ -116,6 +116,26 @@ services:
       - no-new-privileges:true
     restart: unless-stopped
 
+  # ── Optional: Komga zum Testen der Mace Library (tools/library) ─────────────
+  # Standardmäßig aus; starten mit:  docker compose --profile komga up -d komga
+  # Bücher aus ./library-sample (python3 scripts/make-library-sample.py erzeugt Beispiele, gitignored),
+  # Komga-Daten in ./komga-config. Auf dem NAS läuft Komga später mit eigener Bibliothek, siehe README.
+  komga:
+    image: gotson/komga:${KOMGA_VERSION:-1.30.2}
+    container_name: komga
+    profiles: ["komga"]
+    user: "${PUID:-1000}:${PGID:-1000}"
+    environment:
+      - TZ=${TZ:-Europe/Berlin}
+      # Adresse(n) des Dashboards, damit der Browser Komga aus der Library abfragen darf (CORS)
+      - KOMGA_CORS_ALLOWED_ORIGINS=${KOMGA_CORS_ORIGINS:-http://localhost:3000}
+    ports:
+      - "${KOMGA_PORT:-25600}:25600"
+    volumes:
+      - ./komga-config:/config
+      - ./library-sample:/data:ro
+    restart: unless-stopped
+
   # ── Phase 2 (nur NAS): Uptime Kuma für Verlauf + Alerts ────────────────────
   # uptime-kuma:
   #   image: louislam/uptime-kuma:2
