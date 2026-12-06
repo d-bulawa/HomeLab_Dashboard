@@ -4,6 +4,7 @@
 import { h, icon, clear } from "./dom.js";
 import { openPopover, closePopover } from "./popover.js";
 import { profileRows } from "../../../shared/profile.js";
+import { VERSION } from "../version.js";
 import { t, tn, getLang, setLang, setTheme } from "../i18n.js";
 
 const initials = (name) => (name || "").trim().split(/\s+/).slice(0, 2).map((w) => (w[0] || "").toUpperCase()).join("");
@@ -86,7 +87,9 @@ export function mountHeader(app, root) {
           profileRows({ darkLabel: t("Dark mode"), langLabel: t("Language"), onLang: () => { closePopover({ restoreFocus: false }); app.remount(); } }),
           app.mock ? null : h("div", { class: "m-sep" }),
           app.mock ? null : h("div", { class: "m-pop-title", text: t("Connection") }),
-          app.mock ? null : form);
+          app.mock ? null : form,
+          h("div", { class: "m-sep" }),
+          h("p", { class: "mp-note mp-version", text: t("Music Player · version {v}", { v: VERSION }) }));
       },
     });
   }

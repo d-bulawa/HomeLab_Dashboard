@@ -13,6 +13,7 @@ import { mountHeader } from "./ui/header.js";
 import { mountLibrary } from "./ui/library.js";
 import { mountQueue } from "./ui/queue.js";
 import { mountPlayback } from "./ui/playback.js";
+import { VERSION } from "./version.js";
 
 const params = new URLSearchParams(location.search);
 const MOCK_PARAM = params.get("mock") === "1";
@@ -32,6 +33,7 @@ async function loadConfig() {
 }
 
 async function start() {
+  document.body.append(h("div", { class: "mp-verbadge", "aria-hidden": "true", title: `Mace Music ${VERSION}` }, `v${VERSION}`));
   initLang();
   initTheme();
   const config = await loadConfig();

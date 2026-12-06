@@ -301,6 +301,9 @@ body:not(.mp-fs) .mp-vizbtn { display: none; }
 .mp-lbl { display: flex; flex-direction: column; gap: 6px; font: 600 12px/1 var(--font-sans); color: var(--text-2); }
 .mp-endrow { justify-content: flex-end; padding: 0; }
 .mp-connform .mp-note { padding: 0 4px; }
+.mp-version { padding: 2px 12px 4px; font-variant-numeric: tabular-nums; }
+.mp-verbadge { position: fixed; right: 12px; bottom: 5px; z-index: 1; font: 500 10px/1 var(--font-sans); letter-spacing: .04em; color: var(--text-2); opacity: .55; pointer-events: none; user-select: none; }
+body.mp-fs .mp-verbadge { display: none; }
 
 /* banner */
 .mp-bannerhost:empty { display: none; }
@@ -398,6 +401,7 @@ body.mp-fs .mp-fshint { display: block; position: relative; z-index: 2; margin: 
   .mp-minitext small { font: 500 12px/1.2 var(--font-sans); color: var(--text-2); }
   .mp-miniplay { width: 46px; height: 46px; box-shadow: none; }
   .mp-miniplay svg { width: 20px; height: 20px; }
+  .mp-verbadge { display: none; }
   body.mp-fs .mp-phead { top: 10px; right: 10px; }
   body.mp-fs .mp-vizbadge { top: 14px; left: 12px; padding: 9px; }
   body.mp-fs .mp-vizbadge span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
