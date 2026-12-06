@@ -116,7 +116,8 @@ boot = '''
     window.NP_IMAGE_BASE = 'images/tiles/'; window.NP_FAV_ICON_BASE = 'images/fav-icons/'; window.NP_LOGO = 'images/logo.png'; window.NP_VOCAB = 'images/vocab/words.json';
   })();
 '''
-page = f'''<meta charset="utf-8"><title>Mace Toolbox</title>
+page = f'''<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mace Toolbox</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
