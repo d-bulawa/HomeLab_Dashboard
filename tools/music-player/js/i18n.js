@@ -161,6 +161,22 @@ const DE = {
   "Collapse {name}": "{name} einklappen",
   "Expand {name}": "{name} ausklappen",
   "Keyboard: arrows move, Enter plays, A adds to playlist, left/right collapse groups.": "Tastatur: Pfeile bewegen, Enter spielt, A fügt zur Playlist hinzu, links/rechts klappt Gruppen ein und aus.",
+  "Cover {i} of {n}: {name}": "Cover {i} von {n}: {name}",
+  "Show cover {i} of {n}": "Cover {i} von {n} zeigen",
+  "Visualizer": "Visualisierung",
+  "Show Visualizer": "Visualisierung zeigen",
+  "Karaoke Lyrics": "Karaoke-Liedtext",
+  "Beat Source": "Beat-Quelle",
+  "Simulated Beat": "Simulierter Beat",
+  "Microphone": "Mikrofon",
+  "Steady tempo, not synced to the music.": "Gleichmäßiges Tempo, nicht mit der Musik synchron.",
+  "Listens to the room. The sound stays on this device.": "Hört in den Raum. Der Ton bleibt auf diesem Gerät.",
+  "Needs HTTPS or localhost.": "Braucht HTTPS oder localhost.",
+  "Follows the sound the microphone picks up.": "Folgt dem Ton, den das Mikrofon aufnimmt.",
+  "Music Assistant plays on your speakers, so the browser cannot hear the music itself.": "Music Assistant spielt auf deinen Lautsprechern, deshalb hört der Browser die Musik selbst nicht.",
+  "The microphone needs HTTPS. Using the simulated beat.": "Das Mikrofon braucht HTTPS. Der simulierte Beat wird verwendet.",
+  "No microphone access. Using the simulated beat.": "Kein Zugriff auf das Mikrofon. Der simulierte Beat wird verwendet.",
+  "These lyrics have no timing, so there is no karaoke line.": "Dieser Liedtext hat keine Zeitmarken, deshalb gibt es keine Karaoke-Zeile.",
 };
 
 const DICTS = { de: DE };

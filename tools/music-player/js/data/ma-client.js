@@ -186,6 +186,24 @@ export class MusicAssistantClient extends DataClient {
     return `${this.base}/imageproxy?path=${encodeURIComponent(img.path)}&provider=${encodeURIComponent(img.provider)}&size=${size}`;
   }
 
+  /** All distinct cover-like images (front first, then back/other) of several lists, as URLs. */
+  _imgs(lists, size = 1024) {
+    const seen = new Set();
+    const out = [];
+    const rank = { thumb: 0, back: 1, other: 2 };
+    const all = lists.flatMap((l) => (Array.isArray(l) ? l : l ? [l] : []))
+      .filter((i) => i && (i.type == null || i.type in rank))
+      .sort((a, b) => (rank[a.type] ?? 0) - (rank[b.type] ?? 0));
+    for (const i of all) {
+      const id = i.proxy_id || `${i.provider}|${i.path}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const url = this._img([i], i.type || "thumb", size);
+      if (url) out.push(url);
+    }
+    return out;
+  }
+
   _track(t) {
     if (!t) return null;
     const artists = (t.artists || []).map((a) => ({
@@ -476,6 +494,17 @@ export class MusicAssistantClient extends DataClient {
       }
     }
     if (d.image) d.image = d.image.replace(/size=\d+/, "size=1024");
+    // Every cover Music Assistant has for the track and its album (front, back, alternatives):
+    // the player crossfades through them. Only Music Assistant metadata, no external lookups.
+    let albumImgs = full.album?.metadata?.images || full.album?.image || null;
+    if (full.album?.item_id && !full.album?.metadata?.images) {
+      try {
+        const fa = await this.call("music/albums/get", { item_id: full.album.item_id, provider_instance_id_or_domain: full.album.provider });
+        albumImgs = fa?.metadata?.images || albumImgs;
+      } catch { /* album images stay as they are */ }
+    }
+    d.images = this._imgs([full.metadata?.images, albumImgs]);
+    if (d.image && !d.images.length) d.images = [d.image];
     return d;
   }
 

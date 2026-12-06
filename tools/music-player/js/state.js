@@ -8,6 +8,9 @@ const PERSIST = {
   source: "mp-source",
   queueTitle: "mp-queue-title",
   queueExpanded: "mp-queue-expanded",
+  viz: "mp-viz",
+  vizSource: "mp-viz-source",
+  karaoke: "mp-karaoke",
 };
 
 export const DEFAULT_COLUMNS = { title: true, artist: true, album: true, genre: true, length: true, rating: false, year: false, lyrics: false };
@@ -43,6 +46,9 @@ export function createStore(initial = {}) {
     overlay: null,           // lyrics|info|rate|playlist|output|source|columns|profile|filter:<kind>|add
     view: "list",            // phone: list | playback
     fullscreen: false,
+    viz: load(PERSIST.viz, false),               // fullscreen: beat visuals instead of the cover
+    vizSource: load(PERSIST.vizSource, "sim"),   // sim | mic
+    karaoke: load(PERSIST.karaoke, true),         // karaoke line over the visuals
     ...initial,
   };
   const listeners = new Set();

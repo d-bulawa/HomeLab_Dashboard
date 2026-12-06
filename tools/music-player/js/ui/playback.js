@@ -1,9 +1,11 @@
-// Right card: header icon buttons (playlist menu, rate, lyrics, info, fullscreen),
-// the cover with a glow from its colours, lyrics/info overlays, title, progress,
-// transport controls, volume, and the Output and Source pickers.
+// Right card: header icon buttons (playlist menu, rate, lyrics, info, visualizer,
+// fullscreen), the cover (crossfading through all covers of the track) with a glow
+// from its colours, lyrics/info overlays, the fullscreen visualizer with a karaoke
+// line, title, progress, transport controls, volume, and the Output and Source pickers.
 
 import { h, icon, iconButton, clear, isPhone, prefersReducedMotion } from "./dom.js";
-import { openPopover, closePopover, isOpen, menuKeys } from "./popover.js";
+import { openPopover, closePopover, isOpen, menuKeys, toast } from "./popover.js";
+import { createVisualizer, micSupported } from "./visualizer.js";
 import { openTrackMenu } from "./menus.js";
 import { slider } from "./slider.js";
 import { t, tn } from "../i18n.js";
@@ -64,12 +66,19 @@ export function mountPlayback(app, root) {
   let lyricsHost = null;     // the element that shows the lyrics (overlay or sheet)
   let lastTrackKey = null;
   let seeking = false;
+  let covers = [];           // <img> layers of the current track, crossfaded
+  let coverIdx = 0;
+  let cycleTimer = 0;
+  let glowColors = null;     // colours of the cover on screen (also used by the visualizer)
+  let viz = null;            // visualizer, created on first use
+  let karaKey = null, karaLines = null, karaIdx = -2;
 
   // ── header ──
   const btnPl = iconButton("listAdd", t("Playlist actions"), (e) => openTrackMenu(app, e.currentTarget), { cls: "mp-sm", expanded: false });
   const btnRate = iconButton("star", t("Rate"), (e) => openRate(e.currentTarget), { cls: "mp-sm", expanded: false });
   const btnLyr = iconButton("mic", t("Lyrics"), () => toggleOverlay("lyrics", btnLyr), { cls: "mp-sm", expanded: false });
   const btnInfo = iconButton("info", t("Track info"), () => toggleOverlay("info", btnInfo), { cls: "mp-sm", expanded: false });
+  const btnViz = iconButton("eq", t("Visualizer"), (e) => openViz(e.currentTarget), { cls: "mp-sm mp-vizbtn", expanded: false });
   const btnFs = iconButton("expand", t("Fullscreen"), () => setFullscreen(!store.get().fullscreen), { cls: "mp-sm mp-fsbtn" });
   const headBtns = [btnPl, btnRate, btnLyr, btnInfo];
 
@@ -77,7 +86,11 @@ export function mountPlayback(app, root) {
   const glow = h("div", { class: "mp-glow", "aria-hidden": "true" });
   const art = h("div", { class: "mp-art" });
   const overlay = h("div", { class: "mp-overlayhost" });
-  const coverBox = h("div", { class: "mp-coverbox" }, glow, art, overlay);
+  const vizCanvas = h("canvas", { class: "mp-vizcanvas", "aria-hidden": "true" });
+  const karaoke = h("div", { class: "mp-karaoke", hidden: true });
+  const vizBadge = h("span", { class: "mp-vizbadge" });
+  const vizLayer = h("div", { class: "mp-vizlayer" }, vizCanvas, karaoke, vizBadge);
+  const coverBox = h("div", { class: "mp-coverbox" }, glow, art, vizLayer, overlay);
 
   // ── text, progress, controls ──
   const titleEl = h("div", { class: "mp-ttitle" });
@@ -104,7 +117,7 @@ export function mountPlayback(app, root) {
   clear(root,
     h("div", { class: "mp-phead" },
       h("h2", { class: "m-heading", text: t("Now playing") }),
-      h("span", { class: "mp-flex" }), ...headBtns, btnFs),
+      h("span", { class: "mp-flex" }), ...headBtns, btnViz, btnFs),
     h("div", { class: "mp-stage" }, coverBox),
     h("div", { class: "mp-tinfo", "aria-live": "polite" }, titleEl, subEl),
     h("div", { class: "mp-progress" }, posEl, seek.el, durEl),
@@ -156,27 +169,73 @@ export function mountPlayback(app, root) {
 
   function renderArt(loading) {
     const tr = track();
-    const key = tr ? `${tr.key}|${tr.image || ""}|${tr.artistImage || ""}` : loading ? "loading" : "none";
+    const imgs = tr ? (tr.images?.length ? tr.images : tr.image ? [tr.image] : []) : [];
+    const key = tr ? `${tr.key}|${imgs.join(" ")}|${tr.artistImage || ""}` : loading ? "loading" : "none";
     if (art.dataset.key === key) return;
     art.dataset.key = key;
+    covers = []; coverIdx = 0; scheduleCycle();
     if (loading) { clear(art, h("div", { class: "mp-skel mp-coverskel", "aria-label": t("Loading…"), role: "img" })); setGlow(null); return; }
-    const src = tr?.image || tr?.artistImage || null;
-    if (src) {
-      const img = h("img", { class: `mp-cover${tr.image ? "" : " is-artist"}`, src, alt: tr.image ? t("Cover: {name}", { name: tr.album || tr.title }) : `${tr.artist}`, crossorigin: "anonymous", decoding: "async" });
-      img.addEventListener("error", () => { clear(art, placeholder()); setGlow(null); });
-      clear(art, img);
-      colorsFor = src;
-      coverColors(src).then((c) => { if (colorsFor === src) setGlow(c); });
-    } else {
-      clear(art, placeholder());
-      setGlow(null);
-    }
+    const isArtist = !imgs.length;
+    const list = imgs.length ? imgs : tr?.artistImage ? [tr.artistImage] : [];
+    if (!list.length) { clear(art, placeholder()); setGlow(null); return; }
+    const name = tr.album || tr.title;
+    covers = list.map((src, i) => {
+      const img = h("img", {
+        class: `mp-cover${isArtist ? " is-artist" : ""}`, src, crossorigin: "anonymous", decoding: "async",
+        alt: isArtist ? `${tr.artist}` : list.length > 1 ? t("Cover {i} of {n}: {name}", { i: i + 1, n: list.length, name }) : t("Cover: {name}", { name }),
+      });
+      img.addEventListener("error", () => dropCover(img));
+      return img;
+    });
+    const dots = list.length > 1 ? h("div", { class: "mp-coverdots" }, list.map((_, i) => h("button", {
+      type: "button", class: "mp-coverdot", "aria-label": t("Show cover {i} of {n}", { i: i + 1, n: list.length }),
+      onclick: () => { showCover(i); scheduleCycle(); },
+    }))) : null;
+    clear(art, ...covers, dots);
+    showCover(0, true);
+    scheduleCycle();
+  }
+  // A cover that fails to load leaves the cycle; with none left the placeholder shows.
+  function dropCover(img) {
+    const i = covers.indexOf(img);
+    if (i < 0) return;
+    covers.splice(i, 1);
+    img.remove();
+    art.querySelector(".mp-coverdots")?.children[i]?.remove();
+    if (!covers.length) { clear(art, placeholder()); setGlow(null); scheduleCycle(); return; }
+    if (covers.length < 2) art.querySelector(".mp-coverdots")?.remove();
+    showCover(Math.min(coverIdx, covers.length - 1), true);
+    scheduleCycle();
+  }
+  function showCover(i, force = false) {
+    if (!covers.length) return;
+    const n = (i + covers.length) % covers.length;
+    if (n === coverIdx && !force) return;
+    coverIdx = n;
+    covers.forEach((c, k) => { c.classList.toggle("is-on", k === n); c.setAttribute("aria-hidden", k === n ? "false" : "true"); });
+    art.querySelectorAll(".mp-coverdot").forEach((d, k) => d.setAttribute("aria-current", k === n ? "true" : "false"));
+    const src = covers[n].src;
+    colorsFor = src;
+    coverColors(src).then((c) => { if (colorsFor === src) setGlow(c); });
+  }
+  // Crossfade to the next cover every few seconds (slower, without fade, for reduced
+  // motion); paused while the tab is hidden or the visualizer covers the art.
+  function scheduleCycle() {
+    clearInterval(cycleTimer);
+    cycleTimer = 0;
+    if (covers.length < 2) return;
+    cycleTimer = setInterval(() => {
+      if (document.hidden || vizActive() || art.matches(":hover")) return;
+      showCover(coverIdx + 1);
+    }, prefersReducedMotion() ? 16000 : 8000);
   }
   function placeholder() {
     return h("div", { class: "mp-cover mp-noart", role: "img", "aria-label": t("No cover art") },
       h("div", {}, icon("note", { size: 72, cls: "mp-ico mp-noart-ico" }), h("span", { text: t("No cover art") })));
   }
   function setGlow(colors) {
+    glowColors = colors;
+    viz?.setColors(colors);
     if (colors) { glow.style.setProperty("--mp-glow-a", colors[0]); glow.style.setProperty("--mp-glow-b", colors[1]); glow.classList.remove("is-accent"); }
     else { glow.style.removeProperty("--mp-glow-a"); glow.style.removeProperty("--mp-glow-b"); glow.classList.add("is-accent"); }
   }
@@ -208,6 +267,7 @@ export function mountPlayback(app, root) {
   // ── overlays (lyrics, info): over the cover on desktop, bottom sheets on phones ──
   function toggleOverlay(kind, btn) {
     const s = store.get();
+    if (kind === "lyrics" && vizActive()) { store.set({ karaoke: !s.karaoke }); return; }
     if (isPhone()) {
       if (isOpen(kind)) { closePopover(); return; }
       openPopover({
@@ -221,9 +281,12 @@ export function mountPlayback(app, root) {
   }
   function renderOverlay() {
     const kind = store.get().overlay;
+    const kara = vizActive() && store.get().karaoke;
     btnLyr.setAttribute("aria-expanded", String(kind === "lyrics"));
     btnInfo.setAttribute("aria-expanded", String(kind === "info"));
-    btnLyr.setAttribute("aria-pressed", String(kind === "lyrics"));
+    btnLyr.setAttribute("aria-pressed", String(kind === "lyrics" || kara));
+    btnLyr.setAttribute("aria-label", vizActive() ? t("Karaoke Lyrics") : t("Lyrics"));
+    btnLyr.title = btnLyr.getAttribute("aria-label");
     btnInfo.setAttribute("aria-pressed", String(kind === "info"));
     if (kind !== "lyrics" && kind !== "info") { if (overlay.firstChild) { clear(overlay); lyricsHost = null; } return; }
     const close = () => { const b = kind === "lyrics" ? btnLyr : btnInfo; store.set({ overlay: null }); b.focus(); };
@@ -384,6 +447,122 @@ export function mountPlayback(app, root) {
     });
   }
 
+  // ── visualizer (fullscreen only) ──
+  function vizActive() { const s = store.get(); return s.fullscreen && s.viz; }
+  function renderViz() {
+    const on = vizActive();
+    coverBox.classList.toggle("is-viz", on);
+    btnViz.dataset.on = on ? "true" : "";
+    if (on) {
+      if (store.get().overlay === "lyrics") store.set({ overlay: null });
+      if (!viz) {
+        viz = createVisualizer(vizCanvas, {
+          position: elapsedNow,
+          playing: () => store.get().queue?.state === "playing",
+          trackKey: () => current()?.track.key || null,
+          reduced: prefersReducedMotion,
+          onFrame: () => renderKaraoke(),
+        });
+      }
+      viz.setColors(glowColors);
+      viz.start();
+      applySource();
+    } else if (viz) { viz.stop(); viz.releaseMic(); }
+    renderBadge();
+    renderKaraoke(true);
+    renderOverlay();
+  }
+  async function applySource() {
+    if (!viz) return;
+    const want = store.get().vizSource === "mic" ? "mic" : "sim";
+    if (want === viz.source) return renderBadge();
+    try { await viz.setSource(want); }
+    catch (err) {
+      store.set({ vizSource: "sim" });
+      toast(err?.message === "insecure"
+        ? t("The microphone needs HTTPS. Using the simulated beat.")
+        : t("No microphone access. Using the simulated beat."), { error: true });
+    }
+    if (!vizActive()) viz.releaseMic();
+    renderBadge();
+  }
+  function renderBadge() {
+    const mic = viz?.source === "mic" && vizActive();
+    clear(vizBadge, icon(mic ? "mic" : "eq", { size: 15 }), h("span", { text: mic ? t("Microphone") : t("Simulated Beat") }));
+    vizBadge.title = mic ? t("Follows the sound the microphone picks up.") : t("Steady tempo, not synced to the music.");
+  }
+
+  // Karaoke: the current synced line large, filling left to right until the next line.
+  function renderKaraoke(force = false) {
+    const s = store.get();
+    const on = vizActive() && s.karaoke;
+    karaoke.hidden = !on;
+    viz?.setDim(on && !!karaLines?.length);
+    if (!on) { if (force) karaKey = null; return; }
+    const tr = track();
+    const d = s.detail;
+    const ready = !!(tr && d && d.key === tr.key);
+    const k = ready ? tr.key : null;
+    if (k !== karaKey || force) {
+      karaKey = k; karaIdx = -2;
+      karaLines = ready && d.lrc ? parseLrc(d.lrc) : null;
+      if (!ready) clear(karaoke);
+      else if (!karaLines?.length) clear(karaoke, h("p", { class: "mp-knote", text: d.lyrics ? t("These lyrics have no timing, so there is no karaoke line.") : t("No lyrics available") }));
+    }
+    viz?.setDim(!!karaLines?.length);
+    if (!karaLines?.length) return;
+    const sec = elapsedNow();
+    let i = -1;
+    for (let j = 0; j < karaLines.length; j++) { if (karaLines[j].time <= sec + 0.15) i = j; else break; }
+    if (i !== karaIdx) {
+      karaIdx = i;
+      const cur = i >= 0 ? karaLines[i] : null;
+      const next = karaLines[i + 1];
+      clear(karaoke,
+        h("p", { class: "mp-kline", "data-k": String(i), text: cur ? cur.text || "♪" : "♪" }),
+        h("p", { class: "mp-knext", text: next ? next.text || "♪" : "" }));
+      karaoke.setAttribute("aria-label", cur?.text || "");
+    }
+    const cur = karaLines[i];
+    const nextT = karaLines[i + 1]?.time ?? (cur ? cur.time + 4 : 0);
+    const p = cur ? Math.max(0, Math.min(1, (sec - cur.time) / Math.max(0.5, Math.min(nextT - cur.time, 8) * 0.9))) : 0;
+    karaoke.firstChild?.style.setProperty("--p", p.toFixed(3));
+  }
+
+  function openViz(anchor) {
+    openPopover({
+      id: "viz", anchor, label: t("Visualizer"), width: 310,
+      content: () => {
+        const box = h("div", { class: "mp-vizpop" });
+        const draw = (focusKey) => {
+          const s = store.get();
+          const sw = (k, label, on, fn) => h("div", { class: "m-row mp-favrow" },
+            h("span", { class: "m-item-name", text: label }), h("span", { class: "mp-flex" }),
+            h("button", { type: "button", class: "m-switch", role: "switch", "data-k": k, "aria-checked": String(on), "aria-label": label, onclick: () => { fn(); draw(k); } }));
+          const okMic = micSupported();
+          const item = (id, label, hint, disabled) => h("button", {
+            type: "button", role: "radio", class: "m-item mp-menuitem", "data-k": id, "aria-checked": String(s.vizSource === id), "data-active": s.vizSource === id ? "true" : null, disabled,
+            onclick: () => { store.set({ vizSource: id }); draw(id); },
+          }, h("span", { class: "m-item-text" }, h("span", { text: label }), h("span", { text: hint })), s.vizSource === id ? icon("check", { size: 16 }) : null);
+          box.replaceChildren(
+            h("div", { class: "m-pop-title", text: t("Visualizer") }),
+            sw("viz", t("Show Visualizer"), s.viz, () => store.set({ viz: !store.get().viz })),
+            sw("karaoke", t("Karaoke Lyrics"), s.karaoke, () => store.set({ karaoke: !store.get().karaoke })),
+            h("div", { class: "m-sep" }),
+            h("div", { class: "m-pop-title", text: t("Beat Source") }),
+            h("div", { role: "radiogroup", "aria-label": t("Beat Source") },
+              item("sim", t("Simulated Beat"), t("Steady tempo, not synced to the music."), false),
+              item("mic", t("Microphone"), okMic ? t("Listens to the room. The sound stays on this device.") : t("Needs HTTPS or localhost."), !okMic)),
+            h("p", { class: "mp-note", text: t("Music Assistant plays on your speakers, so the browser cannot hear the music itself.") }));
+          if (focusKey) box.querySelector(`[data-k="${focusKey}"]`)?.focus();
+        };
+        draw();
+        return box;
+      },
+    });
+  }
+  new MutationObserver(() => viz?.refresh()).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme"] });
+
   // ── fullscreen ──
   function setFullscreen(on) {
     store.set({ fullscreen: on });
@@ -417,17 +596,22 @@ export function mountPlayback(app, root) {
     if (changed.has("players") || changed.has("playerId") || changed.has("sources") || changed.has("source") || changed.has("conn")) renderFooter();
     if (changed.has("overlay")) renderOverlay();
     if (changed.has("fullscreen")) renderFs();
+    if (changed.has("fullscreen") || changed.has("viz")) renderViz();
+    else if (changed.has("vizSource")) applySource();
+    if (changed.has("karaoke")) { renderKaraoke(true); renderOverlay(); }
+    if ((changed.has("detail") || changed.has("queue")) && vizActive()) renderKaraoke();
   });
   const onRate = () => renderTrack();
   ratings.addEventListener("change", onRate);
   const ticker = setInterval(() => { if (store.get().queue?.state === "playing") renderTime(); }, 500);
 
   lastTrackKey = current()?.track.key || null;
-  renderTrack(); renderFooter(); renderOverlay(); renderFs();
+  renderTrack(); renderFooter(); renderOverlay(); renderFs(); renderViz();
 
   return {
     destroy() {
-      unsub(); clearInterval(ticker);
+      unsub(); clearInterval(ticker); clearInterval(cycleTimer);
+      viz?.destroy();
       ratings.removeEventListener("change", onRate);
       document.removeEventListener("fullscreenchange", onFsChange);
       document.removeEventListener("keydown", onKey);
