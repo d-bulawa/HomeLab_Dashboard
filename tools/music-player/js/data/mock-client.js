@@ -245,6 +245,9 @@ export class MockClient extends DataClient {
     if (!t) return { ...track };
     const d = this._track(t);
     d.image = t.album.hasCover ? coverArt(t.album.name, 1024) : null;
+    // Some sample albums carry alternative covers (back, reissue) to show the crossfade.
+    const extra = !t.album.hasCover ? 0 : t.album === this.lib.albums[0] ? 2 : Number(t.album.id.slice(2)) % 3 === 0 ? 1 : 0;
+    d.images = d.image ? [d.image, ...Array.from({ length: extra }, (_, i) => coverArt(`${t.album.name} #${i + 2}`, 1024))] : [];
     d.artistImage = t.artist.hasImage ? coverArt(t.artist.name, 1024, "artist") : null;
     d.lrc = t.lyrics === "lrc" ? lrcFor(t.title) : null;
     d.lyrics = t.lyrics === "plain" ? PLAIN_LYRICS : null;
