@@ -272,6 +272,13 @@ Rezeptdatenbank der Familie im Look des Dashboards: Übersicht mit Suche, Filter
 - **Ohne Installation per URL:** der Pages-Workflow (siehe Mace Family) veröffentlicht Meals mit; dort lokaler Modus, kein Web-Import.
 - **Design:** neue Bausteine (Rezeptkarte, Stepper, Zutatenliste, Schritte, Zutat-Hinweis, Vorschläge; Phase 2: Zähler-Badge, Tab-Leiste, Checkliste, Wochentag, Kochmodus, Timer) stehen in `tools/design/bundle.css` und im Design System.
 
+## Entwicklung mit Claude Code (kleiner Kontext, einheitlicher Stil)
+
+- **Kontext:** Die Wurzel-`CLAUDE.md` ist kurz. Details stehen in `tools/<name>/CLAUDE.md` und `family-api/CLAUDE.md` und werden nur geladen, wenn dort gearbeitet wird. Pro Tool oder Aufgabe eine eigene Session starten; das Wissen steckt in diesen Dateien, nicht im Chat. Sie sind keine Geheimnisse, werden aber nicht auf die öffentliche Pages-Seite kopiert.
+- **Einheitlicher Stil:** `tools/design/tokens.json` ist die einzige Quelle. `node scripts/sync-design.mjs --write` erzeugt `tokens.css` und gleicht `config/custom.css` an; danach das Design-System-Artifact nachziehen.
+- **Prüfen:** `NODE_PATH=$(npm root -g) node scripts/check-tools.mjs --shots /tmp/shots` prüft alle Tools (nur Tokens statt fester Farben, kein Emoji/`alert`, Tokens synchron) und rendert sie hell/dunkel auf Desktop und Phone. `--static` läuft ohne Browser und auch als GitHub Action (`check.yml`).
+- **Skills:** `/new-tool` (neues Tool bauen und ins Dashboard einhängen) und `/restyle-all` (Look überall ändern).
+
 ## Gemeinsame Module (`tools/shared/`)
 
 `dom.js` (Elemente bauen), `net.js` (Adresse oder Pfad → http/ws, Mixed-Content-Prüfung), `prefs.js` (Sprache `np-lang`, Theme `theme-mode`), `popover.js` (Popover, Sheets, Toast; Präfix je Tool) und `profile.js` (Zeilen Dunkelmodus/Sprache im Profil). Family, Music Player und Meals binden sie relativ ein (`../../shared/…`). Änderungen dort betreffen alle Tools: danach alle drei mit `?mock=1` prüfen. Der Pages-Workflow kopiert den Ordner mit.

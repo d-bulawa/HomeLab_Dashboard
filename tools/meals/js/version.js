@@ -23,4 +23,5 @@
 // 0.4.1  Back from a recipe, the overview returns to where it was scrolled (same search,
 //        filters and grouping).
 
-export const VERSION = "0.4.1";
+// 0.4.2  Backdrop colour from the new --scrim design token (no visible change)
+export const VERSION = "0.4.2";

@@ -60,6 +60,8 @@ jobs:
           done
           # Tests gehören nicht auf die Seite
           rm -rf _site/tools/meals/tests
+          # interne Entwicklerdoku gehört nicht auf die öffentliche Seite
+          find _site -name CLAUDE.md -delete
           # nicht in Suchmaschinen (index.html des Tools hat bereits noindex)
           printf 'User-agent: *\nDisallow: /\n' > _site/robots.txt
           touch _site/.nojekyll

@@ -35,4 +35,5 @@
 // 0.16.1 wheel always zooms (Shift+wheel or sideways swipe pans), smaller Ctrl+wheel steps; no dark fringe around photos
 // 0.16.2  bar heights from the bars' own spans, lane order with fewest crossings, line jumps at unavoidable crossings
 // 0.16.3 hovering a child's line also lights up the parents' line and dot; highlighted lines on top; solid grey lines
-export const VERSION = "0.16.3";
+// 0.16.4 backdrop colour from the new --scrim design token (no visible change)
+export const VERSION = "0.16.4";

@@ -1,0 +1,37 @@
+---
+name: new-tool
+description: Build a new own tool for the Mace Toolbox (tools/<name>/) in the shared design and wire it into the dashboard. Use when the user wants a new tool/app/UI for the dashboard.
+---
+
+# New Mace tool
+
+Goal: a tool that looks and behaves like the others and costs little context. Do not read the other tools' code
+wholesale: copy the skeleton of the smallest one and read only the files named below.
+
+## 1. Read (only this)
+- Root `CLAUDE.md` bullets "Own tools" and "Design system"; the design system artifact `project/README.md` for component classes (`m-*`).
+- `tools/music-player/index.html` and `tools/shared/*.js` as the skeleton (`dom.js`, `prefs.js`, `popover.js`, `profile.js`, `net.js`).
+- Nothing from `tools/family` or `tools/meals` unless the new tool reuses their data model or backend.
+
+## 2. Create `tools/<slug>/`
+- `index.html`: viewport meta, pre-paint theme script, `../design/tokens.css`, `../design/bundle.css`, own `css/<prefix>.css`, `<script type="module" src="js/main.js">`. Copy from music-player.
+- `css/<prefix>.css`: class prefix of two letters (`fam-`, `ml-`, `mp-`: pick a free one). Colors, radii, shadows and spacing only from `var(--…)` in `tools/design/tokens.css`. A missing token goes into `tools/design/tokens.json` (then `node scripts/sync-design.mjs --write`), never as a literal in the tool.
+- `js/`: plain ES modules, no build. Data behind an interface with a **mock implementation** reachable by `?mock=1` (and `&state=empty|loading|offline`), so the tool can be tested without a backend. Language and theme via `shared/prefs.js` (`np-lang`, `theme-mode`).
+- UI text: English Title Case, German in `js/i18n-de.js` (exact English → German). No emoji, no `alert/confirm/prompt`, red only for real errors.
+- `config.example.json` (real `config.json` is gitignored: add it to `.gitignore`), `README` section (German) and `CLAUDE.md` for the tool (structure, data model, gotchas, test commands).
+- Need persistent data? Prefer the existing backend: add a collection to `family-api/server.mjs` (`DOC` table), a compose service, variables in `.env.example`, a data folder in `.gitignore`. Data never goes under `tools/` (served without login).
+
+## 3. Integrate into the dashboard
+- Card in `config/services.yaml`, group `Home` (alphabetical; description English; name without "Mace" prefix), `href: /tools/<slug>/index.html`. Group name and layout in `settings.yaml` must still match.
+- Text of the card needs an `I18N.de` entry in `config/custom.js`; tile image `images/tiles/<slug>.svg` (slug = lowercase name, special chars → `-`); optional `CONFIG.toolColors` and `CONFIG.favIcons`.
+- Public demo/Pages: allow the tool's link in `scripts/build-demo.py` (`href_of`) and copy it in `.github/workflows/tools-pages.yml` only if it works without a backend (local mode); otherwise leave it out.
+
+## 4. Verify before pushing
+```bash
+node scripts/sync-design.mjs                       # tokens in sync
+NODE_PATH=$(npm root -g) node scripts/check-tools.mjs <slug> --shots /tmp/shots   # lint + light/dark × desktop/phone
+```
+Look at the screenshots. A shared module change needs `node scripts/check-tools.mjs` for all tools.
+
+## 5. Finish
+Update the tool's `CLAUDE.md`, add one line to the root `CLAUDE.md` index of tool files, and push to `main`.

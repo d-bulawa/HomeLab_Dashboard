@@ -233,7 +233,7 @@ form.ml-dialogbody .ml-dialogbar { margin: 4px -22px -18px; }
 .ml-confirmbar .m-btn { height: 34px; padding: 0 14px; font-size: 12.5px; }
 .ml-crop { align-self: center; touch-action: none; cursor: move; }
 .ml-crop img { position: absolute; max-width: none; }
-.ml-cropframe { position: absolute; border: 2px solid #fff; border-radius: 8px; box-shadow: 0 0 0 999px rgba(14, 18, 22, .55); }
+.ml-cropframe { position: absolute; border: 2px solid #fff; border-radius: 8px; box-shadow: 0 0 0 999px rgba(14, 18, 22, .55); } /* lint-ok: Foto-Zuschnitt */
 .ml-rangerow { display: flex; align-items: center; gap: 10px; color: var(--text-2); }
 .ml-rangerow svg { width: 18px; height: 18px; }
 .ml-range { flex: 1; accent-color: var(--accent); }
@@ -242,7 +242,7 @@ form.ml-dialogbody .ml-dialogbar { margin: 4px -22px -18px; }
 #ml-toast[data-error="true"]::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--alert); }
 .ml-pop { position: absolute; z-index: 70; overflow: auto; }
 .ml-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; max-height: 85dvh; overflow: auto; border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
-.ml-backdrop { position: fixed; inset: 0; z-index: 69; background: rgba(14, 18, 22, .42); }
+.ml-backdrop { position: fixed; inset: 0; z-index: 69; background: var(--scrim); }
 
 
 /* ── phase 2: views, shopping list, week plan, cooking mode, import, timers ── */
