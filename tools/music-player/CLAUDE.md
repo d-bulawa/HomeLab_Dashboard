@@ -8,9 +8,4 @@ Now playing (`js/ui/playback.js`): the detail's `images` (all cover-like Music A
 
 ## Version
 
-`js/version.js` `VERSION` is shown at the bottom of the profile popover. **Bump it in the same commit as every change to this tool** (MINOR for features, PATCH for fixes and small additions) and add a line here.
-
-- 1.2.1 · Version number in the profile popover.
-- 1.2.0 · Cover crossfade for multiple covers, fullscreen visualizer (simulated beat or microphone) with karaoke line.
-- 1.1.0 · Ratings per Home Assistant user, avatar from HA, expandable playlist, dashboard icon.
-- 1.0.0 · First version: library, playlist, playback, lyrics, outputs, sources, fullscreen.
+`js/version.js` (`VERSION`, pre-launch 0.MINOR.PATCH, history in its comment), shown bottom right (`.mp-verbadge`, hidden on phones and in fullscreen) and at the bottom of the profile popover. Bump MINOR for a feature round, PATCH for fixes and small additions, **with every change to the tool**, and update the matching `?v=` on the stylesheets and `main.js` in `index.html` (cache busting).
