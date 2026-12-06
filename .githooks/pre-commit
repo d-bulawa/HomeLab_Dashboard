@@ -1,0 +1,5 @@
+#!/bin/sh
+# Zählt die Toolbox-Version (config/custom.js) automatisch hoch, wenn Dashboard-Dateien im Commit stehen.
+# Aktivieren: git config core.hooksPath .githooks   (Claude-Sessions tun das über .claude/settings.json)
+command -v node >/dev/null 2>&1 || exit 0
+node "$(git rev-parse --show-toplevel)/scripts/bump-version.mjs" --auto

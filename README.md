@@ -247,7 +247,11 @@ Empfehlung: **Tailscale Serve** (nicht Funnel). Die Dienste bekommen echte HTTPS
 
 ## Versionsnummer der Toolbox
 
-Unten rechts steht klein die Version der Toolbox-Seite (`VERSION` oben in `config/custom.js`, wie bei den Tools). Sie wird bei jeder Änderung am Dashboard hochgezählt (0.MINOR.PATCH, Verlauf im Kommentar darüber) und steht auch in der Demo auf GitHub Pages.
+Unten rechts steht klein die Version der Toolbox-Seite (`VERSION` oben in `config/custom.js`, wie bei den Tools). Sie steht auch in der Demo auf GitHub Pages und zählt automatisch hoch (0.MINOR.PATCH, Verlauf im Kommentar darüber):
+
+- **Automatisch:** Der Git-Hook `.githooks/pre-commit` erhöht PATCH, sobald ein Commit Dashboard-Dateien enthält (`config/custom.*`, die YAML-Dateien, `images/tiles|fav-icons|vocab`, Logo). Aktivieren einmalig mit `git config core.hooksPath .githooks`; Claude-Sessions machen das selbst (`.claude/settings.json`).
+- **Neue Kachel, neues Tool oder neue Funktion:** vor dem Commit `node scripts/bump-version.mjs minor "Text"`. Der Hook lässt eine schon erhöhte Version in Ruhe.
+- **Sicherheitsnetz:** `node scripts/bump-version.mjs --check` (läuft auch in GitHub Actions, `check.yml`) schlägt fehl, wenn Dashboard-Dateien ohne Versionssprung geändert wurden.
 
 ## Wort des Tages (Englisch lernen)
 

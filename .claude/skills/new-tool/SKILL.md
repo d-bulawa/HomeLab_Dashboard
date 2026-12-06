@@ -34,4 +34,4 @@ NODE_PATH=$(npm root -g) node scripts/check-tools.mjs <slug> --shots /tmp/shots 
 Look at the screenshots. A shared module change needs `node scripts/check-tools.mjs` for all tools.
 
 ## 5. Finish
-Update the tool's `CLAUDE.md`, add one line to the root `CLAUDE.md` index of tool files, and push to `main`.
+Update the tool's `CLAUDE.md`, add one line to the root `CLAUDE.md` index of tool files, bump the Toolbox version (a new card/tool is a feature: `node scripts/bump-version.mjs minor "New tool <Name>"` before committing; the pre-commit hook would otherwise only add a patch) and push to `main`.
