@@ -349,6 +349,11 @@ body { margin: 0; overflow: hidden; }
 .fam-viewtabs .m-tab[data-view="tree"] svg { transform: rotate(180deg); }
 
 /* lines: wide invisible hit area for the tooltip; hover lights up a line and the people it joins */
+/* solid lines (no transparency), so lines that run on top of each other do not get darker */
+.fam-world .m-edge { stroke: color-mix(in srgb, var(--text) 34%, var(--surface)); opacity: 1; }
+.fam-world .m-edge[data-dim] { stroke: color-mix(in srgb, var(--text) 11%, var(--surface)); opacity: 1; }
+.fam-world .m-edge[data-focus] { stroke: var(--accent); }
+.fam-world .m-union[data-hover] { border-color: var(--accent); opacity: 1; }
 .fam-world .fam-edgehit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: default; }
 .fam-world .m-edge[data-hover] { stroke: var(--accent); opacity: 1; stroke-width: 2.6; }
 .fam-world .m-person[data-linked] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }

@@ -25,6 +25,13 @@ export function mountTree(app, root) {
   svg.setAttribute("aria-hidden", "true");
   const edgeLayer = document.createElementNS(SVGNS, "g");
   const hitLayer = document.createElementNS(SVGNS, "g");
+  // three stacks, so highlighted lines are never covered by grey ones: plain, focus / blood line, hover
+  const edgeStacks = [0, 1, 2].map(() => document.createElementNS(SVGNS, "g"));
+  edgeLayer.append(...edgeStacks);
+  const stackEdge = (p) => {
+    const g = edgeStacks[p.hasAttribute("data-hover") ? 2 : p.hasAttribute("data-focus") || p.hasAttribute("data-line") ? 1 : 0];
+    if (p.parentNode !== g) g.append(p);
+  };
   svg.append(edgeLayer, hitLayer);
   const unionLayer = h("div", { class: "fam-layer", "aria-hidden": "true" });
   const nodeLayer = h("div", { class: "fam-layer", role: "group" });
@@ -159,7 +166,7 @@ export function mountTree(app, root) {
       if (e.box.maxX < r.minX || e.box.minX > r.maxX || e.box.maxY < r.minY || e.box.minY > r.maxY) continue;
       seenE.add(e.id);
       let p = edgeEls.get(e.id);
-      if (!p) { p = document.createElementNS(SVGNS, "path"); p.setAttribute("class", "m-edge"); p.setAttribute("fill", "none"); p.setAttribute("vector-effect", "non-scaling-stroke"); edgeEls.set(e.id, p); edgeLayer.append(p); }
+      if (!p) { p = document.createElementNS(SVGNS, "path"); p.setAttribute("class", "m-edge"); p.setAttribute("fill", "none"); p.setAttribute("vector-effect", "non-scaling-stroke"); edgeEls.set(e.id, p); }
       p.setAttribute("d", e.d);
       const kind = e.type === "partner" ? (e.kind === "married" ? "" : e.kind === "divorced" || e.kind === "separated" ? e.kind : "partner") : (e.kind === "biological" ? "" : e.kind);
       if (kind) p.dataset.kind = kind; else delete p.dataset.kind;
@@ -171,6 +178,7 @@ export function mountTree(app, root) {
       p.toggleAttribute("data-line", lineEdge);
       p.toggleAttribute("data-dim", !!focus && others === "dim" && !ends.every(inFocus) && !lineEdge);
       p.toggleAttribute("data-hover", hoverEdges.has(e.id));
+      stackEdge(p);
       // a wider, invisible copy that takes the pointer for the tooltip
       let hp = hitEls.get(e.id);
       if (!hp) { hp = document.createElementNS(SVGNS, "path"); hp.setAttribute("class", "fam-edgehit"); hp.setAttribute("fill", "none"); hp.setAttribute("stroke", "transparent"); hp.setAttribute("stroke-width", "14"); hp.setAttribute("vector-effect", "non-scaling-stroke"); hp.dataset.edge = e.id; hitEls.set(e.id, hp); hitLayer.append(hp); }
@@ -192,6 +200,7 @@ export function mountTree(app, root) {
       const lineU = !!line && u.partners.every((id) => id && line.has(id));
       el.toggleAttribute("data-line", lineU);
       el.toggleAttribute("data-dim", !!focus && others === "dim" && !u.partners.every(inFocus) && !lineU);
+      el.toggleAttribute("data-hover", hoverEdges.has(`p:${u.id}`) || hoverEdges.has(`u:${u.id}`));
     }
     for (const [id, el] of unionEls) if (!seenU.has(id)) { el.remove(); unionEls.delete(id); }
 
@@ -372,7 +381,8 @@ export function mountTree(app, root) {
   let hoverEdges = new Set(), hoverPeople = new Set(), tipTimer = 0;
   function setHover(edges, people) {
     hoverEdges = new Set(edges); hoverPeople = new Set(people);
-    for (const [id, p] of edgeEls) p.toggleAttribute("data-hover", hoverEdges.has(id));
+    for (const [id, p] of edgeEls) { p.toggleAttribute("data-hover", hoverEdges.has(id)); stackEdge(p); }
+    for (const [id, el] of unionEls) el.toggleAttribute("data-hover", hoverEdges.has(`p:${id}`) || hoverEdges.has(`u:${id}`));
     for (const [id, el] of nodeEls) el.toggleAttribute("data-linked", hoverPeople.has(id));
   }
   function showTip(lines, ev) {
@@ -407,6 +417,16 @@ export function mountTree(app, root) {
     if (getLang() !== "de") rel = rel.toLowerCase();
     return [t("{name}: {relation} of {parents}", { name: nameOf(e.child), relation: rel, parents: joinNames(e.parents) })];
   }
+  // a child's line lights up together with the line between its parents and their dot
+  // (u: marks the dot of a lone parent, which has no partner line)
+  function withParents(ids) {
+    const out = new Set(ids);
+    for (const id of ids) {
+      const e = L.edges.find((x) => x.id === id);
+      if (e?.type === "child") { out.add(`p:${e.union}`); out.add(`u:${e.union}`); }
+    }
+    return [...out];
+  }
   const finePointer = (ev) => ev.pointerType === "mouse" || ev.pointerType === "pen";
   svg.addEventListener("pointerover", (ev) => {
     const hp = ev.target.closest?.(".fam-edgehit");
@@ -416,7 +436,7 @@ export function mountTree(app, root) {
     const people = e.type === "partner" ? [e.a, e.b] : [e.child, ...e.parents];
     // the two halves of a step / adoptive / foster child's line light up together
     const sameChild = e.type === "child" ? L.edges.filter((x) => x.type === "child" && x.union === e.union && x.child === e.child).map((x) => x.id) : [e.id];
-    setHover(sameChild, people);
+    setHover(withParents(sameChild), people);
     clearTimeout(tipTimer);
     showTip(edgeTip(e), ev);
   });
@@ -426,7 +446,7 @@ export function mountTree(app, root) {
     const el = ev.target.closest?.(".m-person");
     if (!el || !finePointer(ev) || !L || el.contains(ev.relatedTarget)) return;
     const id = el.dataset.id;
-    setHover(L.edges.filter((e) => (e.type === "partner" ? [e.a, e.b] : [e.child, ...e.parents]).includes(id)).map((e) => e.id), []);
+    setHover(withParents(L.edges.filter((e) => (e.type === "partner" ? [e.a, e.b] : [e.child, ...e.parents]).includes(id)).map((e) => e.id)), []);
     clearTimeout(tipTimer);
     const at = { clientX: ev.clientX, clientY: ev.clientY };
     tipTimer = setTimeout(() => showTip(personTip(app.ctl.ix, focusCenter(), id), at), 350);
