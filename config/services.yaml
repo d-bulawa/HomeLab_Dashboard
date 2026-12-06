@@ -10,8 +10,12 @@
 #
 # Entity-IDs in den Templates bitte einmalig in HA unter
 # Entwicklerwerkzeuge → Zustände prüfen (IDs können je Version abweichen).
-# Docker-Container auf dem NAS bringen ihre Karte selbst mit (Labels, siehe README)
-# und landen automatisch in der Gruppe "NAS & Docker".
+# Gruppen (Reihenfolge = settings.yaml "layout:"): Smart Home · Home · Media · Network & Security ·
+# Monitoring · Automation & Dev · NAS & Docker. Einordnung nach Nutzen, nicht nach Technik; die
+# Zuordnung der geplanten NAS-Dienste steht im README ("Gruppen und geplante Dienste").
+# Geplante Dienste sind Platzhalter (kein "href" → Marker). Go-live je Karte: "# href" einkommentieren,
+# für den Status-Punkt "server: nas" + "container: <name>" ergänzen (oder "siteMonitor:"), ggf. ein Widget.
+# Statt der Platzhalter-Karte kann ein Container seine Karte auch per Label mitbringen (README, nicht beides).
 
 - Smart Home:
     - Home Assistant:
@@ -61,11 +65,34 @@
         href: /tools/meals/index.html
         description: Family recipes with scaling, search and photos.
 
+    - Paperless-ngx:
+        icon: paperless-ngx.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8000"
+        description: Scan, tag and archive documents.
+        # Go-live: server: nas, container: paperless-ngx und das Widget unten aktivieren
+        # widget:
+        #   type: paperlessngx
+        #   url: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8000"
+        #   key: "{{HOMEPAGE_VAR_PAPERLESS_TOKEN}}"
+        #   fields: ["total", "inbox"]
+
+    - PDF Editor:
+        icon: stirling-pdf.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8080"
+        description: Merge, split, rotate and edit PDFs.
+
 - Media:
-    # Immich, PDF Editor und Plex sind Platzhalter: ohne "href" zeigt custom.js einen
+    # Audiobookshelf, Immich, Jellyfin und Plex sind Platzhalter: ohne "href" zeigt custom.js einen
     # Platzhalter-Marker. Sobald der Dienst läuft (NAS), die auskommentierte href-Zeile aktivieren.
+    # Plex und Jellyfin erfüllen denselben Zweck: einen davon behalten, den anderen ausblenden
+    # (Bearbeiten-Modus, Auge) oder löschen.
     # Karten je Gruppe alphabetisch sortieren (Reihenfolge hier = Reihenfolge im Dashboard).
     # Für Live-KPIs später ein "widget:" ergänzen, siehe README.
+
+    - Audiobookshelf:
+        icon: audiobookshelf.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:13378"
+        description: Listen to audiobooks and podcasts with synced progress.
 
     - Games:
         icon: mdi-gamepad-variant-outline
@@ -93,6 +120,11 @@
         icon: immich.png
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:2283"
         description: Back up, sort and share photos and videos.
+
+    - Jellyfin:
+        icon: jellyfin.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8096"
+        description: Open-source media server for movies, shows and music.
 
     # Eigener Comic-/Ebook-Reader (tools/library) als Client für Komga; Komga-Adresse und
     # API-Schlüssel stehen nur im Browser (Profil › Verbindung), siehe README „Mace Library“.
@@ -125,11 +157,6 @@
         href: /tools/music-player/index.html
         description: Browse the library, build playlists and control playback.
 
-    - PDF Editor:
-        icon: stirling-pdf.png
-        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8080"
-        description: Merge, split, rotate and edit PDFs.
-
     - Plex:
         icon: plex.png
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:32400/web"
@@ -145,7 +172,13 @@
     #     href: "{{HOMEPAGE_VAR_HA_URL}}/local/<fitness-dashboard>.html"
     #     description: Schritte, Schlaf und Trainings aus Garmin Connect.
 
-- Network:
+- Network & Security:
+    # AdGuard: Setup-Oberfläche startet auf Port 3000 (Homepage) → auf 3080 legen. Fällt das NAS aus, fällt DNS aus.
+    - AdGuard Home:
+        icon: adguard-home.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:3080"
+        description: Block ads and trackers for the whole network.
+
     - FRITZ!Box 7690:
         icon: fritzbox.png
         href: "{{HOMEPAGE_VAR_FRITZ_LINK}}"
@@ -162,37 +195,93 @@
         description: Mesh repeater for Wi-Fi coverage around the house.
         siteMonitor: "{{HOMEPAGE_VAR_REPEATER_URL}}"
 
+    # DSM belegt Port 80/443: einfacher ist DSMs eigener Reverse Proxy, dann entfällt diese Karte.
+    - Nginx Proxy Manager:
+        icon: nginx-proxy-manager.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:81"
+        description: Reverse proxy with HTTPS certificates for your services.
+
     - Tailscale:
         icon: tailscale.png
         href: "{{HOMEPAGE_VAR_HA_LINK}}/app/a0d7b954_tailscale"
         description: Secure remote access to your home network.
 
-# ═══ GO-LIVE ═════════════════════════════════════════════════════════════════
-# Block unten einkommentieren, sobald die DS225+ läuft und .env NAS-Werte hat.
-# Bild-Platzhalter liegen schon in images/tiles/ (synology-ds225.svg, paperless-ngx.svg).
-# ─────────────────────────────────────────────────────────────────────────────
-# - NAS & Docker:
-#     - Paperless-ngx:
-#         icon: paperless-ngx.png
-#         href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8000"
-#         description: Scan, tag and archive documents.
-#         server: nas
-#         container: paperless-ngx
-#         widget:
-#           type: paperlessngx
-#           url: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8000"
-#           key: "{{HOMEPAGE_VAR_PAPERLESS_TOKEN}}"
-#           fields: ["total", "inbox"]
-#
-#     - Synology DS225+:
-#         icon: synology-dsm.png
-#         href: "{{HOMEPAGE_VAR_DSM_URL}}"
-#         description: Storage, backups and Docker containers on your home network.
-#         siteMonitor: "{{HOMEPAGE_VAR_DSM_URL}}"
-#         widget:
-#           type: diskstation
-#           url: "{{HOMEPAGE_VAR_DSM_URL}}"
-#           username: "{{HOMEPAGE_VAR_DSM_USER}}"
-#           password: "{{HOMEPAGE_VAR_DSM_PASS}}"
-#           volume: volume_1
-#           fields: ["uptime", "volumeAvailable", "resources.cpu", "resources.mem"]
+
+    # TAK-/Meshtastic-Webseiten nutzen teils Port 5000 (kollidiert mit DSM): beim Go-live Port umlegen.
+    - TAK / Meshtastic Node:
+        icon: mdi-radio-tower
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8087"
+        description: Situational awareness server for ATAK clients and the mesh network.
+
+    - Vaultwarden:
+        icon: vaultwarden.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8081"
+        description: Self-hosted password manager for the family.
+
+- Monitoring:
+    - Dozzle:
+        icon: dozzle.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8888"
+        description: Watch live logs of all containers.
+
+    - Grafana:
+        icon: grafana.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:3003"
+        description: Long-term charts for energy, climate and fitness data.
+
+    - Speedtest Tracker:
+        icon: speedtest-tracker.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8765"
+        description: Track your internet speed over time.
+
+    - Uptime Kuma:
+        icon: uptime-kuma.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:3001"
+        description: Check that every service is reachable and get alerts.
+
+    - What's Up Docker:
+        icon: whats-up-docker.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:3004"
+        description: See which container images have updates.
+
+- Automation & Dev:
+    - Forgejo:
+        icon: forgejo.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:3002"
+        description: Own Git server for configs and dashboard code.
+
+    - n8n:
+        icon: n8n.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:5678"
+        description: Workflows that connect APIs, webhooks and AI.
+
+    # n8n und Node-RED nur eines von beiden betreiben (n8n für APIs, Node-RED für HA-nahe Logik).
+    - Node-RED:
+        icon: node-red.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:1880"
+        description: Flow-based automation close to Home Assistant.
+
+- NAS & Docker:
+    - Portainer:
+        icon: portainer.png
+        # href: "https://<host>:9443"
+        description: Manage containers, stacks and logs in the browser.
+
+    - Syncthing:
+        icon: syncthing.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8384"
+        description: Sync folders between your PC and the NAS.
+
+    - Synology DS225+:
+        icon: synology-dsm.png
+        # href: "{{HOMEPAGE_VAR_DSM_URL}}"
+        description: Storage, backups and Docker containers on your home network.
+        # Go-live: siteMonitor und Widget aktivieren (DSM_* in .env, Benutzer in der Gruppe Administrators)
+        # siteMonitor: "{{HOMEPAGE_VAR_DSM_URL}}"
+        # widget:
+        #   type: diskstation
+        #   url: "{{HOMEPAGE_VAR_DSM_URL}}"
+        #   username: "{{HOMEPAGE_VAR_DSM_USER}}"
+        #   password: "{{HOMEPAGE_VAR_DSM_PASS}}"
+        #   volume: volume_1
+        #   fields: ["uptime", "volumeAvailable", "resources.cpu", "resources.mem"]

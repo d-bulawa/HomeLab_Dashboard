@@ -86,7 +86,7 @@ HomeLab_Dashboard/
    HOMEPAGE_VAR_DSM_USER=homepage_stats
    HOMEPAGE_VAR_DSM_PASS=<…>
    ```
-3. In `config/services.yaml` den Block **`GO-LIVE`** (NAS & Docker) einkommentieren.
+3. In `config/services.yaml` die Karten der Dienste aktivieren, die auf dem NAS laufen: je Karte die `# href`-Zeile einkommentieren (Platzhalter-Marker verschwindet), für Paperless-ngx und Synology DS225+ zusätzlich Status (`server: nas`, `container:` bzw. `siteMonitor:`) und Widget.
 4. Container Manager → **Projekt → Erstellen** → Pfad `/docker/nas-portal` → „vorhandene docker-compose.yml verwenden“ → Erstellen.
 5. Prüfen: `http://<NAS-IP>:3000` öffnen und einloggen. Alle Karten sollten einen grünen bzw. teal Status-Dot zeigen.
 6. Den Container auf dem Windows-PC stoppen: `docker compose down`.
@@ -125,7 +125,21 @@ Container starten, Homepage neu laden, und die Karte erscheint. Das Bild dazu le
   - Karten ohne Widget (Repeater, Tailscale) zeigen keine KPI-Reihe.
   - **Verlaufsfarbe:** Jedes Tool hat eine eigene Farbe (`toolColors` in `custom.js`). Sie färbt die Favoriten-Kacheln und dient als Hintergrund des Karten-Bilds. Tools ohne Eintrag bekommen automatisch einen Orange-/Bernstein-Verlauf, der aus dem Namen abgeleitet wird.
 - **Links der HA-Karten:** Sie nutzen `HOMEPAGE_VAR_HA_LINK` (Standard `http://homeassistant.local:8123`, die Adresse, die dein Browser öffnet) und die FRITZ!Box `HOMEPAGE_VAR_FRITZ_LINK` (`https://fritz.box`). Die Widgets sprechen weiter über `HA_URL`/`FRITZ_URL` (Container-Sicht, meist per IP). Beide neuen Variablen in deine `.env` übernehmen (siehe `.env.example`).
-- **Platzhalter-Karten:** Eine Karte ohne `href` in `services.yaml` (aktuell Immich, PDF Editor, Plex) bekommt automatisch den Marker „Platzhalter“ und ein leicht zurückgenommenes Bild. Sobald der Dienst läuft, die auskommentierte `href`-Zeile aktivieren.
+- **Platzhalter-Karten:** Eine Karte ohne `href` in `services.yaml` (alle geplanten NAS-Dienste, siehe unten) bekommt automatisch den Marker „Platzhalter“ und ein leicht zurückgenommenes Bild. Sobald der Dienst läuft, die auskommentierte `href`-Zeile aktivieren (für den Status-Punkt zusätzlich `server: nas` + `container: <name>` oder `siteMonitor:`, bei Bedarf ein Widget; die Zeilen stehen teils schon als Kommentar in der Karte). Wer die Karte lieber per Compose-Label mitbringen lässt (Abschnitt „NAS-Container automatisch einbinden“), löscht die Platzhalter-Karte, damit sie nicht doppelt erscheint.
+- **Gruppen und geplante Dienste:** Die Einordnung folgt dem Nutzen im Alltag, nicht der Technik. Grundlage ist die Notion-Liste „Docker-Apps & Services“ (Spalte „Im Portal“ = Karte); Dienste ohne Weboberfläche (Hyper Backup, Container Manager, Samba, Socket-Proxy, SyncLyrics) und reine Ideen bekommen keine Karte.
+
+  | Gruppe | Karten | Notion-Kategorien |
+  |---|---|---|
+  | Smart Home | Home Assistant, Studio Code Server | Automation (HA), Entwicklung (HA-Add-on) |
+  | Home | Family Tree, Meals, Paperless-ngx, PDF Editor | Haushalt, Dokumente |
+  | Media | Audiobookshelf, Games, Immich, Jellyfin, Library, Music Assistant, Music Player, Plex | Medien |
+  | Network & Security | AdGuard Home, FRITZ!Box 7690, FRITZ!Repeater 3000 AX, Nginx Proxy Manager, Tailscale, TAK / Meshtastic Node, Vaultwarden | Netzwerk & Sicherheit, Kommunikation |
+  | Monitoring | Dozzle, Grafana, Speedtest Tracker, Uptime Kuma, What's Up Docker | Monitoring |
+  | Automation & Dev | Forgejo, n8n, Node-RED | Automation, Entwicklung |
+  | NAS & Docker | Portainer, Syncthing, Synology DS225+ | Management, Backup & Sync |
+
+  Offen: **Plex und Jellyfin** erfüllen denselben Zweck (Notion empfiehlt Jellyfin): eine Karte behalten, die andere ausblenden oder löschen. **Meals** in Notion ist Mealie; das Dashboard nutzt stattdessen das eigene Tool Mace Meals. **Node-RED** und **n8n** nur eines betreiben. Eine neue Gruppe braucht einen Eintrag in `settings.yaml` (`layout:`) und den deutschen Namen in `I18N.de`.
+- **Karten ausblenden:** Unter **Bearbeiten** (Favoriten) zeigt jede Karte neben dem Stern ein **Auge**. Antippen blendet die Karte aus: sie verschwindet aus Gruppe, Tabs, Favoriten, Suche und Hinweisen (eine Gruppe ohne sichtbare Karte samt Tab ebenfalls). Im Bearbeiten-Modus bleiben ausgeblendete Karten abgeblendet sichtbar, das durchgestrichene Auge blendet sie wieder ein. Gespeichert wird pro Browser (`np-hidden`, exakte Kartennamen wie bei den Favoriten); `CONFIG.defaultHidden` ist die Startauswahl. Das Profil-Menü hat den Schalter **Show Placeholders** (blendet alle Platzhalter-Karten auf einmal aus, `np-hide-placeholders`) und, sobald etwas ausgeblendet ist, „Hidden Cards: n“ mit **Show All**.
 - **Bookmarks:** `bookmarks.yaml` ist leer (die Gruppe Admin wurde entfernt). Eine neue Gruppe braucht einen Eintrag in `settings.yaml` (`layout:`) und den deutschen Namen in `I18N.de`.
 - **KPI-Entitäten prüfen:** Die Templates in `services.yaml` verwenden Entitäten aus deiner `configuration.yaml` (`sensor.games_summary`, `sensor.free_games_tracker`) und Standardnamen für die Add-on-Updates (`update.studio_code_server_update`). Gib die IDs einmal unter Entwicklerwerkzeuge → Zustände ein. Passt eine ID nicht, zeigt die Karte „0“, „Nein“ oder „–“.
 
@@ -141,7 +155,7 @@ Homepage hat diese Funktionen nicht eingebaut. `custom.js` ergänzt sie, ohne Ho
 - **Hinweise (Glocke):** der Punkt erscheint nur, wenn ein Service ausfällt (rot) oder langsam ist (orange). Ein Klick listet die betroffenen Karten, Antippen springt zur Karte. Grundlage sind die Status-Punkte der Karten (`siteMonitor`/Docker).
 - **Profil-Menü:** Schalter für **Dark Mode** und **Sprache** (EN/DE). Light ist Standard (`defaultTheme` im `CONFIG`-Block), die Wahl wird pro Browser gespeichert. Der Schalter steuert Homepages eigenes Theme. Dafür darf in `settings.yaml` **kein** `theme:` gesetzt sein.
 - **Sprache:** Standard ist Englisch (`defaultLang` im `CONFIG`-Block), die Wahl wird pro Browser gespeichert. Die YAML-Dateien sind englisch. `custom.js` übersetzt Gruppen, Beschreibungen, KPI-Labels, Bookmark-Namen und die eigene Oberfläche per Wörterbuch (`I18N.de`, `STR`); eigene Uhr statt Homepages Datetime-Widget. Neuer Text in den YAML-Dateien: deutschen Eintrag in `I18N.de` ergänzen, sonst bleibt er englisch. Eingebaute Homepage-Labels (z. B. FRITZ!Box-Widget) bleiben englisch.
-- **Favoriten:** farbige Kacheln, die ganze Fläche in der Verlaufsfarbe des Tools, Titel unten mittig. Unter **Bearbeiten** erscheint ein Stern auf jeder Karte. Antippen fügt die Karte hinzu oder entfernt sie, das ✕ entfernt sie direkt. Neue Favoriten landen am Ende der Leiste.
+- **Favoriten:** farbige Kacheln, die ganze Fläche in der Verlaufsfarbe des Tools, Titel unten mittig. Unter **Bearbeiten** erscheint ein Stern auf jeder Karte. Antippen fügt die Karte hinzu oder entfernt sie, das ✕ entfernt sie direkt. Neue Favoriten landen am Ende der Leiste. Das **Auge** daneben blendet die Karte aus (siehe „Karten ausblenden“).
 - **Sortieren per Drag & Drop:** Erst **Bearbeiten** klicken, dann die Kachel mit Maus oder Finger an die gewünschte Stelle ziehen (außerhalb des Bearbeiten-Modus öffnet ein Klick das Tool und Scrollen bleibt ungestört). Per Tastatur verschiebt **Alt + Pfeiltaste** die fokussierte Kachel. Die Reihenfolge wird pro Browser gespeichert.
 - **Icons in den Kacheln:** Die Kacheln sind quadratisch. Ein Icon erscheint als halbtransparente weiße Silhouette (30° gedreht, oben rechts angeschnitten). Die Zuordnung steht in `custom.js` unter `favIcons` (Name → Dateiname), die Dateien liegen als PNG mit Alpha-Kanal in `images/fav-icons/`. Tools ohne Eintrag (z. B. FRITZ!Box) bleiben ohne Icon.
 - **Startauswahl** und Titel stehen im `CONFIG`-Block am Anfang von `custom.js` (`defaultFavorites`, exakte Namen aus den YAML-Dateien).

@@ -16,6 +16,7 @@
   // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
   // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
   //
+  // 0.10.0 Geplante NAS-Dienste als Platzhalter (Gruppen Network & Security, Monitoring, Automation & Dev), Karten ausblenden
   // 0.9.1  Favicon der Toolbox-Seite (Logo)
   // 0.9.0  Library (Comic-/Ebook-Reader für Komga) statt Reader-Platzhalter, deviceLinks für iOS-Apps
   // 0.8.0  Karten verlinkt (HA, FRITZ!Box, Tailscale), Admin-Sektion entfernt, Platzhalter-Marker, Reader-Karte
@@ -26,7 +27,7 @@
   // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
   // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
   // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
-  const VERSION = "0.9.1";
+  const VERSION = "0.10.0";
 
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
@@ -47,6 +48,11 @@
     // Exakte Namen aus services.yaml / bookmarks.yaml.
     defaultFavorites: ["Home Assistant", "FRITZ!Box 7690", "Music Assistant", "Games"],
     storageKey: "np-favorites",
+    // Ausgeblendete Karten (pro Browser, exakte Namen wie bei den Favoriten) und Schalter "Platzhalter anzeigen".
+    // defaultHidden = Startauswahl, solange im Browser noch nichts gespeichert ist.
+    hiddenKey: "np-hidden",
+    placeholdersKey: "np-hide-placeholders",
+    defaultHidden: [],
     // Alte Kartennamen → neue; gespeicherte Favoriten werden beim Laden übernommen.
     renamedServices: { "Mace Family": "Family Tree", "Reader": "Library", "Komga": "Library" },
     // Auf iPhone/iPad öffnen diese Karten eine App statt der Web-Seite: { "Karte": { ios: "<URL-Schema>" } }.
@@ -112,7 +118,23 @@
   // fehlt er, bleibt der englische Text stehen.
   const I18N = {
     de: {
-      "Media": "Medien", "Network": "Netzwerk",
+      "Media": "Medien", "Network & Security": "Netzwerk & Sicherheit", "Automation & Dev": "Automation & Entwicklung",
+      "Listen to audiobooks and podcasts with synced progress.": "Hörbücher und Podcasts mit synchronisiertem Fortschritt hören.",
+      "Open-source media server for movies, shows and music.": "Open-Source-Medienserver für Filme, Serien und Musik.",
+      "Block ads and trackers for the whole network.": "Werbung und Tracker im ganzen Netzwerk blockieren.",
+      "Reverse proxy with HTTPS certificates for your services.": "Reverse Proxy mit HTTPS-Zertifikaten für deine Dienste.",
+      "Situational awareness server for ATAK clients and the mesh network.": "Lagebild-Server für ATAK-Clients und das Mesh-Netz.",
+      "Self-hosted password manager for the family.": "Selbst gehosteter Passwortmanager für die Familie.",
+      "Watch live logs of all containers.": "Live-Logs aller Container ansehen.",
+      "Long-term charts for energy, climate and fitness data.": "Langzeit-Diagramme für Energie-, Klima- und Fitnessdaten.",
+      "Track your internet speed over time.": "Internetgeschwindigkeit im Verlauf messen.",
+      "Check that every service is reachable and get alerts.": "Erreichbarkeit aller Dienste prüfen und Alarme erhalten.",
+      "See which container images have updates.": "Sehen, für welche Container-Images Updates bereitstehen.",
+      "Own Git server for configs and dashboard code.": "Eigener Git-Server für Konfigurationen und Dashboard-Code.",
+      "Workflows that connect APIs, webhooks and AI.": "Workflows, die APIs, Webhooks und KI verbinden.",
+      "Flow-based automation close to Home Assistant.": "Flow-basierte Automation nah an Home Assistant.",
+      "Manage containers, stacks and logs in the browser.": "Container, Stacks und Logs im Browser verwalten.",
+      "Sync folders between your PC and the NAS.": "Ordner zwischen PC und NAS synchronisieren.",
       "Central control for lights, scenes and automations.": "Zentrale Steuerung für Licht, Szenen und Automationen.",
       "Central control for lights, scenes and automations": "Zentrale Steuerung für Licht, Szenen und Automationen.",
       "Music from every source on any speaker.": "Musik aus allen Quellen auf jedem Lautsprecher.",
@@ -152,7 +174,9 @@
       favorites: "Favorites", edit: "Edit", done: "Done",
       vocabLabel: "Word of the day", vocabShow: "Show German", vocabHide: "Hide",
       placeholder: "Placeholder",
-      hint: "Drag the tiles to reorder them (keyboard: Alt + arrow keys). Tap the star on a card to add or remove it.",
+      hint: "Drag the tiles to reorder them (keyboard: Alt + arrow keys). Tap a card to add or remove it as a favorite; tap the eye to hide or show it.",
+      hideCard: (n) => `Hide ${n}`, showCard: (n) => `Show ${n}`,
+      showPlaceholders: "Show Placeholders", hiddenCards: (n) => `Hidden Cards: ${n}`, restoreAll: "Show All",
       empty: "No favorites yet. Use “Edit” to pick some.", emptyEditing: "Tap the stars below to add favorites.",
       sections: "Sections", searchLabel: "Search", alerts: "Alerts", profile: "Profile",
       noAlerts: "All systems running.", offline: "Offline", slow: "Slow",
@@ -164,7 +188,9 @@
       favorites: "Favoriten", edit: "Bearbeiten", done: "Fertig",
       vocabLabel: "Wort des Tages", vocabShow: "Deutsch anzeigen", vocabHide: "Ausblenden",
       placeholder: "Platzhalter",
-      hint: "Kacheln ziehen, um sie zu sortieren (Tastatur: Alt + Pfeiltasten). Stern an einer Karte antippen, um sie hinzuzufügen oder zu entfernen.",
+      hint: "Kacheln ziehen, um sie zu sortieren (Tastatur: Alt + Pfeiltasten). Karte antippen, um sie als Favorit zu setzen oder zu entfernen; das Auge blendet sie aus oder ein.",
+      hideCard: (n) => `${n} ausblenden`, showCard: (n) => `${n} einblenden`,
+      showPlaceholders: "Platzhalter anzeigen", hiddenCards: (n) => `Ausgeblendete Karten: ${n}`, restoreAll: "Alle zeigen",
       empty: "Noch keine Favoriten – über „Bearbeiten“ auswählen.", emptyEditing: "Tippe unten auf die Sterne, um Favoriten hinzuzufügen.",
       sections: "Sektionen", searchLabel: "Suche", alerts: "Hinweise", profile: "Profil",
       noAlerts: "Alles läuft.", offline: "Offline", slow: "Langsam",
@@ -309,6 +335,55 @@
   };
   let favorites = loadFavs();
 
+  // ── Karten ausblenden ──────────────────────────────────────────────────────
+  // Pro Browser (localStorage, exakte Kartennamen). Ausgeblendete Karten verschwinden aus Gruppen, Tabs,
+  // Favoriten, Suche und Hinweisen; im Bearbeiten-Modus bleiben sie abgeblendet sichtbar (Auge = wieder einblenden).
+  // Der Schalter "Platzhalter anzeigen" im Profil-Menü blendet alle Platzhalter-Karten auf einmal aus.
+  const loadHidden = () => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(CONFIG.hiddenKey) || "null");
+      if (Array.isArray(parsed)) return parsed.map((n) => CONFIG.renamedServices[n] || n);
+    } catch { /* leer */ }
+    return [...CONFIG.defaultHidden];
+  };
+  let hidden = loadHidden();
+  let hidePlaceholders = false;
+  try { hidePlaceholders = localStorage.getItem(CONFIG.placeholdersKey) === "1"; } catch { /* privater Modus */ }
+  const isPlaceholder = (li) => li.hasAttribute("data-np-placeholder");
+  // Karte gerade nicht sichtbar? (ausgeblendet, außer im Bearbeiten-Modus; oder Platzhalter bei ausgeschaltetem Schalter)
+  const isGone = (li) => (li.hasAttribute("data-np-hidden") && !editing) || (hidePlaceholders && isPlaceholder(li));
+  function toggleHidden(name) {
+    hidden = hidden.includes(name) ? hidden.filter((n) => n !== name) : [...hidden, name];
+    try { localStorage.setItem(CONFIG.hiddenKey, JSON.stringify(hidden)); } catch { /* privater Modus */ }
+    refresh(true);
+  }
+  function restoreHidden() {
+    hidden = [];
+    try { localStorage.setItem(CONFIG.hiddenKey, "[]"); } catch { /* privater Modus */ }
+    refresh(true);
+  }
+  function setHidePlaceholders(on) {
+    hidePlaceholders = on;
+    try { localStorage.setItem(CONFIG.placeholdersKey, on ? "1" : "0"); } catch { /* privater Modus */ }
+    refresh(true);
+  }
+  function applyHidden(items) {
+    items.forEach((it) => {
+      it.li.toggleAttribute("data-np-hidden", hidden.includes(it.name));
+      it.li.toggleAttribute("data-np-ph-hidden", hidePlaceholders && isPlaceholder(it.li));
+      // Auge-Knopf (nur im Bearbeiten-Modus sichtbar, CSS); die Klick-Behandlung sitzt im document-Listener unten
+      let btn = it.li.querySelector(":scope > .np-hide-btn");
+      if (!btn) { btn = el("button", { type: "button", class: "np-hide-btn" }); it.li.appendChild(btn); }
+      const label = hidden.includes(it.name) ? S("showCard", tr(it.name)) : S("hideCard", tr(it.name));
+      if (btn.getAttribute("aria-label") !== label) { btn.setAttribute("aria-label", label); btn.title = label; }
+    });
+    // Gruppen ohne sichtbare Karte ganz ausblenden (auch ihr Tab)
+    $$(".services-group:not(.subgroup), .bookmark-group").forEach((g) => {
+      const lis = $$("li.service[data-name], li.bookmark[data-name]", g);
+      g.toggleAttribute("data-np-empty", lis.length > 0 && lis.every(isGone));
+    });
+  }
+
   // ── Homepage-DOM lesen ─────────────────────────────────────────────────────
   // Liefert alle Services + Bookmarks: { name, href, target, iconNode, li }
   // iPhone und iPad (iPadOS meldet sich als "Macintosh" mit Touch).
@@ -345,7 +420,7 @@
     const sections = [{ label: S("favorites"), target: $("#np-favorites") }];
     $$(".services-group:not(.subgroup), .bookmark-group").forEach((g) => {
       const h = g.querySelector(".service-group-name, .bookmark-group-name");
-      if (h && h.textContent.trim()) sections.push({ label: h.textContent.trim(), target: g });
+      if (h && h.textContent.trim() && !g.hasAttribute("data-np-empty")) sections.push({ label: h.textContent.trim(), target: g });
     });
     return sections.filter((s) => s.target);
   }
@@ -763,7 +838,7 @@
     if (!q) { pop.setAttribute("hidden", ""); return; }
     const ql = q.toLowerCase();
     const found = collectItems()
-      .filter((it) => it.href && it.href !== "#")
+      .filter((it) => it.href && it.href !== "#" && !isGone(it.li))
       .map((it) => ({ it, desc: (it.li.querySelector(".service-description, .bookmark-description")?.textContent || "").trim() }))
       .map((r) => {
         const name = `${tr(r.it.name)} ${r.it.name}`.toLowerCase();
@@ -821,7 +896,7 @@
   function collectAlerts() {
     const out = [];
     $$("li.service[data-name]").forEach((li) => {
-      if (li.closest("#np-favorites")) return;
+      if (li.closest("#np-favorites") || li.hasAttribute("data-np-hidden") || li.hasAttribute("data-np-ph-hidden")) return;
       const crit = li.querySelector(".service-tag .bg-rose-500");
       const warn = li.querySelector(".service-tag .bg-orange-400");
       if (crit || warn) out.push({ name: li.dataset.name, level: crit ? "critical" : "warning", li });
@@ -894,6 +969,23 @@
       el("span", { class: "np-menu-label", text: S("language") }),
       seg,
     ]));
+
+    const phSwitch = el("button", {
+      type: "button", id: "np-ph-switch", class: "np-switch", role: "switch",
+      "aria-checked": String(!hidePlaceholders), "aria-label": S("showPlaceholders"),
+    }, [el("span", { class: "np-switch-thumb" })]);
+    phSwitch.addEventListener("click", () => setHidePlaceholders(!hidePlaceholders));
+    pop.appendChild(el("div", { class: "np-menu-row" }, [
+      el("span", { class: "np-menu-label", text: S("showPlaceholders") }),
+      phSwitch,
+    ]));
+
+    if (hidden.length) {
+      pop.appendChild(el("div", { class: "np-menu-row" }, [
+        el("span", { class: "np-menu-label", text: S("hiddenCards", hidden.length) }),
+        el("button", { type: "button", class: "np-pill", text: S("restoreAll"), onclick: restoreHidden }),
+      ]));
+    }
   }
 
   function renderPop(id) {
@@ -952,7 +1044,7 @@
     const byName = new Map(items.map((i) => [i.name, i]));
     grid.innerHTML = "";
 
-    const shown = favorites.filter((n) => byName.has(n));
+    const shown = favorites.filter((n) => byName.has(n) && !isGone(byName.get(n).li));
     shown.forEach((name) => {
       const it = byName.get(name);
       // Ganze Karte = Verlauf in der Tool-Farbe, Titel unten mittig, optional Tool-Icon als Wasserzeichen (favIcons)
@@ -1268,7 +1360,8 @@
     if (!li || li.closest("#np-favorites")) return;
     e.preventDefault();
     e.stopPropagation();
-    toggleFavorite(li.dataset.name);
+    if (e.target.closest(".np-hide-btn")) toggleHidden(li.dataset.name);
+    else toggleFavorite(li.dataset.name);
   }, true);
 
   // ── Sync mit Homepage-Renderzyklus ─────────────────────────────────────────
@@ -1276,6 +1369,7 @@
     const items = collectItems();
     if (!items.length) return;
     ensureHeroes(items);   // läuft bei jedem Durchgang: React kann Cards neu erzeugen
+    applyHidden(items);    // nach ensureHeroes (setzt den Platzhalter-Marker), vor Tabs/Favoriten/Hinweisen
     updateClock();
     translateDom();        // vor Tabs/Favoriten: beide lesen Gruppennamen aus dem DOM
     applyKpiFlags();
@@ -1288,7 +1382,7 @@
     renderTabs();
     applyStaticLabels();
     alignFavorites();
-    const sig = items.map((i) => i.name).join("|") + "#" + favorites.join("|") + "#" + editing + "#" + lang + "#" + !!$("#np-favorites");
+    const sig = items.map((i) => i.name).join("|") + "#" + favorites.join("|") + "#" + hidden.join("|") + hidePlaceholders + "#" + editing + "#" + lang + "#" + !!$("#np-favorites");
     if (!force && sig === lastSignature) return;
     lastSignature = sig;
     renderFavorites(items);
