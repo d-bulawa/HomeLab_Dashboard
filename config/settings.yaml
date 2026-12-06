@@ -4,6 +4,8 @@
 title: Mace Toolbox
 description: HA, network, NAS & Docker at a glance
 language: en
+# Favicon: custom.js setzt zusätzlich das Header-Logo (CONFIG.logo) als Tab-/Touch-Icon
+favicon: /images/logo.png
 target: _blank
 
 # Look: Farben kommen aus custom.css (heller Standard + Dark-Variante, Orange-Akzent),

@@ -16,6 +16,7 @@
   // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
   // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
   //
+  // 0.9.1  Favicon der Toolbox-Seite (Logo)
   // 0.9.0  Library (Comic-/Ebook-Reader für Komga) statt Reader-Platzhalter, deviceLinks für iOS-Apps
   // 0.8.0  Karten verlinkt (HA, FRITZ!Box, Tailscale), Admin-Sektion entfernt, Platzhalter-Marker, Reader-Karte
   // 0.7.0  Marke "Mace Toolbox", öffentliche Demo (GitHub Pages)
@@ -25,7 +26,7 @@
   // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
   // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
   // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
-  const VERSION = "0.9.0";
+  const VERSION = "0.9.1";
 
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
@@ -1013,6 +1014,18 @@
     });
   }
 
+  // ── Favicon (Tab-Icon und Apple-Touch-Icon): das Header-Logo ──────────────────
+  // Homepage liefert nur sein eigenes Icon; hier wird es auf das Logo umgebogen (idempotent).
+  function ensureFavicon() {
+    const href = CONFIG.logo;
+    let links = $$('link[rel~="icon"]');
+    if (!links.length) { const l = el("link", { rel: "icon", type: "image/png" }); document.head.appendChild(l); links = [l]; }
+    links.forEach((l) => { if (l.getAttribute("href") !== href) { l.setAttribute("href", href); l.setAttribute("type", "image/png"); } });
+    let a = document.head.querySelector('link[rel="apple-touch-icon"]');
+    if (!a) { a = el("link", { rel: "apple-touch-icon" }); document.head.appendChild(a); }
+    if (a.getAttribute("href") !== href) a.setAttribute("href", href);
+  }
+
   // ── Versionsanzeige (unten rechts, wie bei den Tools) ───────────────────────
   function ensureVersion() {
     let v = $("#np-version");
@@ -1270,6 +1283,7 @@
     collapseInfoRow();
     ensureVocab();
     ensureVersion();
+    ensureFavicon();
     updateBell();
     renderTabs();
     applyStaticLabels();
