@@ -11,4 +11,7 @@
 // 0.3.0  Cover crossfade when several covers exist, fullscreen visualizer (simulated beat
 //        or microphone) with karaoke line.
 // 0.3.1  Version number bottom right and in the profile popover.
-export const VERSION = "0.3.1";
+// 0.4.0  Lists no longer show every group several times (one group request at a time),
+//        filter by star rating, playlist panel in fullscreen, fullscreen lyrics as one
+//        centred column (also on ultrawide screens).
+export const VERSION = "0.4.0";

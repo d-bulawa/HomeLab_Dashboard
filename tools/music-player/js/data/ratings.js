@@ -17,6 +17,8 @@ export class LocalRatingStore extends EventTarget {
     try { this.map = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch { this.map = {}; }
   }
   get(uri) { return (uri && this.map[uri]) || 0; }
+  /** All ratings as a Map uri → stars. */
+  all() { return new Map(Object.entries(this.map)); }
   set(uri, stars) {
     if (!uri) return;
     if (stars > 0) this.map[uri] = Math.min(5, Math.max(1, Math.round(stars)));
