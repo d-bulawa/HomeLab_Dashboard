@@ -20,3 +20,6 @@ komga-config/
 # Mace PDF Editor: lokale Tool-Konfiguration und Daten des Backends Stirling-PDF, nie einchecken
 tools/pdf-editor/config.json
 stirling-data/
+# Mace Money: Finanzdaten (sehr sensibel) und lokale Tool-Konfiguration, nie einchecken
+money-data/
+tools/money/config.json

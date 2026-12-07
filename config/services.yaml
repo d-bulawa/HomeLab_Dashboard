@@ -72,6 +72,13 @@
         href: /tools/meals/index.html
         description: Family recipes with scaling, search and photos.
 
+    # Eigenes Tool Mace Money (tools/money + Container money-api): Kontoauszüge einlesen, kategorisieren,
+    # auswerten. Sensible Finanzdaten liegen nur im Backend (./money-data), nie unter tools/.
+    - Money:
+        icon: mdi-wallet-outline
+        href: /tools/money/index.html
+        description: Statements, spending and recurring costs at a glance.
+
     - Paperless-ngx:
         icon: paperless-ngx.png
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8000"

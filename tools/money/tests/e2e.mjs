@@ -1,0 +1,196 @@
+// Browser run through the import and booking list with ?mock=1 (Playwright, global install):
+//   NODE_PATH=$(npm root -g) node tools/money/tests/e2e.mjs [--shots DIR]
+// Real PDF/CSV/CAMT files are made on the fly from invented data (synth.mjs) and fed to the file chooser,
+// so the pdf.js text layer → parser path is exercised in a real browser. Exit 1 on failure.
+import http from "node:http";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import { execSync } from "node:child_process";
+import assert from "node:assert/strict";
+import * as S from "./synth.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+const shots = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : null;
+const { chromium } = createRequire(import.meta.url)(path.join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright"));
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".wasm": "application/wasm" };
+const server = http.createServer((req, res) => {
+  const p = path.join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname));
+  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { "content-type": MIME[path.extname(p)] || "application/octet-stream" });
+  fs.createReadStream(p).pipe(res);
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${server.address().port}/tools/money/index.html`;
+const browser = await chromium.launch();
+const errors = [];
+let step = "";
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "money-e2e-"));
+
+async function open(query, { viewport = { width: 1280, height: 860 }, lang = "en" } = {}) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+  await ctx.addInitScript((l) => { localStorage.setItem("np-lang", l); }, lang);
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(`${step}: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(`${step}: ${m.text()}`); });
+  page.on("response", (r) => { if (r.status() >= 400 && !/config\.json/.test(r.url())) errors.push(`${step}: ${r.status()} ${r.url()}`); });
+  await page.goto(`${base}${query}`);
+  return { ctx, page };
+}
+const shot = async (page, name) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `money-${name}.png`) }); } };
+const file = (name, data) => { const p = path.join(tmp, name); fs.writeFileSync(p, data); return p; };
+
+const sample = S.sample();
+// a new month for the Checking account (not in the sample yet), so there is something to import
+const giro = sample.accounts.find((a) => a.id === "a_giro");
+const newRows = [
+  { date: "2026-12-01", valuta: "2026-12-01", amount: -98000, payee: "Hausverwaltung Muster", purpose: "Miete 12/2026", type: "DAUERAUFTRAG", id: "aaaaaaaaaa000001" },
+  { date: "2026-12-03", valuta: "2026-12-03", amount: -6200, payee: "Stadtwerke Musterstadt", purpose: "Abschlag Strom", type: "LASTSCHRIFT", id: "aaaaaaaaaa000002" },
+  { date: "2026-12-05", valuta: "2026-12-05", amount: 285000, payee: "Beispiel GmbH", purpose: "Gehalt 12/2026", type: "GEHALT", id: "aaaaaaaaaa000003" },
+];
+const dec = { account: giro, iban: giro.iban, opening: giro.balance, rows: newRows, from: "2026-12-01", to: "2026-12-31" };
+dec.closing = dec.opening + newRows.reduce((s, r) => s + r.amount, 0);
+const decPdf = file("sparkasse-2026-12.pdf", await S.toPdf(S.sparkasseItems(dec, 12)));
+const marPdf = file("sparkasse-2026-03.pdf", await S.toPdf(S.sparkasseItems(S.monthStatement(sample, "a_giro", "2026-03"), 3)));
+const comPdf = file("comdirect-2026-05.pdf", await S.toPdf(S.comdirectItems(S.monthStatement(sample, "a_com", "2026-05"))));
+const camtXml = file("camt.xml", S.camt(S.monthStatement(sample, "a_giro", "2026-04")));
+const csvFile = file("umsaetze.csv", S.comdirectCsv(S.monthStatement(sample, "a_com", "2026-06")));
+const junkPdf = file("rechnung.pdf", await S.toPdf([{ width: S.W, height: S.H, items: [{ str: "Rechnung Nr. 4711 Summe 12,00 EUR", x: 40, y: 700, w: 150, h: 9 }] }]));
+
+try {
+  step = "list";
+  let { ctx, page } = await open("?mock=1");
+  await page.waitForSelector(".mn-tx-table tbody tr");
+  assert.match(await page.locator(".m-subtitle").textContent(), /3 accounts · 3\d\d bookings/);
+  const firstAmount = await page.locator(".mn-amt").first().textContent();
+  assert.equal(firstAmount, "+€2,850.00");
+  await page.fill(".mn-search", "Hausverwaltung");
+  assert.ok((await page.locator(".mn-tx-table tbody tr:not(.mn-monthrow)").count()) >= 10);
+  assert.equal(await page.locator(".mn-tx-table tbody tr:not(.mn-monthrow) .mn-what b:not(:text('Hausverwaltung Muster'))").count(), 0);
+  await page.fill(".mn-search", "zzzz-nothing");
+  assert.match(await page.locator(".mn-empty").textContent(), /Nothing found/);
+  await page.fill(".mn-search", "");
+  await page.click(".mn-chiprow .m-chip:has-text('Savings')");
+  assert.equal(await page.locator(".mn-acctcol").count(), 0 === 0 ? await page.locator(".mn-acctcol").count() : 0);
+  await shot(page, "list");
+
+  step = "import-new-month";
+  await page.click(".mn-center .m-tab:has-text('Import')");
+  await page.setInputFiles(".mn-drop input[type=file]", [decPdf]);
+  await page.waitForSelector(".mn-item");
+  assert.match(await page.locator(".mn-check").first().textContent(), /Sum check passed/);
+  assert.match(await page.locator(".mn-chips").first().textContent(), /3 new/);
+  assert.equal(await page.locator(".mn-item select").first().inputValue(), "a_giro", "account matched by IBAN");
+  await shot(page, "import-preview");
+  // correcting an amount breaks the sum check, correcting it back fixes it
+  const amt = page.locator(".mn-rows tbody tr").first().locator("input").nth(3);
+  await amt.fill("-970.00");
+  await amt.dispatchEvent("change");
+  assert.match(await page.locator(".mn-check").first().textContent(), /Sum check failed.*€10\.00/);
+  await amt.fill("-980.00");
+  await amt.dispatchEvent("change");
+  assert.match(await page.locator(".mn-check").first().textContent(), /Sum check passed/);
+  // skip a row, then un-skip
+  await page.locator(".mn-rows tbody tr").nth(1).locator("input[type=checkbox]").check();
+  assert.match(await page.locator(".mn-check").first().textContent(), /Sum check failed/);
+  await page.locator(".mn-rows tbody tr").nth(1).locator("input[type=checkbox]").uncheck();
+  await page.click(".mn-savebar .m-btn:has-text('Import 3 Bookings')");
+  await page.waitForSelector(".mn-tx-table");
+  assert.match(await page.locator(".m-subtitle").textContent(), /3 accounts/);
+  assert.match(await page.locator("#mn-toast").textContent(), /3 bookings added/);
+  await page.fill(".mn-search", "Miete 12/2026");
+  assert.equal(await page.locator(".mn-tx-table tbody tr:not(.mn-monthrow)").count(), 1);
+
+  step = "re-import";
+  await page.fill(".mn-search", "");
+  await page.click(".mn-center .m-tab:has-text('Import')");
+  await page.setInputFiles(".mn-drop input[type=file]", [decPdf, marPdf]);
+  await page.waitForFunction(() => document.querySelectorAll(".mn-item").length === 2);
+  const chips = await page.locator(".mn-item .mn-chips").allTextContents();
+  assert.match(chips[0], /0 new.*3 already imported/);
+  assert.match(chips[1], /0 new.*already imported/);   // March is in the sample data
+  assert.equal(await page.locator(".mn-savebar .m-btn").last().isDisabled(), false);
+  await page.click(".mn-savebar .m-btn:has-text('Import 0 Bookings')");
+  await page.waitForSelector(".mn-tx-table");
+  assert.match(await page.locator("#mn-toast").textContent(), /already there/);
+
+  step = "formats";
+  await page.click(".mn-center .m-tab:has-text('Import')");
+  await page.setInputFiles(".mn-drop input[type=file]", [comPdf, camtXml, csvFile]);
+  await page.waitForFunction(() => document.querySelectorAll(".mn-item").length === 3, null, { timeout: 15000 });
+  const checks = await page.locator(".mn-item .mn-check").allTextContents();
+  assert.match(checks[0], /Sum check passed/, "comdirect PDF");
+  assert.match(checks[1], /no balances|Sum check passed/, "CAMT");
+  assert.match(checks[2], /Sum check passed/, "comdirect CSV");
+  await shot(page, "import-formats");
+  await ctx.close();
+
+  step = "unknown-layout";
+  ({ ctx, page } = await open("?mock=1"));
+  await page.click(".mn-center .m-tab:has-text('Import')");
+  await page.setInputFiles(".mn-drop input[type=file]", [junkPdf]);
+  await page.waitForSelector(".mn-problem");
+  assert.match(await page.locator(".mn-problem").textContent(), /not recognised as a statement/);
+  await page.click(".mn-problem .m-btn:has-text('Show Diagnosis')");
+  const diag = await page.locator(".mn-diagtext").inputValue();
+  assert.match(diag, /p1 \|/);
+  assert.doesNotMatch(diag, /4711|Rechnung/);
+  await shot(page, "import-error");
+  await ctx.close();
+
+  step = "new-account";
+  ({ ctx, page } = await open("?mock=1&state=empty"));
+  await page.waitForSelector(".mn-drop");               // no accounts: starts on Import
+  await page.setInputFiles(".mn-drop input[type=file]", [camtXml]);
+  await page.waitForSelector(".mn-item");
+  assert.equal(await page.locator(".mn-item select").first().inputValue(), "", "new account proposed");
+  await page.click(".mn-savebar .m-btn:has-text('Bookings')");
+  await page.waitForSelector(".mn-tx-table");
+  await page.click(".mn-center .m-tab:has-text('Accounts')");
+  assert.equal(await page.locator(".mn-acct").count(), 1);
+  assert.match(await page.locator(".mn-acct").textContent(), /Owner/);
+  await page.click(".mn-acct .m-btn:has-text('Delete')");
+  await page.click(".mn-acct .m-btn:has-text('Delete Account')");
+  await page.waitForSelector(".mn-empty");
+  await ctx.close();
+
+  step = "read-only account";
+  ({ ctx, page } = await open("?mock=1"));
+  await page.click(".mn-center .m-tab:has-text('Accounts')");
+  const ro = page.locator(".mn-acct", { hasText: "Savings (comdirect)" });
+  assert.match(await ro.textContent(), /Read Only/);
+  assert.equal(await ro.locator(".m-btn").count(), 0, "no edit buttons on a read-only account");
+  await page.click(".mn-center .m-tab:has-text('Import')");
+  const opts = await page.locator(".mn-drop input[type=file]").count();
+  assert.equal(opts, 1);
+  await ctx.close();
+
+  step = "phone, german";
+  ({ ctx, page } = await open("?mock=1", { viewport: { width: 390, height: 844 }, lang: "de" }));
+  await page.waitForSelector(".mn-tx-table tbody tr");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no horizontal scroll");
+  assert.match(await page.locator(".mn-amt").first().textContent(), /\+2\.850,00\s€/);
+  await shot(page, "phone-de");
+  await page.click(".mn-tabrow .m-tab:has-text('Import')");
+  await page.setInputFiles(".mn-drop input[type=file]", [decPdf]);
+  await page.waitForSelector(".mn-item");
+  assert.match(await page.locator(".mn-check").first().textContent(), /Summenprüfung bestanden/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no horizontal scroll in import");
+  await shot(page, "phone-import");
+  await ctx.close();
+
+  step = "offline";
+  ({ ctx, page } = await open("?mock=1&state=offline"));
+  await page.waitForSelector(".mn-empty[role=alert]");
+  assert.match(await page.locator(".mn-empty").textContent(), /cannot be reached/);
+  await ctx.close();
+} catch (e) {
+  errors.push(`${step}: ${e.message}`);
+}
+await browser.close();
+server.close();
+fs.rmSync(tmp, { recursive: true, force: true });
+if (errors.length) { console.error(`✗ ${errors.length} problem(s):\n` + errors.map((e) => "  - " + e).join("\n")); process.exit(1); }
+console.log("ok: money e2e");

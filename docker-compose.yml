@@ -145,6 +145,43 @@ services:
       - no-new-privileges:true
     restart: unless-stopped
 
+  # Mace Money: Backend für die Finanzübersicht (tools/money/). Eigenes Node-Skript (money-api/server.mjs,
+  # nur eingebaute Module), eigener Datenordner ./money-data (Konten, Backups, Papierkorb, Änderungsprotokoll
+  # ohne Inhalte), gitignored. Kontoauszüge werden im Browser gelesen und nie hochgeladen; nur die
+  # fertigen Buchungen landen hier. Rechte (Eigentümer/bearbeiten/lesen) werden serverseitig durchgesetzt.
+  # Ruhende Daten: ./money-data auf einem verschlüsselten Synology-Freigabeordner ablegen (siehe README).
+  money-api:
+    image: node:22-alpine
+    container_name: money-api
+    working_dir: /app
+    command: ["node", "server.mjs"]
+    environment:
+      - TZ=${TZ:-Europe/Berlin}
+      - MONEY_UID=${PUID:-1000}
+      - MONEY_GID=${PGID:-1000}
+      - MONEY_PORT=8789
+      - MONEY_DATA_DIR=/data
+      - MONEY_ALLOWED_ORIGINS=${MONEY_ALLOWED_ORIGINS:-http://localhost:3000}
+      - MONEY_AUTH=${MONEY_AUTH:-homeassistant}
+      - MONEY_HA_URL=${MONEY_HA_URL:-}
+      - MONEY_HA_USERS=${MONEY_HA_USERS:-}
+      - MONEY_MAX_MB=${MONEY_MAX_MB:-32}
+    ports:
+      - "${MONEY_API_PORT:-8789}:8789"
+    volumes:
+      - ./money-api:/app:ro
+      - ./money-data:/data
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:          # nur für den Start: Datenordner übernehmen, dann Rechte abgeben
+      - CHOWN
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
   # ── Optional: Komga zum Testen der Mace Library (tools/library) ─────────────
   # Standardmäßig aus; starten mit:  docker compose --profile komga up -d komga
   # Bücher aus ./library-sample (python3 scripts/make-library-sample.py erzeugt Beispiele, gitignored),
