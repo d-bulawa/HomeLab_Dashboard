@@ -16,6 +16,8 @@ export function openProfile(app, anchor) {
       profileRows({ darkLabel: t("Dark Mode"), langLabel: t("Language"), onLang: () => { closePopover({ restoreFocus: false }); app.remount(); } }),
       h("div", { class: "m-sep" }),
       app.mock ? h("p", { class: "mn-pnote", text: t("Sample mode: invented accounts, nothing is saved.") }) : connectionForm(app),
+      app.mock ? null : h("div", { class: "m-sep" }),
+      app.mock ? null : paperlessForm(app),
       h("p", { class: "mn-version", text: `Mace Money ${VERSION}` })),
   });
 }
@@ -40,5 +42,18 @@ function connectionForm(app) {
     ...f.els,
     h("div", { class: "mn-endrow" }, h("button", { type: "submit", class: "m-btn", text: t("Save and Connect") })));
   form.addEventListener("submit", (e) => { e.preventDefault(); f.save(); closePopover({ restoreFocus: false }); app.connect(); });
+  return form;
+}
+
+function paperlessForm(app) {
+  const mk = (label, value, opts) => { const input = h("input", { class: "m-input", type: opts.type || "text", value, placeholder: opts.placeholder || "", autocomplete: "off", spellcheck: "false" }); return { input, el: h("label", { class: "m-field mn-pfield" }, h("span", { class: "m-label", text: label }), input) }; };
+  const url = mk(t("Paperless Address"), S.get("pl-url", ""), { placeholder: "http://nas:8000" });
+  const token = mk(t("Paperless Token"), S.get("pl-token", ""), { type: "password", placeholder: t("API token of your Paperless user") });
+  const form = h("form", { class: "mn-form" },
+    h("div", { class: "m-pop-title", text: t("Paperless-ngx") }),
+    h("p", { class: "mn-pnote", text: t("Optional. Finds the invoice that belongs to a booking. The address and token stay in this browser only; Paperless must allow this dashboard's address (CORS).") }),
+    url.el, token.el,
+    h("div", { class: "mn-endrow" }, h("button", { type: "submit", class: "m-btn", text: t("Save") })));
+  form.addEventListener("submit", (e) => { e.preventDefault(); S.set("pl-url", url.input.value.trim().replace(/\/+$/, "")); S.set("pl-token", token.input.value.trim()); closePopover({ restoreFocus: false }); app.toast(t("Saved")); app.remount(); });
   return form;
 }

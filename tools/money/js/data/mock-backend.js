@@ -3,6 +3,7 @@
 // "offline" fails every call, "loading" never answers.
 
 import { makeSample } from "./sample.js";
+import { normalize, planImport } from "../model/txn.js";
 import { roleOf, can } from "../model/access.js";
 import { ConflictError, NetworkError, ServerError } from "./errors.js";
 
@@ -20,9 +21,11 @@ export class MockBackend {
       const s = makeSample();
       for (const a of s.accounts) {
         const { opening, balance, ...meta } = a;
-        const mine = s.txns.filter((t) => t.account === a.id);
+        let mine = s.txns.filter((t) => t.account === a.id);
+        const extra = a.id === "a_giro" ? shopBookings(a, mine) : [];
+        mine = mine.concat(extra);
         const dates = mine.map((t) => t.date).sort();
-        const statements = dates.length ? [{ id: "s_sample", at: "2026-12-01T08:00:00Z", by: "Sample", format: "sample", from: dates[0], to: "2026-11-30", opening, closing: balance, count: mine.length, added: mine.length, check: "ok" }] : [];
+        const statements = dates.length ? [{ id: "s_sample", at: "2026-12-01T08:00:00Z", by: "Sample", format: "sample", from: dates[0], to: "2026-11-30", opening, closing: balance + extra.reduce((x, t) => x + t.amount, 0), count: mine.length, added: mine.length, check: "ok" }] : [];
         this.docs.set(a.id, { schema: 1, ...meta, openingBalance: opening, txns: Object.fromEntries(mine.map((t) => [t.id, t])), statements, rules: [], categories: [], dismissed: {}, version: 1 });
       }
     }
@@ -80,4 +83,13 @@ export class MockBackend {
     return this.view(d);
   }
   async listBackups() { await this.gate(); return []; }
+}
+
+/** Two online-shop bookings (invented) for the Checking account, so PayPal and Amazon files can be tried in the sample mode. */
+function shopBookings(account, existing) {
+  const rows = [
+    { date: "2026-11-06", amount: -3990, payee: "PayPal (Europe) S.a.r.l. et Cie, S.C.A.", purpose: "PP.1234.PP . Fahrradladen Beispiel", type: "LASTSCHRIFT" },
+    { date: "2026-11-11", amount: -2500, payee: "AMAZON PAYMENTS EUROPE S.C.A.", purpose: "302-3333333-4444444 AMZN Mktp DE", type: "LASTSCHRIFT" },
+  ];
+  return planImport(existing, rows.map((r) => normalize(r, { account: account.id, currency: account.currency, src: "sample" }).txn)).add;
 }

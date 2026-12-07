@@ -23,6 +23,9 @@ const EXTRA = [
   "A booking without a recognisable amount was skipped.", "A line with an unreadable date was skipped.", "The statement contains no bookings.",
   "Opening or closing balance was not found, so the sum check is not possible.", "The account number (IBAN) was not found in the statement.", "The PDF was recognised as a statement of a supported bank, but no bookings or balances were found. The layout probably differs from the supported one. Use the CSV or CAMT.053 export, or the diagnosis.",
   "The file is larger than 25 MB.", "PDF reading is not available here.", "This file type is not supported. Import a PDF statement, a CSV export or a CAMT.053 XML file.", "This XML file is not a CAMT.053 statement.",
+  // enrichment: file errors, Paperless errors, labels from tables
+  "This does not look like a PayPal activity file.", "The file has no completed payments.", "This does not look like an Amazon order history.", "The file has no orders.",
+  "Paperless is not reachable", "Paperless refused the token", "Amount fits", "Date fits", "Sender fits", "PayPal activity (CSV)", "Amazon order history (CSV)",
   // labels kept in tables
   "Checking Account", "Savings Account", "Credit Card", "Securities Account", "Owner", "Can Edit", "Read Only",
   "{n} booking would match", "{n} bookings would match", "Overview", "Transactions", "Recurring", "Categories", "Import", "Accounts",

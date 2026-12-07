@@ -278,6 +278,40 @@ try {
   assert.equal(opts, 1);
   await ctx.close();
 
+  step = "enrichment";
+  ({ ctx, page } = await open("?mock=1"));
+  await page.click(".mn-center .m-tab:has-text('Import')");
+  await page.click(".mn-enrich .m-btn:has-text('Add Shop Details')");
+  const ppFile = file("paypal.csv", '"Datum","Uhrzeit","Zeitzone","Name","Typ","Status","Währung","Brutto","Entgelt","Netto","Transaktionscode","Artikelbezeichnung"\n"05.11.2026","10:11:12","CET","Fahrradladen Beispiel","Express-Checkout-Zahlung","Abgeschlossen","EUR","-39,90","0,00","-39,90","TX1","Fahrradklingel"\n"07.11.2026","10:11:12","CET","Unbekannt","Zahlung","Abgeschlossen","EUR","-5,55","0,00","-5,55","TX2","Etwas"\n');
+  await page.setInputFiles(".mn-enrich input[type=file]", [ppFile]);
+  await page.waitForSelector(".mn-matchrows");
+  assert.match(await page.locator(".mn-enrich .mn-chips").textContent(), /1 booking found.*1 entry without booking/);
+  assert.match(await page.locator(".mn-matchrows").textContent(), /PayPal: Fahrradladen Beispiel – Fahrradklingel/);
+  await shot(page, "enrich");
+  await page.click(".mn-enrich .m-btn:has-text('Add 1 Note')");
+  await page.waitForFunction(() => !document.querySelector(".mn-matchrows"));
+  await page.click(".mn-enrich .m-chip:has-text('Amazon')");
+  await page.setInputFiles(".mn-enrich input[type=file]", [ppFile]);
+  await page.waitForSelector(".mn-enrich .m-notice[data-level=error]");
+  assert.match(await page.locator(".mn-enrich .m-notice").textContent(), /does not look like an Amazon order history/);
+  await page.click(".mn-center .m-tab:has-text('Transactions')");
+  await page.waitForSelector(".mn-note");
+  assert.match(await page.locator(".mn-note").first().textContent(), /PayPal: Fahrradladen Beispiel – Fahrradklingel/);
+  // Paperless document link on a booking
+  const shopRow = page.locator(".mn-tx-table tbody tr", { hasText: "Online Shop Beispiel" }).first();
+  await shopRow.locator(".mn-clip").click();
+  await page.waitForSelector(".mn-sug");
+  assert.match(await page.locator(".mn-sug").first().textContent(), /Rechnung Online Shop Beispiel 778812/);
+  assert.match(await page.locator(".mn-sug").first().textContent(), /Amount fits/);
+  await shot(page, "doclink");
+  await page.click(".mn-sug .m-btn:has-text('Link')");
+  await page.waitForSelector(".mn-clip[data-linked=true]");
+  assert.match(await page.locator(".mn-clip[data-linked=true]").first().textContent(), /Rechnung Online Shop/);
+  await page.locator(".mn-clip[data-linked=true]").first().click();
+  await page.click(".mn-linked .m-btn:has-text('Remove Link')");
+  await page.waitForFunction(() => !document.querySelector(".mn-clip[data-linked=true]"));
+  await ctx.close();
+
   step = "phone, german";
   ({ ctx, page } = await open("?mock=1", { viewport: { width: 390, height: 844 }, lang: "de" }));
   await page.waitForSelector(".mn-kpis");

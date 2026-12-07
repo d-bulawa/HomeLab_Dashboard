@@ -30,6 +30,7 @@ export function checkTxn(id, t, account) {
     id, account: account.id, date: t.date, valuta: t.valuta || t.date, amount: t.amount, currency: account.currency,
     payee: str(t.payee, 160), purpose: str(t.purpose, 600), type: str(t.type, 80), iban: str(t.iban, 40), ref: str(t.ref, 80),
     src: str(t.src, 30), cat: t.cat ? str(t.cat, 40) : null, note: str(t.note, 300),
+    ...(isObj(t.link) && t.link.id ? { link: { src: str(t.link.src, 20), id: str(t.link.id, 40), title: str(t.link.title, 120) } } : {}),
   };
 }
 

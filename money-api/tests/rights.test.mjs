@@ -164,3 +164,13 @@ test("server: bad input is refused, origins are checked, files are private", asy
   assert.equal(ok.headers.get("access-control-allow-origin"), "http://dash.test");
   for (const f of fs.readdirSync(path.join(dir, "accounts"))) assert.equal(fs.statSync(path.join(dir, "accounts", f)).mode & 0o077, 0, "account files are owner-only");
 });
+
+test("a booking may carry a document link, cut to length; a broken one is dropped", () => {
+  const long = "x".repeat(500);
+  const out = checkData({ txns: { "0123456789abcdef": txn({ link: { src: "paperless", id: "42", title: long, extra: "no" } }) } }, acc);
+  const l = out.txns["0123456789abcdef"].link;
+  assert.deepEqual(Object.keys(l).sort(), ["id", "src", "title"]);
+  assert.equal(l.title.length, 120);
+  assert.equal("link" in checkData({ txns: { "0123456789abcdef": txn({ link: "javascript:1" }) } }, acc).txns["0123456789abcdef"], false);
+  assert.equal("link" in checkData({ txns: { "0123456789abcdef": txn({ link: { src: "paperless" } }) } }, acc).txns["0123456789abcdef"], false);
+});

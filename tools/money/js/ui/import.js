@@ -11,6 +11,7 @@ import { prepareItem, planItem, mergeItem } from "../model/import-plan.js";
 import { parseAmount, amountToInput } from "../model/money.js";
 import { parseDate } from "../model/dates.js";
 import { KIND_LABELS } from "./accounts.js";
+import { mountEnrichCard } from "./enrich.js";
 
 const MAX_SHOWN = 80;
 
@@ -34,7 +35,9 @@ export function mountImport(app, root) {
 
   const list = h("div", { class: "mn-itemlist" });
   const bar = h("div", { class: "mn-savebar", hidden: true });
-  clear(root, h("div", { class: "mn-import" }, h("div", { class: "mn-card mn-pane" }, drop), list, bar));
+  const enrichBox = h("div", { class: "mn-enrichbox" });
+  clear(root, h("div", { class: "mn-import" }, h("div", { class: "mn-card mn-pane" }, drop), list, bar, enrichBox));
+  const enrich = mountEnrichCard(app, enrichBox);
 
   async function addFiles(fileList) {
     const files = [...fileList];          // a copy: the input's own list is emptied when the field is reset
@@ -208,5 +211,5 @@ export function mountImport(app, root) {
   // what is new or already stored depends on the saved bookings
   const unsub = app.store.subscribe((changed) => { if (changed.has("docs") && !saving && items.length) drawList(); });
   drawList();
-  return { destroy() { unsub(); } };
+  return { destroy() { unsub(); enrich.destroy(); } };
 }
