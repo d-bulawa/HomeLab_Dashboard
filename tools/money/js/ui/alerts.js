@@ -58,8 +58,8 @@ export async function restore(app, alert) {
 
 function jump(app, a) {
   const f = { cats: null, accountIds: a.account ? [a.account] : null };
-  if (a.kind === "price" || a.kind === "new") { app.setFilters({ ...f, q: a.payee }); app.setTab("recurring"); }
-  else if (a.txnIds?.length) { app.setFilters({ ...f, q: a.payee, period: "all" }); app.setTab("transactions"); }
+  if (a.kind === "price" || a.kind === "new") app.jumpTo("recurring", { ...f, q: a.payee });
+  else if (a.txnIds?.length) app.jumpTo("transactions", { ...f, q: a.payee, period: "all" });
 }
 
 /** The alert section of the Overview. */

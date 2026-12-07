@@ -24,4 +24,7 @@
 //
 // 0.6.0  Stage 6: enrichment. Paperless-ngx link per booking (suggestions by amount, date, correspondent),
 //        PayPal activity and Amazon order history files add shop details to booking notes. No bank link.
-export const VERSION = "0.6.0";
+//
+// 0.6.1  Alert boxes in the Overview all have the same width; "Show Contract" / "Show Bookings" and the
+//        category jump filter only the view they open (filters are undone when you leave it).
+export const VERSION = "0.6.1";

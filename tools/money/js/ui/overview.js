@@ -101,7 +101,7 @@ export function mountOverview(app, root) {
         const list = h("ul", { class: "mn-catlist" }, catsTop.map((c, i) => {
           const row = h("span", { class: "mn-catrow" }, h("i", { class: `mn-sw mn-bg-${cls[i].slice(3)}` }), h("span", { class: "mn-catname" }, label(c)), h("span", { class: "mn-catamt" }, money(c.total, cur)), h("span", { class: "mn-catpct m-hint" }, pct(c.share)));
           if (c.cat === "__rest") return h("li", {}, row);
-          return h("li", {}, h("button", { type: "button", class: "mn-catbtn", "aria-pressed": String(picked.has(c.cat)), title: t("Show these bookings"), onclick: () => { app.setFilters({ cats: [c.cat] }); app.setTab("transactions"); } }, row));
+          return h("li", {}, h("button", { type: "button", class: "mn-catbtn", "aria-pressed": String(picked.has(c.cat)), title: t("Show these bookings"), onclick: () => app.jumpTo("transactions", { cats: [c.cat] }) }, row));
         }));
         content = h("div", { class: "mn-catbody" }, h("div", { class: "mn-donutbox" }, ring), list);
       }

@@ -165,6 +165,20 @@ try {
   assert.equal(await page.locator(".mn-tx-table tbody tr:not(.mn-monthrow)").count(), 2);
   await page.fill(".mn-search", "");
 
+  step = "alert jumps do not stick";
+  await page.click(".mn-center .m-tab:has-text('Overview')");
+  await page.waitForSelector(".mn-alerts");
+  const widths = await page.locator(".mn-alertlist .mn-alert .m-notice").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+  assert.ok(widths.length >= 3 && new Set(widths).size === 1, `alert boxes have one width, got ${widths}`);
+  await page.locator(".mn-alert:has-text('Price Increase') .m-btn:has-text('Show Contract')").click();
+  await page.waitForSelector(".mn-rtable");
+  await page.click(".mn-center .m-tab:has-text('Overview')");
+  await page.waitForSelector(".mn-alerts");
+  await page.click(".mn-center .m-tab:has-text('Transactions')");
+  await page.waitForSelector(".mn-search");
+  assert.equal(await page.inputValue(".mn-search"), "", "the contract filter is gone after leaving Recurring");
+  await page.click(".mn-center .m-tab:has-text('Overview')");
+
   step = "import-new-month";
   await page.click(".mn-center .m-tab:has-text('Import')");
   await page.setInputFiles(".mn-drop input[type=file]", [decPdf]);

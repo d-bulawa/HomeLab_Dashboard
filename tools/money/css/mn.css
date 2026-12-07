@@ -345,16 +345,19 @@ button.mn-cattag[data-manual="true"]::after { content: ""; display: inline-block
 .mn-alerts { display: flex; flex-direction: column; gap: var(--space-3); scroll-margin-top: calc(var(--space-8) * 3); }
 .mn-alerts:focus { outline: none; }
 .mn-alertlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
-.mn-alert { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
-.mn-alert .m-notice { flex: 1 1 360px; min-width: 0; }
+.mn-alert { display: grid; grid-template-columns: minmax(0, 1fr) 290px; align-items: start; gap: 12px 16px; }   /* one fixed column for the buttons, so every description box has the same width */
+.mn-alert .m-notice { min-width: 0; }
 .mn-alerttext { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .mn-alerttext b { font-size: 13.5px; }
-.mn-alertacts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mn-alertacts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; }
+.mn-alertacts .m-btn { justify-content: center; white-space: nowrap; }
+.mn-alertacts .m-btn:last-child { grid-column: 2; }
 .mn-bell { position: relative; }
 .mn-belldot { position: absolute; top: 9px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--warn); border: 2px solid var(--surface); box-sizing: content-box; }
 .mn-alerts .mn-hist li .m-btn { flex: none; }
 @media (max-width: 760px) {
   .mn-header .m-actions .mn-bell { width: 38px; height: 38px; }
+  .mn-alert { grid-template-columns: minmax(0, 1fr); }
   .mn-alertacts { width: 100%; }
 }
 

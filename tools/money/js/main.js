@@ -44,13 +44,30 @@ async function start() {
   const store = createStore({ tab: "overview", filters: { ...DEFAULT_FILTERS }, status: "loading", error: "", errorKind: "", user: null, accounts: [], docs: {} });
   let backend = MOCK ? new MockBackend({ state: MOCK_STATE }) : null;
   let views = [];
+  let jump = null;     // { tab, prev, applied } while a jump's filters are in force
 
   const app = {
     store, config, mock: MOCK, demo,
     get backend() { return backend; },
     get user() { return store.get().user; },
-    setTab(tab) { if (store.get().tab !== tab) { closePopover({ restoreFocus: false }); store.set({ tab }); } },
+    setTab(tab) {
+      if (store.get().tab === tab) return;
+      closePopover({ restoreFocus: false });
+      const j = jump;
+      if (j && tab !== j.tab) {         // leaving the view a jump filtered: give back the filters from before, unless the user changed them there
+        jump = null;
+        store.set({ tab, ...(store.get().filters === j.applied ? { filters: j.prev } : {}) });
+      } else store.set({ tab });
+    },
     setFilters(patch) { store.set({ filters: { ...store.get().filters, ...patch } }); },
+    /** Open a view with filters that only belong to this jump (e.g. "Show Contract"): they are undone when you leave that view. */
+    jumpTo(tab, patch) {
+      const prev = jump && store.get().filters === jump.applied ? jump.prev : store.get().filters;
+      const applied = { ...store.get().filters, ...patch };
+      jump = { tab, prev, applied };
+      store.set({ filters: applied });
+      app.setTab(tab);
+    },
     remount: () => mount(),
     writable: () => Object.values(store.get().docs).filter((d) => can(d.role, "write")),
     can,
