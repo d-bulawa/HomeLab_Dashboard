@@ -16,6 +16,7 @@
   // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
   // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
   //
+  // 0.14.1 Anpassungen (automatisch): services.yaml
   // 0.14.0 New tool Mace Money (stage 1: statement import)
   // 0.13.0 New tool Mace PDF Editor: combine, pages, forms, images/text/signature, optional Stirling-PDF backend
   // 0.12.0 New tool Mace Health (workouts, muscle heatmap, training coach, badges)
@@ -31,7 +32,7 @@
   // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
   // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
   // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
-  const VERSION = "0.14.0";
+  const VERSION = "0.14.1";
 
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")

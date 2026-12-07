@@ -321,15 +321,24 @@ export function mountEditor(app, root) {
     const isField = o.id.startsWith("f");
     const vs = size();
     const numIn = (label, key) => {
-      const inp = h("input", { class: "m-input pe-num", type: "number", step: "1", value: String(Math.round(o.rect[key])), "aria-label": label });
-      inp.addEventListener("change", () => {
+      const inp = h("input", { class: "m-input pe-num", type: "number", step: "1", value: String(Math.round(o.rect[key])), "aria-label": label, "data-rect": key });
+      // Live while typing or using the arrows; read the current object, not the one this panel was built
+      // from (the panel is not rebuilt while an input has focus). One undo step per object and edit run.
+      const apply = () => {
+        if (inp.value.trim() === "") return;
         const v = Number(inp.value);
-        if (!Number.isFinite(v)) return;
-        let r = { ...o.rect, [key]: v };
-        if (o.type === "image" && key === "w") r.h = v / o.ratio;
-        if (o.type === "image" && key === "h") r.w = v * o.ratio;
-        update(o.id, { rect: clampRect(r, vs) }, key === "w" || key === "h" ? "Resize" : "Move");
-      });
+        const cur = findObj(o.id);
+        if (!cur || !Number.isFinite(v)) return;
+        if ((key === "w" || key === "h") && v < 1) return;
+        let r = { ...cur.rect, [key]: v };
+        if (cur.type === "image" && key === "w") r.h = v / cur.ratio;
+        if (cur.type === "image" && key === "h") r.w = v * cur.ratio;
+        r = clampRect(r, vs);
+        if (["x", "y", "w", "h"].every((q) => r[q] === cur.rect[q])) return;
+        update(o.id, { rect: r }, key === "w" || key === "h" ? "Resize" : "Move", `rect:${o.id}`);
+      };
+      inp.addEventListener("input", apply);
+      inp.addEventListener("change", () => { apply(); syncPanel(true); });
       return h("label", { class: "m-field" }, h("span", { class: "m-label", text: label }), inp);
     };
     const rows = [];
@@ -368,10 +377,10 @@ export function mountEditor(app, root) {
       }
     } else if (o.type !== "image") {
       const text = h("textarea", { class: "m-textarea pe-opts", rows: "3", "data-autofocus": "" }, o.text);
-      text.addEventListener("input", () => update(o.id, { text: text.value, rect: fitText({ ...o, text: text.value }) }, "Edit Text", `text:${o.id}`));
+      text.addEventListener("input", () => { const cur = findObj(o.id) || o; update(o.id, { text: text.value, rect: fitText({ ...cur, text: text.value }) }, "Edit Text", `text:${o.id}`); });
       rows.push(h("label", { class: "m-field" }, h("span", { class: "m-label", text: t("Text") }), text));
       const sz = h("input", { class: "m-input pe-num", type: "number", min: "4", max: "144", step: "0.5", value: String(o.size) });
-      sz.addEventListener("change", () => { const v = Number(sz.value); if (v >= 4 && v <= 144) update(o.id, { size: v, rect: fitText({ ...o, size: v }) }, "Edit Text"); });
+      sz.addEventListener("change", () => { const v = Number(sz.value); if (v >= 4 && v <= 144) { const cur = findObj(o.id) || o; update(o.id, { size: v, rect: fitText({ ...cur, size: v }) }, "Edit Text"); } });
       rows.push(h("label", { class: "m-field" }, h("span", { class: "m-label", text: t("Font Size (pt)") }), sz));
       if (o.type === "text") {
         rows.push(h("div", { class: "m-field" }, h("span", { class: "m-label", text: t("Ink") }),
@@ -435,6 +444,18 @@ export function mountEditor(app, root) {
       h("p", { class: "m-hint", text: t("Values are written into the PDF when you download it.") }));
   }
 
+  // While an input in the panel has focus the panel is not rebuilt (focus and caret stay); bring the
+  // other position/size numbers up to date instead (clamping, image ratio, text that grows its box).
+  function syncPanel(all = false) {
+    const o = selected ? findObj(selected) : null;
+    if (!o) return;
+    panel.querySelectorAll("input[data-rect]").forEach((inp) => {
+      if (!all && inp === document.activeElement) return;
+      const v = String(Math.round(o.rect[inp.dataset.rect]));
+      if (inp.value !== v) inp.value = v;
+    });
+  }
+
   // ── wiring ──
   const ro = new ResizeObserver(() => { drawPage(); renderLayer(); });
   ro.observe(stage);
@@ -445,6 +466,7 @@ export function mountEditor(app, root) {
       if (selected && !findObj(selected)) selected = null;
       renderNav(); drawPage(); renderLayer();
       if (!panel.contains(document.activeElement) || !document.activeElement.matches("input, textarea, select")) renderPanel();
+      else syncPanel();
     }
   });
   all();

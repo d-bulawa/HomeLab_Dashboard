@@ -1,6 +1,6 @@
 # CLAUDE.md · PDF Editor
 
-Loaded when you work in `tools/pdf-editor/`. Repo-wide rules (tokens only from `tools/design`, UI text English + German dictionary, tool title "Mace PDF Editor" as a literal, relative paths, `node scripts/check-tools.mjs` before pushing) are in the root `CLAUDE.md`.
+Loaded when you work in `tools/pdf-editor/`. Repo-wide rules (tokens only from `tools/design`, UI text English + German dictionary, tool title "Mace PDF" as a literal, relative paths, `node scripts/check-tools.mjs` before pushing) are in the root `CLAUDE.md`.
 
 Browser PDF editor, class prefix `pe-`, localStorage prefix `pe-`. Everything runs in the browser with pdf-lib (write) and pdf.js (render, read text); files never leave the device. Only Office/ODF → PDF and certificate signatures go to an **optional** Stirling-PDF backend. Dashboard card "PDF Editor" (group Home, name kept so favorites survive), `href: /tools/pdf-editor/index.html`.
 
@@ -12,6 +12,8 @@ Browser PDF editor, class prefix `pe-`, localStorage prefix `pe-`. Everything ru
 - Pure model (unit tested, no DOM): `js/model/pages.js` (page ops, `parseRange`), `history.js`, `geometry.js` (view space ⇄ PDF space), `forms.js` (field model, names, problems), `items.js` (text/image/cover objects), `classify.js` (file type by content), `exif.js`, `text.js` (WinAnsi sanitize, wrap, paginate, paper sizes).
 - PDF: `js/pdf/lib.js` (loads pdf-lib), `make.js` (image/text → PDF), `inspect.js` (page boxes, AcroForm fields; `err.code` `encrypted|broken`), `export.js` (the whole document → bytes + warnings), `render.js` (pdf.js: `renderInto`, `textRuns`, thumbnail budget), `sample.js` (self-made 3-page form PDF for mock and tests).
 - Data: `js/data/backend.js` (Stirling / mock / disabled behind one interface), `sources.js` (registry of files, PDF sources, images, converted files).
+- Edit layout: `main.js` mirrors the tab on `body[data-tab]`; above 760px `body[data-tab="edit"]` fills the window (no page scrollbar), `.pe-editmain` and `.pe-editpanel` scroll on their own (thin scrollbar), and the page view is sized to the stage with a container query (`cqw`/`cqh`). Phones keep normal page scrolling.
+- Properties pane: the panel is not rebuilt while one of its inputs has focus (caret stays), so handlers read the current object with `findObj(id)`, never the object the panel was built from; `syncPanel()` updates the other X/Y/Width/Height inputs (`data-rect`). Position/size inputs apply on `input` (live) and merge into one undo step per object (`rect:<id>`).
 - Small UI helpers: `ui/dom.js`, `ui/popover.js` (shared popover with prefix `pe`), `ui/snack.js` (undo snackbar, `.m-snack` from `bundle.css`), `ui/reorder.js` (Pointer Events reorder), `ui/sigpad.js` (signature pad/upload, stamp presets).
 
 ## Data model
