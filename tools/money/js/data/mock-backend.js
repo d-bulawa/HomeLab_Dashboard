@@ -20,7 +20,10 @@ export class MockBackend {
       const s = makeSample();
       for (const a of s.accounts) {
         const { opening, balance, ...meta } = a;
-        this.docs.set(a.id, { schema: 1, ...meta, openingBalance: opening, txns: Object.fromEntries(s.txns.filter((t) => t.account === a.id).map((t) => [t.id, t])), statements: [], rules: [], categories: [], dismissed: {}, version: 1 });
+        const mine = s.txns.filter((t) => t.account === a.id);
+        const dates = mine.map((t) => t.date).sort();
+        const statements = dates.length ? [{ id: "s_sample", at: "2026-12-01T08:00:00Z", by: "Sample", format: "sample", from: dates[0], to: "2026-11-30", opening, closing: balance, count: mine.length, added: mine.length, check: "ok" }] : [];
+        this.docs.set(a.id, { schema: 1, ...meta, openingBalance: opening, txns: Object.fromEntries(mine.map((t) => [t.id, t])), statements, rules: [], categories: [], dismissed: {}, version: 1 });
       }
     }
   }

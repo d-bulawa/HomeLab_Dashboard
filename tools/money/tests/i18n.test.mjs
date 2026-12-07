@@ -7,6 +7,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DE } from "../js/i18n-de.js";
+import { DEFAULT_CATEGORIES } from "../js/model/categories.js";
+import { PERIODS } from "../js/model/stats.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "js");
 const S = String.raw`"((?:[^"\\]|\\.)*)"`;
@@ -23,7 +25,8 @@ const EXTRA = [
   "The file is larger than 25 MB.", "PDF reading is not available here.", "This file type is not supported. Import a PDF statement, a CSV export or a CAMT.053 XML file.", "This XML file is not a CAMT.053 statement.",
   // labels kept in tables
   "Checking Account", "Savings Account", "Credit Card", "Securities Account", "Owner", "Can Edit", "Read Only",
-  "Transactions", "Import", "Accounts",
+  "{n} booking would match", "{n} bookings would match", "Overview", "Transactions", "Categories", "Import", "Accounts",
+  "Payee or Purpose", "Payee", "Purpose", "Income and Expenses", "Expenses", "Income",
   "Date", "Payee", "Purpose", "Amount", "Status", "Skip",
   "New", "Already imported", "Skipped", "Fix this",
 ];
@@ -40,6 +43,8 @@ function strings() {
   });
   walk(root);
   for (const x of EXTRA) out.add(x);
+  for (const c of DEFAULT_CATEGORIES) out.add(c.name);
+  for (const [, label] of PERIODS) out.add(label);
   return out;
 }
 

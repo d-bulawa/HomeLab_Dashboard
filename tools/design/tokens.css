@@ -38,6 +38,15 @@
   --paper-dark-text: #e4e2dd;
   --paper-sepia: #f3e9d2;
   --paper-sepia-text: #5b4636;
+  --chart-1: #d9660f;
+  --chart-2: #0b7f73;
+  --chart-3: #3b6fd4;
+  --chart-4: #7a56c8;
+  --chart-5: #5f8a1d;
+  --chart-6: #a1731a;
+  --chart-7: #1a8fb5;
+  --chart-other: #7b868d;
+  --chart-grid: #11111426;
 
   --space-1: 4px; --space-2: 8px; --space-3: 10px; --space-4: 12px; --space-5: 16px; --space-6: 20px; --space-7: 22px; --space-8: 32px;
   --radius-sm: 9px; --radius-md: 14px; --radius-lg: 20px; --radius-tile: 22px; --radius-xl: 28px; --radius-pill: 999px; --radius-round: 50%;
@@ -65,6 +74,15 @@
   --accent-soft: #ff9f1c2e;
   --seg-track: #ffffff12;
   --chip-bg: #12181c99;
+  --chart-1: #ff9f1c;
+  --chart-2: #3cc4b3;
+  --chart-3: #7aa2f0;
+  --chart-4: #a98ae6;
+  --chart-5: #9cc93f;
+  --chart-6: #d9a94a;
+  --chart-7: #55c3e6;
+  --chart-other: #98a4ac;
+  --chart-grid: #ffffff26;
 
   --shadow-soft: 0 6px 22px rgba(0, 0, 0, 0.22);
   --shadow-pop: 0 18px 44px rgba(0, 0, 0, 0.42);

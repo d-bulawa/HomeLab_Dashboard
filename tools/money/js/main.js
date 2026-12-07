@@ -17,6 +17,9 @@ import { mountStatus } from "./ui/status.js";
 import { mountImport } from "./ui/import.js";
 import { mountTransactions } from "./ui/transactions.js";
 import { mountAccounts } from "./ui/accounts.js";
+import { mountOverview } from "./ui/overview.js";
+import { mountCategories } from "./ui/categories.js";
+import { DEFAULT_FILTERS } from "./model/view.js";
 
 const params = new URLSearchParams(location.search);
 const MOCK_PARAM = params.get("mock") === "1";
@@ -37,7 +40,7 @@ async function start() {
   const demo = config.demo === true;
   const MOCK = MOCK_PARAM || demo;
   const root = document.getElementById("app");
-  const store = createStore({ tab: "transactions", status: "loading", error: "", errorKind: "", user: null, accounts: [], docs: {} });
+  const store = createStore({ tab: "overview", filters: { ...DEFAULT_FILTERS }, status: "loading", error: "", errorKind: "", user: null, accounts: [], docs: {} });
   let backend = MOCK ? new MockBackend({ state: MOCK_STATE }) : null;
   let views = [];
 
@@ -46,6 +49,7 @@ async function start() {
     get backend() { return backend; },
     get user() { return store.get().user; },
     setTab(tab) { if (store.get().tab !== tab) { closePopover({ restoreFocus: false }); store.set({ tab }); } },
+    setFilters(patch) { store.set({ filters: { ...store.get().filters, ...patch } }); },
     remount: () => mount(),
     writable: () => Object.values(store.get().docs).filter((d) => can(d.role, "write")),
     can,
@@ -63,7 +67,7 @@ async function start() {
         const accounts = await backend.listAccounts();
         const docs = {};
         for (const a of accounts) docs[a.id] = await backend.loadAccount(a.id);
-        store.set({ status: "ready", user, accounts, docs, tab: accounts.length ? (store.get().tab === "import" ? "import" : store.get().tab) : "import" });
+        store.set({ status: "ready", user, accounts, docs, tab: accounts.length ? store.get().tab : "import" });
       } catch (err) {
         if (err instanceof AuthError) store.set({ status: "unconfigured", error: err.message });
         else if (err instanceof NetworkError) store.set({ status: "offline", error: err.message });
@@ -116,7 +120,7 @@ async function start() {
     },
   };
 
-  const MOUNTS = { import: mountImport, transactions: mountTransactions, accounts: mountAccounts };
+  const MOUNTS = { overview: mountOverview, categories: mountCategories, import: mountImport, transactions: mountTransactions, accounts: mountAccounts };
 
   function mount() {
     closePopover({ restoreFocus: false });

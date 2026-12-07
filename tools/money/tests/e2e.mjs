@@ -62,6 +62,9 @@ const junkPdf = file("rechnung.pdf", await S.toPdf([{ width: S.W, height: S.H, i
 try {
   step = "list";
   let { ctx, page } = await open("?mock=1");
+  await page.waitForSelector(".mn-kpis");
+  await shot(page, "overview");
+  await page.click(".mn-center .m-tab:has-text('Transactions')");
   await page.waitForSelector(".mn-tx-table tbody tr");
   assert.match(await page.locator(".m-subtitle").textContent(), /3 accounts · 3\d\d bookings/);
   const firstAmount = await page.locator(".mn-amt").first().textContent();
@@ -75,6 +78,53 @@ try {
   await page.click(".mn-chiprow .m-chip:has-text('Savings')");
   assert.equal(await page.locator(".mn-acctcol").count(), 0 === 0 ? await page.locator(".mn-acctcol").count() : 0);
   await shot(page, "list");
+
+  step = "overview";
+  await page.click(".mn-center .m-tab:has-text('Overview')");
+  await page.waitForSelector(".mn-kpis");
+  await page.click(".mn-fctl .m-chip:has-text('All Accounts')");          // the list step left the Savings filter on
+  await page.waitForFunction(() => document.querySelectorAll(".mn-chartcard").length === 3);
+  assert.equal(await page.locator(".mn-chartcard svg").count() >= 3, true);
+  assert.match(await page.locator(".mn-kpi").nth(0).textContent(), /Income.*€\d+,\d{3}\.\d\d/);
+  // table twin of the monthly chart: 12 months, values as text
+  await page.locator(".mn-chartcard").nth(0).locator(".m-seg button:has-text('Table')").click();
+  assert.equal(await page.locator(".mn-chartcard").nth(0).locator("tbody tr").count(), 12);
+  await page.locator(".mn-chartcard").nth(0).locator(".m-seg button:has-text('Chart')").click();
+  // period: latest month only
+  await page.selectOption(".mn-fctl select", "latest");
+  await page.waitForFunction(() => document.querySelectorAll(".mn-chartcard").length === 3);
+  await page.locator(".mn-chartcard").nth(0).locator(".m-seg button:has-text('Table')").click();
+  assert.equal(await page.locator(".mn-chartcard").nth(0).locator("tbody tr").count(), 1);
+  // click a category of the donut: lands on the bookings list filtered to it
+  await page.locator(".mn-catbtn:has-text('Groceries')").click();
+  await page.waitForSelector(".mn-tx-table tbody tr");
+  assert.equal(await page.locator(".mn-tx-table tbody tr:not(.mn-monthrow) .mn-cattag:not(:text('Groceries'))").count(), 0);
+  assert.ok((await page.locator(".mn-tx-table tbody tr:not(.mn-monthrow)").count()) > 3);
+  await page.selectOption(".mn-fctl select", "12m");
+  if (!(await page.locator(".mn-fdetails").evaluate((d) => d.open))) await page.locator(".mn-fdetails summary").click();
+  await page.locator(".mn-fdetails .m-chip:has-text('All Categories')").click();
+
+  step = "recategorise";
+  await page.fill(".mn-search", "Spielwaren");
+  const before = await page.locator(".mn-tx-table tbody tr:not(.mn-monthrow)").count();
+  assert.ok(before >= 2);
+  await page.locator(".mn-cattag").first().click();
+  await page.waitForSelector(".mn-catedit");
+  assert.match(await page.locator(".mn-remember").textContent(), /similar bookings \(\d+\)/);
+  await page.locator(".mn-catedit .m-chip:has-text('Leisure')").click();
+  await page.waitForFunction(() => [...document.querySelectorAll(".mn-cattag")].every((e) => e.textContent === "Leisure"));
+  assert.match(await page.locator("#mn-toast").textContent(), /Rule saved/);
+  await page.fill(".mn-search", "");
+  // the rule shows up under Categories
+  await page.click(".mn-center .m-tab:has-text('Categories')");
+  await page.waitForSelector(".mn-rule");
+  assert.match(await page.locator(".mn-cats").textContent(), /spielwaren.*Leisure/s);
+  await shot(page, "categories");
+  // add a rule by hand; the preview counts matches
+  await page.fill(".mn-ruleform input[type=text]", "tankstelle");
+  assert.match(await page.locator(".mn-ruleform [role=status]").textContent(), /bookings would match/);
+  await page.click(".mn-ruleform .m-btn:has-text('Add Rule')");
+  await page.waitForFunction(() => document.querySelectorAll(".mn-rulelist .mn-rule").length >= 2);
 
   step = "import-new-month";
   await page.click(".mn-center .m-tab:has-text('Import')");
@@ -169,6 +219,16 @@ try {
 
   step = "phone, german";
   ({ ctx, page } = await open("?mock=1", { viewport: { width: 390, height: 844 }, lang: "de" }));
+  await page.waitForSelector(".mn-kpis");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no horizontal scroll in overview");
+  assert.match(await page.locator(".mn-kpi").nth(0).textContent(), /Einnahmen/);
+  await shot(page, "phone-overview");
+  await page.click(".mn-fbtn");                                   // filters live in a bottom sheet
+  await page.waitForSelector(".mn-sheet .mn-fctl");
+  await page.selectOption(".mn-sheet select", "all");
+  await page.click(".mn-sheet .m-btn:has-text('Fertig')");
+  assert.match(await page.locator(".mn-fcount").textContent(), /1/);
+  await page.click(".mn-tabrow .m-tab:has-text('Buchungen')").catch(async () => { await page.click(".mn-tabrow .m-tab:nth-child(2)"); });
   await page.waitForSelector(".mn-tx-table tbody tr");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no horizontal scroll");
   assert.match(await page.locator(".mn-amt").first().textContent(), /\+2\.850,00\s€/);
