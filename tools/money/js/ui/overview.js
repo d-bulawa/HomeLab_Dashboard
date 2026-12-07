@@ -6,6 +6,7 @@ import { money, month, date } from "./fmt.js";
 import { mountFilters } from "./filters.js";
 import { barChart, lineChart, donut } from "./charts.js";
 import { catNamer } from "./cats.js";
+import { computeAlerts, alertsSection } from "./alerts.js";
 import { buildView } from "../model/view.js";
 import { totals, byMonth, byCategory, topN, balanceSeries, monthEndBalances } from "../model/stats.js";
 
@@ -55,6 +56,8 @@ export function mountOverview(app, root) {
       kpi(t("Expenses"), money(tot.expenses, cur), tn(v.rows.filter((r) => r.category !== "transfer" && r.amount < 0).length, "{n} booking", "{n} bookings")),
       kpi(t("Net"), money(tot.net, cur, { sign: true }), tot.net >= 0 ? t("Left over in this period") : t("Spent more than earned")),
       kpi(t("Balance"), lastBal ? money(lastBal.balance, cur) : "–", lastBal ? t("As of {date}", { date: date(lastBal.date) }) : t("Not enough data"))));
+    const al = computeAlerts(s, s.filters.accountIds);
+    if (al.open.length || al.dismissed.length) body.append(alertsSection(app, al, s));
     if (!v.rows.length) {
       return body.append(h("div", { class: "mn-empty" }, h("b", {}, t("Nothing in this period")), h("p", {}, t("No bookings match the filters. Choose another period or reset the filters."))));
     }

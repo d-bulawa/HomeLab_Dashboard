@@ -143,6 +143,28 @@ try {
   await page.click(".mn-rlocal .m-chip:has-text('Active')");
   await shot(page, "recurring");
 
+  step = "alerts";
+  await page.click(".mn-center .m-tab:has-text('Overview')");
+  await page.waitForSelector(".mn-alerts");
+  assert.equal(await page.locator(".mn-alertlist .mn-alert").count(), 4);
+  assert.match(await page.locator(".mn-alerts").textContent(), /Unusually High Booking.*MusterMarkt Nord charged €312\.50/s);
+  assert.match(await page.locator(".mn-alerts").textContent(), /Possible Double Charge.*€49\.90 2 times/s);
+  assert.match(await page.locator(".mn-alerts").textContent(), /Price Increase.*€12\.99 instead of €9\.99 \(\+30 %\)/s);
+  assert.equal(await page.locator(".mn-bell").getAttribute("aria-label"), "4 open alerts");
+  await shot(page, "alerts");
+  await page.locator(".mn-alert:has-text('Bank Fee') .m-btn:has-text('In Order')").click();
+  await page.waitForFunction(() => document.querySelectorAll(".mn-alertlist .mn-alert").length === 3);
+  assert.equal(await page.locator(".mn-bell").getAttribute("aria-label"), "3 open alerts");
+  await page.locator(".mn-alerts .mn-hist summary").click();
+  assert.match(await page.locator(".mn-alerts .mn-histlist").textContent(), /Bank Fee/);
+  await page.locator(".mn-alerts .mn-histlist .m-btn:has-text('Restore')").click();
+  await page.waitForFunction(() => document.querySelectorAll(".mn-alertlist .mn-alert").length === 4);
+  await page.locator(".mn-alert:has-text('Double Charge') .m-btn:has-text('Show Bookings')").click();
+  await page.waitForSelector(".mn-tx-table");
+  assert.equal(await page.inputValue(".mn-search"), "Online Shop Beispiel");
+  assert.equal(await page.locator(".mn-tx-table tbody tr:not(.mn-monthrow)").count(), 2);
+  await page.fill(".mn-search", "");
+
   step = "import-new-month";
   await page.click(".mn-center .m-tab:has-text('Import')");
   await page.setInputFiles(".mn-drop input[type=file]", [decPdf]);

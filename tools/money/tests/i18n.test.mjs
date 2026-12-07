@@ -27,7 +27,7 @@ const EXTRA = [
   "Checking Account", "Savings Account", "Credit Card", "Securities Account", "Owner", "Can Edit", "Read Only",
   "{n} booking would match", "{n} bookings would match", "Overview", "Transactions", "Recurring", "Categories", "Import", "Accounts",
   "Payee or Purpose", "Payee", "Purpose", "Income and Expenses", "Expenses", "Income",
-  "Weekly", "Monthly", "Quarterly", "Yearly", "Active", "Ended", "All",
+  "every week", "every month", "every quarter", "every year", "Weekly", "Monthly", "Quarterly", "Yearly", "Active", "Ended", "All",
   "Date", "Payee", "Purpose", "Amount", "Status", "Skip",
   "New", "Already imported", "Skipped", "Fix this",
 ];

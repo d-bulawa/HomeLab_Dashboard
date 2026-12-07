@@ -3,7 +3,7 @@
 // Display only: nothing is cancelled or changed from here.
 import { h, icon, clear } from "./dom.js";
 import { t, tn } from "../i18n.js";
-import { money, date } from "./fmt.js";
+import { money, date, pctText } from "./fmt.js";
 import { mountFilters } from "./filters.js";
 import { catNamer } from "./cats.js";
 import { buildView } from "../model/view.js";
@@ -11,7 +11,6 @@ import { matchesQuery } from "../model/stats.js";
 import { detectRecurring, recurringTotals, upcoming, CANCELLABLE } from "../model/recurring.js";
 
 const INTERVAL_LABEL = { weekly: "Weekly", monthly: "Monthly", quarterly: "Quarterly", yearly: "Yearly" };
-const pctText = (p) => `${p > 0 ? "+" : "−"}${Math.round(Math.abs(p) * 100)} %`;
 
 export function mountRecurring(app, root) {
   const { store } = app;

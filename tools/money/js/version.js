@@ -14,4 +14,8 @@
 // 0.3.0  Stage 3: Recurring section (contracts and subscriptions detected from the bookings: weekly,
 //        monthly, quarterly, yearly; cost per month and year, next expected debit, price changes,
 //        cancellation hint, own filters).
-export const VERSION = "0.3.0";
+//
+// 0.4.0  Stage 4: anomalies (high booking per category, double charge, fees, price increase, new recurring
+//        cost, overdraft / low balance) with explanation, "In Order" dismissal, Alerts section in the
+//        Overview and a bell in the header.
+export const VERSION = "0.4.0";

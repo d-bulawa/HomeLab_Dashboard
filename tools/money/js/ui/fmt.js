@@ -11,3 +11,5 @@ export function maskIban(iban) {
   const s = String(iban || "").replace(/\s+/g, "");
   return s.length > 8 ? `${s.slice(0, 4)} … ${s.slice(-4)}` : s;
 }
+/** "+30 %" / "−12 %" for a ratio (0.3 = +30 %), no decimals. */
+export const pctText = (p) => `${p > 0 ? "+" : "−"}${Math.round(Math.abs(p) * 100)} %`;
