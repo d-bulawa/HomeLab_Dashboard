@@ -5,7 +5,7 @@ import { h, icon, clear } from "./dom.js";
 import { openProfile } from "./profile.js";
 import { t, tn } from "../i18n.js";
 
-export const TABS = [["overview", "Overview", "chart"], ["transactions", "Transactions", "list"], ["categories", "Categories", "tag"], ["import", "Import", "upload"], ["accounts", "Accounts", "bank"]];
+export const TABS = [["overview", "Overview", "chart"], ["transactions", "Transactions", "list"], ["recurring", "Recurring", "repeat"], ["categories", "Categories", "tag"], ["import", "Import", "upload"], ["accounts", "Accounts", "bank"]];
 
 export function mountHeader(app, root, tabRow) {
   const { store } = app;

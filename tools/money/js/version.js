@@ -10,4 +10,8 @@
 //        table twin), categories with rule set (built-in rules, own rules, "remember for similar
 //        bookings", own categories, own-account transfers left out), shared filters (period, accounts,
 //        categories, search; bottom sheet on phones), Categories section.
-export const VERSION = "0.2.0";
+//
+// 0.3.0  Stage 3: Recurring section (contracts and subscriptions detected from the bookings: weekly,
+//        monthly, quarterly, yearly; cost per month and year, next expected debit, price changes,
+//        cancellation hint, own filters).
+export const VERSION = "0.3.0";

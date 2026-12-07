@@ -126,6 +126,23 @@ try {
   await page.click(".mn-ruleform .m-btn:has-text('Add Rule')");
   await page.waitForFunction(() => document.querySelectorAll(".mn-rulelist .mn-rule").length >= 2);
 
+  step = "recurring";
+  await page.click(".mn-center .m-tab:has-text('Recurring')");
+  await page.waitForSelector(".mn-rtable");
+  assert.equal(await page.locator(".mn-rtable tbody tr").count(), 7);
+  assert.match(await page.locator(".mn-kpi").nth(0).textContent(), /Per Month.*€1,176\.34/);
+  assert.match(await page.locator(".mn-rtable tbody tr:has-text('StreamBox')").textContent(), /Price \+30 %/);
+  await page.locator(".mn-rtable tbody tr:has-text('StreamBox') summary").click();
+  assert.match(await page.locator(".mn-rtable tbody tr:has-text('StreamBox') .mn-rdetbody").textContent(), /went up by 30 %.*€9\.99 to €12\.99/);
+  assert.equal(await page.locator(".mn-rtable tbody tr:has-text('StreamBox') .mn-rhist li").count(), 12);
+  await page.click(".mn-rlocal .m-chip:has-text('Quarterly')");
+  assert.equal(await page.locator(".mn-rtable tbody tr").count(), 1);
+  await page.click(".mn-rlocal .m-chip:has-text('Ended')");
+  assert.match(await page.locator(".mn-empty").textContent(), /Nothing matches/);
+  await page.click(".mn-rlocal .m-chip:has-text('All Intervals')");
+  await page.click(".mn-rlocal .m-chip:has-text('Active')");
+  await shot(page, "recurring");
+
   step = "import-new-month";
   await page.click(".mn-center .m-tab:has-text('Import')");
   await page.setInputFiles(".mn-drop input[type=file]", [decPdf]);
@@ -228,6 +245,11 @@ try {
   await page.selectOption(".mn-sheet select", "all");
   await page.click(".mn-sheet .m-btn:has-text('Fertig')");
   assert.match(await page.locator(".mn-fcount").textContent(), /1/);
+  await page.click(".mn-tabrow .m-tab:has-text('Wiederkehrend')");
+  await page.waitForSelector(".mn-rtable");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no horizontal scroll in recurring");
+  assert.match(await page.locator(".mn-rtable").textContent(), /Monatlich/);
+  await shot(page, "phone-recurring");
   await page.click(".mn-tabrow .m-tab:has-text('Buchungen')").catch(async () => { await page.click(".mn-tabrow .m-tab:nth-child(2)"); });
   await page.waitForSelector(".mn-tx-table tbody tr");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no horizontal scroll");

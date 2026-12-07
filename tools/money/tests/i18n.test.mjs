@@ -25,8 +25,9 @@ const EXTRA = [
   "The file is larger than 25 MB.", "PDF reading is not available here.", "This file type is not supported. Import a PDF statement, a CSV export or a CAMT.053 XML file.", "This XML file is not a CAMT.053 statement.",
   // labels kept in tables
   "Checking Account", "Savings Account", "Credit Card", "Securities Account", "Owner", "Can Edit", "Read Only",
-  "{n} booking would match", "{n} bookings would match", "Overview", "Transactions", "Categories", "Import", "Accounts",
+  "{n} booking would match", "{n} bookings would match", "Overview", "Transactions", "Recurring", "Categories", "Import", "Accounts",
   "Payee or Purpose", "Payee", "Purpose", "Income and Expenses", "Expenses", "Income",
+  "Weekly", "Monthly", "Quarterly", "Yearly", "Active", "Ended", "All",
   "Date", "Payee", "Purpose", "Amount", "Status", "Skip",
   "New", "Already imported", "Skipped", "Fix this",
 ];

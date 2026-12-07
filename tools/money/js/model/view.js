@@ -5,8 +5,8 @@ import { annotate, filterRows, latestDate, periodRange, mainCurrency } from "./s
 export const DEFAULT_FILTERS = { accountIds: null, period: "12m", from: "", to: "", cats: null, q: "" };
 
 /** How many of the three filter groups differ from the default (badge on the phone's filter button). */
-export function activeFilterCount(f) {
-  return (f.period !== DEFAULT_FILTERS.period ? 1 : 0) + (f.accountIds?.length ? 1 : 0) + (f.cats?.length ? 1 : 0);
+export function activeFilterCount(f, { period = true } = {}) {
+  return (period && f.period !== DEFAULT_FILTERS.period ? 1 : 0) + (f.accountIds?.length ? 1 : 0) + (f.cats?.length ? 1 : 0);
 }
 
 /**

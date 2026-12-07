@@ -11,17 +11,17 @@ import { allCategories } from "../model/categories.js";
 
 /** All filter controls (period, dates, accounts, categories) as one element; `redraw` rebuilds it after a change. */
 let catsOpen = false;
-function controls(app) {
+function controls(app, { period = true } = {}) {
   const wrap = h("div", { class: "mn-fctl" });
   const draw = () => {
     const { filters, accounts, docs } = app.store.get();
     const set = (patch) => app.setFilters(patch);
     const name = catNamer(docs);
     clear(wrap);
-    wrap.append(h("div", { class: "mn-fgroup" },
+    if (period) wrap.append(h("div", { class: "mn-fgroup" },
       h("span", { class: "m-label", id: "mn-flab-period" }, t("Period")),
       select(PERIODS.map(([v, l]) => [v, t(l)]), filters.period, (v) => { set({ period: v }); draw(); }, t("Period"))));
-    if (filters.period === "custom") {
+    if (period && filters.period === "custom") {
       wrap.append(h("div", { class: "mn-fgroup mn-fdates" },
         h("label", { class: "m-field" }, h("span", { class: "m-label" }, t("From")), h("input", { class: "m-input", type: "date", value: filters.from, onchange: (e) => set({ from: e.target.value }) })),
         h("label", { class: "m-field" }, h("span", { class: "m-label" }, t("To")), h("input", { class: "m-input", type: "date", value: filters.to, onchange: (e) => set({ to: e.target.value }) }))));
@@ -53,7 +53,7 @@ function controls(app) {
 }
 
 /** The filter bar: search plus controls (inline on wide screens, sheet on phones). */
-export function mountFilters(app, root, { search = true } = {}) {
+export function mountFilters(app, root, { search = true, period = true } = {}) {
   const bar = h("div", { class: "mn-filters" });
   clear(root, bar);
   const build = () => {
@@ -65,14 +65,14 @@ export function mountFilters(app, root, { search = true } = {}) {
         h("input", { class: "m-input mn-search", type: "search", value: filters.q, placeholder: t("Search payee or purpose"), "aria-label": t("Search bookings"), oninput: (e) => app.setFilters({ q: e.target.value }) })));
     }
     if (isPhone()) {
-      const n = activeFilterCount(filters);
+      const n = activeFilterCount(filters, { period });
       const b = h("button", { type: "button", class: "m-btn mn-fbtn", "data-variant": "ghost", "aria-haspopup": "dialog", "aria-expanded": "false",
-        onclick: () => openPopover({ id: "filters", anchor: b, label: t("Filters"), sheet: true, content: (close) => h("div", { class: "mn-fsheet" }, h("h2", { class: "mn-h3" }, t("Filters")), controls(app), h("div", { class: "mn-endrow" }, h("button", { type: "button", class: "m-btn", onclick: close }, h("span", {}, t("Done"))))) }) },
+        onclick: () => openPopover({ id: "filters", anchor: b, label: t("Filters"), sheet: true, content: (close) => h("div", { class: "mn-fsheet" }, h("h2", { class: "mn-h3" }, t("Filters")), controls(app, { period }), h("div", { class: "mn-endrow" }, h("button", { type: "button", class: "m-btn", onclick: close }, h("span", {}, t("Done"))))) }) },
         icon("filter", { cls: "" }), h("span", {}, t("Filters")), n ? h("span", { class: "mn-fcount", "aria-label": t("{n} active", { n }) }, String(n)) : null);
       row.append(b);
       bar.append(row);
     } else {
-      bar.append(row, h("div", { class: "mn-fpanel" }, controls(app)));
+      bar.append(row, h("div", { class: "mn-fpanel" }, controls(app, { period })));
       if (!search) row.remove();
     }
   };

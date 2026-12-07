@@ -18,6 +18,7 @@ import { mountImport } from "./ui/import.js";
 import { mountTransactions } from "./ui/transactions.js";
 import { mountAccounts } from "./ui/accounts.js";
 import { mountOverview } from "./ui/overview.js";
+import { mountRecurring } from "./ui/recurring.js";
 import { mountCategories } from "./ui/categories.js";
 import { DEFAULT_FILTERS } from "./model/view.js";
 
@@ -120,7 +121,7 @@ async function start() {
     },
   };
 
-  const MOUNTS = { overview: mountOverview, categories: mountCategories, import: mountImport, transactions: mountTransactions, accounts: mountAccounts };
+  const MOUNTS = { overview: mountOverview, recurring: mountRecurring, categories: mountCategories, import: mountImport, transactions: mountTransactions, accounts: mountAccounts };
 
   function mount() {
     closePopover({ restoreFocus: false });
