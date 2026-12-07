@@ -23,13 +23,15 @@ export function paceOf(a) {
 }
 
 /** Top zones of an activity as small tags. */
-function zoneTags(a, max = 3) {
-  const top = Object.entries(a.zones || {}).filter(([, w]) => w >= 0.5).sort((x, y) => y[1] - x[1]).slice(0, max);
-  return top.length ? h("div", { class: "hl-tags" }, top.map(([z]) => h("span", { class: "m-tag", text: t(ZONE_LABEL[z]) }))) : null;
+// Top zones of a workout as tags; a highlighted zone (picked on the heatmap) is always listed and marked.
+function zoneTags(a, max = 3, zone = null) {
+  let top = Object.entries(a.zones || {}).filter(([, w]) => w >= 0.5).sort((x, y) => y[1] - x[1]).slice(0, max).map(([z]) => z);
+  if (zone && (a.zones?.[zone] || 0) >= 0.3 && !top.includes(zone)) top = [...top.slice(0, max - 1), zone];
+  return top.length ? h("div", { class: "hl-tags" }, top.map((z) => h("span", { class: "m-tag", dataset: z === zone ? { on: "" } : {}, text: t(ZONE_LABEL[z]) }))) : null;
 }
 
 /** One workout as a card; onPin(act) toggles the pin (omitted: no pin button). */
-export function activityCard(a, { pinned = false, onPin, compact = false } = {}) {
+export function activityCard(a, { pinned = false, onPin, compact = false, zone = null } = {}) {
   const facts = [
     h("span", {}, icon("clock"), fmtMinutes(a.minutes)),
     a.km ? h("span", {}, icon("route"), `${num(a.km, a.km < 10 ? 2 : 1)} km`) : null,
@@ -46,7 +48,7 @@ export function activityCard(a, { pinned = false, onPin, compact = false } = {})
         h("span", { class: "hl-actmeta", text: `${typeLabel(a.type)} · ${fmtDay(a.start)}, ${fmtTime(a.start)}` })),
       pin),
     h("div", { class: "hl-facts" }, facts, pace ? h("span", { class: "hl-pace", text: pace }) : null),
-    compact ? null : zoneTags(a));
+    compact ? null : zoneTags(a, 3, zone));
 }
 
 /** Body of a non-ok state; ctx.openSetup opens the profile with the connection form. */

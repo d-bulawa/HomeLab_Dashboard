@@ -66,21 +66,36 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .hl-body { display: block; width: 100%; max-height: 420px; }
 .hl-bodyoutline { fill: var(--border); stroke: var(--border); stroke-width: 2.4; stroke-linejoin: round; }
 .hl-bodybase { fill: var(--surface-2); stroke: none; }
-.hl-zone { fill: color-mix(in srgb, var(--text) 8%, var(--surface-2)); stroke: var(--surface); stroke-width: 1.2; stroke-linejoin: round; transition: opacity .15s ease; cursor: default; }
+.hl-zone { fill: color-mix(in srgb, var(--text) 8%, var(--surface-2)); stroke: var(--surface); stroke-width: 1.2; stroke-linejoin: round; transition: opacity .15s ease; }
 .hl-zone[data-level="1"], .hl-legend i[data-level="1"], .hl-zones i[data-level="1"] { fill: color-mix(in srgb, var(--accent) 22%, var(--surface-2)); background: color-mix(in srgb, var(--accent) 22%, var(--surface-2)); }
 .hl-zone[data-level="2"], .hl-legend i[data-level="2"], .hl-zones i[data-level="2"] { fill: color-mix(in srgb, var(--accent) 48%, var(--surface-2)); background: color-mix(in srgb, var(--accent) 48%, var(--surface-2)); }
 .hl-zone[data-level="3"], .hl-legend i[data-level="3"], .hl-zones i[data-level="3"] { fill: color-mix(in srgb, var(--accent) 78%, var(--surface-2)); background: color-mix(in srgb, var(--accent) 78%, var(--surface-2)); }
 .hl-zone[data-level="4"], .hl-legend i[data-level="4"], .hl-zones i[data-level="4"] { fill: var(--accent-deep); background: var(--accent-deep); }
 .hl-zone[data-level="0"] { fill: color-mix(in srgb, var(--text) 8%, var(--surface-2)); }
 .hl-bodyline { fill: none; stroke: var(--border); stroke-width: 1; stroke-linecap: round; opacity: .7; pointer-events: none; }
+.hl-zone { cursor: pointer; }
 .hl-zone:hover { stroke: var(--text); stroke-width: 2; }
+.hl-body[data-picked] .hl-zone:not([data-sel]) { opacity: .45; }
+.hl-zone[data-sel] { stroke: var(--text); stroke-width: 2.2; }
 .hl-bodycap { display: grid; grid-template-columns: 1fr 1fr; text-align: center; font: 600 11px/1.2 var(--font-sans); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 .hl-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; font: 500 11.5px/1.2 var(--font-sans); color: var(--text-2); }
 .hl-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .hl-legend i, .hl-zones i { width: 12px; height: 12px; border-radius: 4px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); flex: none; }
 .hl-zones { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
-.hl-zones li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: var(--radius-sm); font: 600 12.5px/1.2 var(--font-sans); color: var(--text); min-width: 0; }
-.hl-zones li[data-on] { background: var(--accent-soft); }
+.hl-zones li { min-width: 0; }
+.hl-zonebtn { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 5px 8px; border: 0; border-radius: var(--radius-sm); background: none; font: 600 12.5px/1.2 var(--font-sans); color: var(--text); text-align: left; cursor: pointer; min-width: 0; }
+.hl-zonebtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hl-zones li[data-on] .hl-zonebtn, .hl-zonebtn:hover { background: var(--seg-track); }
+.hl-zonebtn[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.hl-zonehint { margin-top: -4px; text-align: center; }
+/* workouts of the picked zone: highlighted, the rest faded */
+.hl-filter { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 6px 6px 6px 14px; border-radius: var(--radius-pill); background: var(--accent-soft); font: 600 13px/1.3 var(--font-sans); color: var(--text); }
+.hl-filterx { width: 30px; height: 30px; flex: none; }
+.hl-filterx svg { width: 16px; height: 16px; }
+.hl-act { transition: opacity .2s ease, box-shadow .2s ease; }
+.hl-act[data-hit] { border-color: var(--accent); box-shadow: var(--shadow-soft), 0 0 0 1px var(--accent); }
+.hl-act[data-dim] { opacity: .45; }
+.hl-act .m-tag[data-on] { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
 .hl-zones span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hl-zones em { font: 500 11px/1.2 var(--font-sans); font-style: normal; color: var(--muted); white-space: nowrap; }
 
