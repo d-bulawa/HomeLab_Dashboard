@@ -6,9 +6,12 @@
 import { h, icon, iconButton, clear, isPhone, prefersReducedMotion } from "./dom.js";
 import { openPopover, closePopover, isOpen, menuKeys, toast } from "./popover.js";
 import { createVisualizer, micSupported } from "./visualizer.js";
+import { startScorer, scoreSupported } from "./karaoke-score.js";
+import { speechLang } from "./speech.js";
+import { saveScoreForm, leaderboardList } from "./leaderboard.js";
 import { openTrackMenu } from "./menus.js";
 import { slider } from "./slider.js";
-import { t, tn } from "../i18n.js";
+import { t, tn, getLang } from "../i18n.js";
 import { fmtTime } from "../data/client.js";
 
 /** Parse LRC text into [{ time, text }] sorted by time (empty lines kept as breaks). */
@@ -72,6 +75,8 @@ export function mountPlayback(app, root) {
   let glowColors = null;     // colours of the cover on screen (also used by the visualizer)
   let viz = null;            // visualizer, created on first use
   let karaKey = null, karaLines = null, karaIdx = -2;
+  let scorer = null, scorerKey = null, scorerTrack = null, scorerBusy = false;   // karaoke score
+  let kresult = null;        // result card of the last scored track
 
   // ── header ──
   const btnPl = iconButton("listAdd", t("Playlist actions"), (e) => openTrackMenu(app, e.currentTarget), { cls: "mp-sm", expanded: false });
@@ -90,7 +95,8 @@ export function mountPlayback(app, root) {
   const vizCanvas = h("canvas", { class: "mp-vizcanvas", "aria-hidden": "true" });
   const karaoke = h("div", { class: "mp-karaoke", hidden: true });
   const vizBadge = h("span", { class: "mp-vizbadge" });
-  const vizLayer = h("div", { class: "mp-vizlayer" }, vizCanvas, karaoke, vizBadge);
+  const kchip = h("span", { class: "mp-kscore", hidden: true, role: "status" });
+  const vizLayer = h("div", { class: "mp-vizlayer" }, vizCanvas, karaoke, vizBadge, kchip);
   const coverBox = h("div", { class: "mp-coverbox" }, glow, art, vizLayer, overlay);
 
   // ── text, progress, controls ──
@@ -130,6 +136,7 @@ export function mountPlayback(app, root) {
   const player = () => store.get().players.find((p) => p.id === store.get().playerId) || null;
   const current = () => store.get().queue?.current || null;
   const track = () => { const s = store.get(); const c = current(); return c ? (s.detail && s.detail.key === c.track.key ? s.detail : c.track) : null; };
+  const hidden = () => store.get().quizHide;   // quiz clip running: do not give the answer away
 
   function elapsedNow() {
     const s = store.get();
@@ -146,12 +153,15 @@ export function mountPlayback(app, root) {
     const tr = track();
     const loading = s.conn.status === "connecting" && !s.queue;
     const off = !tr || s.conn.status !== "online";
-    headBtns.forEach((b) => { b.disabled = !tr; });
+    headBtns.forEach((b) => { b.disabled = !tr || hidden(); });
     [btnPrev, btnNext, btnPlay].forEach((b) => { b.disabled = off; });
     seek.disable(off);
     if (loading) {
       clear(titleEl, h("span", { class: "mp-skel mp-skeltext", style: { width: "60%" } }));
       clear(subEl, h("span", { class: "mp-skel mp-skeltext", style: { width: "40%" } }));
+    } else if (tr && hidden()) {
+      titleEl.textContent = t("Quiz Running");
+      subEl.textContent = t("Which song is it?");
     } else if (!tr) {
       titleEl.textContent = t("Nothing playing");
       subEl.textContent = t("Pick a track to start");
@@ -171,11 +181,12 @@ export function mountPlayback(app, root) {
   function renderArt(loading) {
     const tr = track();
     const imgs = tr ? (tr.images?.length ? tr.images : tr.image ? [tr.image] : []) : [];
-    const key = tr ? `${tr.key}|${imgs.join(" ")}|${tr.artistImage || ""}` : loading ? "loading" : "none";
+    const key = tr && hidden() ? "quiz" : tr ? `${tr.key}|${imgs.join(" ")}|${tr.artistImage || ""}` : loading ? "loading" : "none";
     if (art.dataset.key === key) return;
     art.dataset.key = key;
     covers = []; coverIdx = 0; scheduleCycle();
     if (loading) { clear(art, h("div", { class: "mp-skel mp-coverskel", "aria-label": t("Loading…"), role: "img" })); setGlow(null); return; }
+    if (key === "quiz") { clear(art, h("div", { class: "mp-cover mp-noart", role: "img", "aria-label": t("Quiz Running") }, h("div", {}, icon("note", { size: 72, cls: "mp-ico mp-noart-ico" }), h("span", { text: "?" })))); setGlow(null); return; }
     const isArtist = !imgs.length;
     const list = imgs.length ? imgs : tr?.artistImage ? [tr.artistImage] : [];
     if (!list.length) { clear(art, placeholder()); setGlow(null); return; }
@@ -496,10 +507,10 @@ export function mountPlayback(app, root) {
   // Karaoke: the current synced line large, filling left to right until the next line.
   function renderKaraoke(force = false) {
     const s = store.get();
-    const on = vizActive() && s.karaoke;
+    const on = vizActive() && s.karaoke && !s.quizHide;
     karaoke.hidden = !on;
     viz?.setDim(on && !!karaLines?.length);
-    if (!on) { if (force) karaKey = null; return; }
+    if (!on) { if (force) karaKey = null; syncScore(); return; }
     const tr = track();
     const d = s.detail;
     const ready = !!(tr && d && d.key === tr.key);
@@ -511,6 +522,7 @@ export function mountPlayback(app, root) {
       else if (!karaLines?.length) clear(karaoke, h("p", { class: "mp-knote", text: d.lyrics ? t("These lyrics have no timing, so there is no karaoke line.") : t("No lyrics available") }));
     }
     viz?.setDim(!!karaLines?.length);
+    syncScore();
     if (!karaLines?.length) return;
     const sec = elapsedNow();
     let i = -1;
@@ -523,11 +535,82 @@ export function mountPlayback(app, root) {
         h("p", { class: "mp-kline", "data-k": String(i), text: cur ? cur.text || "♪" : "♪" }),
         h("p", { class: "mp-knext", text: next ? next.text || "♪" : "" }));
       karaoke.setAttribute("aria-label", cur?.text || "");
+      renderChip();
     }
     const cur = karaLines[i];
     const nextT = karaLines[i + 1]?.time ?? (cur ? cur.time + 4 : 0);
     const p = cur ? Math.max(0, Math.min(1, (sec - cur.time) / Math.max(0.5, Math.min(nextT - cur.time, 8) * 0.9))) : 0;
     karaoke.firstChild?.style.setProperty("--p", p.toFixed(3));
+  }
+
+  // Karaoke score: runs while karaoke shows synced lines and the switch is on; the
+  // result card appears when the track changes or scoring ends (after enough lines).
+  function syncScore() {
+    const s = store.get();
+    const want = vizActive() && s.karaoke && s.kscore && !s.quizHide && karaLines?.length ? karaKey : null;
+    if (scorer && scorerKey !== want) finishScore();
+    if (!want || scorer || scorerBusy) return renderChip();
+    scorerBusy = true;
+    const tr = track();
+    const lines = karaLines;
+    startScorer({
+      lines, position: elapsedNow, playing: () => store.get().queue?.state === "playing", lang: speechLang(getLang()),
+      onLevel: (v) => { kchip.dataset.voiced = v ? "true" : ""; },
+      onSpeechError: () => toast(t("Speech recognition is unavailable, scoring the voice only.")),
+    }).then((sc) => {
+      scorerBusy = false;
+      const now = vizActive() && store.get().karaoke && store.get().kscore && !store.get().quizHide ? karaKey : null;
+      if (now !== want) { sc.stop(); return syncScore(); }
+      scorer = sc; scorerKey = want; scorerTrack = tr;
+      renderChip();
+    }).catch((err) => {
+      scorerBusy = false;
+      store.set({ kscore: false });
+      toast(err?.message === "insecure" ? t("The microphone needs HTTPS. Karaoke Score is off.") : t("No microphone access. Karaoke Score is off."), { error: true });
+    });
+    renderChip();
+  }
+  function finishScore() {
+    const sc = scorer, tr = scorerTrack;
+    scorer = null; scorerKey = null; scorerTrack = null;
+    const res = sc.stop();
+    renderChip();
+    if (res.count >= 3) showResult(res, tr, sc.withWords);
+  }
+  function renderChip() {
+    const on = !!scorer || scorerBusy;
+    kchip.hidden = !on;
+    if (!on) return;
+    const live = scorer?.live();
+    clear(kchip, icon("mic", { size: 15 }),
+      h("span", { text: live?.count ? `${t("Score")} ${live.score}` : t("Listening") }));
+    kchip.title = t("Karaoke Score");
+  }
+  function showResult(res, tr, withWords) {
+    kresult?.remove();
+    const label = tr ? [tr.title, tr.artist].filter(Boolean).join(" · ") : "";
+    const close = () => { kresult?.remove(); kresult = null; };
+    const body = h("div", { class: "mp-kresbody" });
+    const draw = (rank) => {
+      body.replaceChildren(
+        h("p", { class: "mp-qzbig", text: `${res.score} / 100` }),
+        h("p", { class: "mp-kresparts", text: withWords
+          ? `${t("Voice")} ${res.voice} % · ${t("Words")} ${res.words} %`
+          : `${t("Voice")} ${res.voice} % · ${t("Words not scored")}` }),
+        rank === undefined
+          ? saveScoreForm({ kind: "karaoke", score: res.score, max: 100, label, user: store.get().user, onSaved: (r) => draw(r || 0) })
+          : leaderboardList("karaoke", { limit: 5, highlight: rank }));
+    };
+    draw();
+    kresult = h("div", { class: "mp-kresult m-card", role: "dialog", "aria-modal": "false", "aria-label": t("Karaoke Score"),
+      onkeydown: (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } } },
+      h("div", { class: "mp-lbhead" }, icon("mic", { size: 16 }), h("b", { text: t("Karaoke Score") }), h("span", { class: "mp-flex" }),
+        iconButton("x", t("Close"), close, { cls: "mp-sm" })),
+      h("p", { class: "mp-kresname", text: label }),
+      body,
+      h("p", { class: "mp-note", text: t("The microphone also hears the speakers, so take the score as a fun estimate.") }));
+    document.body.append(kresult);
+    kresult.querySelector("input, button")?.focus();
   }
 
   function openViz(anchor) {
@@ -537,9 +620,9 @@ export function mountPlayback(app, root) {
         const box = h("div", { class: "mp-vizpop" });
         const draw = (focusKey) => {
           const s = store.get();
-          const sw = (k, label, on, fn) => h("div", { class: "m-row mp-favrow" },
+          const sw = (k, label, on, fn, disabled = false) => h("div", { class: "m-row mp-favrow" },
             h("span", { class: "m-item-name", text: label }), h("span", { class: "mp-flex" }),
-            h("button", { type: "button", class: "m-switch", role: "switch", "data-k": k, "aria-checked": String(on), "aria-label": label, onclick: () => { fn(); draw(k); } }));
+            h("button", { type: "button", class: "m-switch", role: "switch", "data-k": k, "aria-checked": String(on), "aria-label": label, disabled: disabled || null, onclick: () => { fn(); draw(k); } }));
           const okMic = micSupported();
           const item = (id, label, hint, disabled) => h("button", {
             type: "button", role: "radio", class: "m-item mp-menuitem", "data-k": id, "aria-checked": String(s.vizSource === id), "data-active": s.vizSource === id ? "true" : null, disabled,
@@ -549,6 +632,10 @@ export function mountPlayback(app, root) {
             h("div", { class: "m-pop-title", text: t("Visualizer") }),
             sw("viz", t("Show Visualizer"), s.viz, () => store.set({ viz: !store.get().viz })),
             sw("karaoke", t("Karaoke Lyrics"), s.karaoke, () => store.set({ karaoke: !store.get().karaoke })),
+            sw("kscore", t("Karaoke Score"), s.kscore && scoreSupported(), () => store.set({ kscore: !store.get().kscore }), !scoreSupported()),
+            h("p", { class: "mp-note", text: scoreSupported()
+              ? t("Sing along: the microphone rates your voice and, where the browser offers speech recognition, the words.")
+              : t("Karaoke Score needs the microphone, so HTTPS or localhost.") }),
             h("div", { class: "m-sep" }),
             h("div", { class: "m-pop-title", text: t("Beat Source") }),
             h("div", { role: "radiogroup", "aria-label": t("Beat Source") },
@@ -572,7 +659,7 @@ export function mountPlayback(app, root) {
   }
   const onFsChange = () => { if (!document.fullscreenElement && store.get().fullscreen) store.set({ fullscreen: false }); };
   document.addEventListener("fullscreenchange", onFsChange);
-  const onKey = (e) => { if (e.key === "Escape" && store.get().fullscreen && !document.querySelector(".mp-pop, .mp-sheet") && !store.get().overlay) store.set({ fullscreen: false }); };
+  const onKey = (e) => { if (e.key === "Escape" && store.get().fullscreen && !document.querySelector(".mp-pop, .mp-sheet, .mp-kresult") && !store.get().overlay) store.set({ fullscreen: false }); };
   document.addEventListener("keydown", onKey);
   function renderFs() {
     const on = store.get().fullscreen;
@@ -599,6 +686,7 @@ export function mountPlayback(app, root) {
       } else if (changed.has("detail") && store.get().overlay) renderOverlay();
       renderTrack();
     }
+    if (changed.has("quizHide")) { if (store.get().quizHide && store.get().overlay) store.set({ overlay: null }); renderTrack(); renderKaraoke(true); }
     if (changed.has("time")) renderTime();
     if (changed.has("players") || changed.has("playerId") || changed.has("sources") || changed.has("source") || changed.has("conn")) renderFooter();
     if (changed.has("overlay")) renderOverlay();
@@ -606,6 +694,7 @@ export function mountPlayback(app, root) {
     if (changed.has("fullscreen") || changed.has("viz")) renderViz();
     else if (changed.has("vizSource")) applySource();
     if (changed.has("karaoke")) { renderKaraoke(true); renderOverlay(); }
+    else if (changed.has("kscore")) renderKaraoke(true);
     if ((changed.has("detail") || changed.has("queue")) && vizActive()) renderKaraoke();
   });
   const onRate = () => renderTrack();
@@ -619,6 +708,8 @@ export function mountPlayback(app, root) {
     destroy() {
       unsub(); clearInterval(ticker); clearInterval(cycleTimer);
       viz?.destroy();
+      if (scorer) { scorer.stop(); scorer = null; }
+      kresult?.remove();
       ratings.removeEventListener("change", onRate);
       document.removeEventListener("fullscreenchange", onFsChange);
       document.removeEventListener("keydown", onKey);

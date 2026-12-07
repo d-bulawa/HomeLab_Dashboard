@@ -1,0 +1,21 @@
+# Gateway vor dem Dashboard (Container "gateway", Port GATEWAY_PORT, Standard 3080).
+# Ein Host für alles, damit der Browser bei HTTPS (Tailscale Serve auf diesen Port)
+# keine unverschlüsselten Verbindungen zu Music Assistant braucht:
+#   /ma/…  → Music Assistant (MA_UPSTREAM, z. B. 192.168.178.100:8095), auch WebSocket /ma/ws
+#   sonst  → Homepage (homepage:3000)
+# Music Assistant verlangt weiterhin sein Token; der Proxy fügt keine Zugangsdaten hinzu.
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	handle_path /ma/* {
+		reverse_proxy {$MA_UPSTREAM} {
+			header_up Host {upstream_hostport}
+		}
+	}
+	handle {
+		reverse_proxy homepage:3000
+	}
+}

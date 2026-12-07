@@ -3,7 +3,7 @@
 // Extra URL switches: &state=empty|loading|offline|nocover|noartist
 // (nocover: the playing track has no cover but an artist image; noartist: neither).
 
-import { DataClient, letterOf } from "./client.js";
+import { DataClient, letterOf, shuffled } from "./client.js";
 import { buildLibrary, lrcFor, PLAIN_LYRICS } from "./mock-library.js";
 
 const LATENCY = 90;
@@ -307,6 +307,20 @@ export class MockClient extends DataClient {
     }
     this._emitQueue(queueId);
     this.emit("queue-items", { queueId });
+  }
+  async pause(queueId) {
+    await this._delay();
+    const q = this.queues[queueId];
+    if (q.state === "playing") { q.state = "paused"; this._emitQueue(queueId); }
+  }
+  async quizPool({ kind = "all", value = null, rated = null, size = 80 } = {}) {
+    await this._delay();
+    let list = this.lib.tracks;
+    if (kind === "genre") list = list.filter((t) => t.album.genre === value.id);
+    if (kind === "decade") list = list.filter((t) => Math.floor(t.album.year / 10) * 10 === Number(value));
+    if (kind === "playlist") list = this.lib.playlists.find((p) => p.uri === value.id || p.id === value.id)?.tracks || [];
+    if (kind === "rated") list = list.filter((t) => (rated || []).includes(t.uri));
+    return shuffled(list.filter((t) => t.duration >= 40)).slice(0, size).map((t) => this._track(t));
   }
   async playPause(queueId) {
     await this._delay();

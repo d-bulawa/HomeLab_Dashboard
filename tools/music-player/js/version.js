@@ -14,4 +14,8 @@
 // 0.4.0  Lists no longer show every group several times (one group request at a time),
 //        filter by star rating, playlist panel in fullscreen, fullscreen lyrics as one
 //        centred column (also on ultrawide screens).
-export const VERSION = "0.4.0";
+// 0.5.0  Quiz tab "Tip of the Tongue" (clips from genre, decade, playlist or rated tracks;
+//        multiple choice or answer by voice with points for artist and title), karaoke
+//        score (microphone voice + speech recognition per lyric line), leaderboards in
+//        this browser with the Home Assistant first name prefilled; /ma gateway in compose.
+export const VERSION = "0.5.0";
