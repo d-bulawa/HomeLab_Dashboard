@@ -24,8 +24,8 @@ export function tx(x) {
 export const locale = () => (getLang() === "de" ? "de-DE" : "en-US");
 export const num = (n, digits = 0) => Number(n || 0).toLocaleString(locale(), { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
-/** Plural helper: tn(count, singular, plural), both with {n}. */
-export function tn(n, one, many) { return t(n === 1 ? one : many, { n: num(n) }); }
+/** Plural helper: tn(count, singular, plural, vars?), both with {n}. */
+export function tn(n, one, many, vars = {}) { return t(n === 1 ? one : many, { ...vars, n: num(n) }); }
 
 export function fmtTime(d) {
   return d ? new Date(d).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) : "";

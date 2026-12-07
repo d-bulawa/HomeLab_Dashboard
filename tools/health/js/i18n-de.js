@@ -186,4 +186,9 @@ export const DE = {
   "Hold": "Halten",
   "Close": "Schließen",
   "Tips": "Tipps",
+  // overview: zone highlight
+  "{n} workout trained {zone}": "{n} Training für {zone}",
+  "{n} workouts trained {zone}": "{n} Trainings für {zone}",
+  "Clear Highlight": "Markierung aufheben",
+  "Tap a zone to highlight its workouts.": "Tippe auf eine Zone, um ihre Trainings zu markieren.",
 };
