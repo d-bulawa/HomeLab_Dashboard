@@ -202,7 +202,7 @@ services:
       - ./library-sample:/data:ro
     restart: unless-stopped
 
-  # ── Optional: Stirling-PDF als Backend des Mace PDF Editors (tools/pdf-editor) ──
+  # ── Optional: Stirling-PDF als Backend des Mace PDFs (tools/pdf-editor) ──
   # Standardmäßig aus; starten mit:  docker compose --profile pdf up -d stirling-pdf
   # Nur für Office/ODF nach PDF und Zertifikatssignatur; alles andere macht der Editor im Browser.
   # Die eigene Oberfläche von Stirling wird nicht genutzt. Der Editor spricht die REST-API über das

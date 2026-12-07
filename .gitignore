@@ -17,7 +17,7 @@ tools/status/config.json
 # Mace Health: lokale Tool-Konfiguration (Backend-Adresse), nie einchecken
 tools/health/config.json
 komga-config/
-# Mace PDF Editor: lokale Tool-Konfiguration und Daten des Backends Stirling-PDF, nie einchecken
+# Mace PDF: lokale Tool-Konfiguration und Daten des Backends Stirling-PDF, nie einchecken
 tools/pdf-editor/config.json
 stirling-data/
 # Mace Money: Finanzdaten (sehr sensibel) und lokale Tool-Konfiguration, nie einchecken

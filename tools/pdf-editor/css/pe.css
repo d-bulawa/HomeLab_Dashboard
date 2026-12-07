@@ -1,4 +1,4 @@
-/* Mace PDF Editor: layout and the pieces the design system has no class for.
+/* Mace PDF: layout and the pieces the design system has no class for.
    Only design-system tokens (tools/design/tokens.css); light and dark come from them.
    Red (--alert) only for errors. The page preview itself is paper: --paper-light. */
 
@@ -126,7 +126,24 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .pe-obj[data-stamp="true"] .pe-objtext { display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; }
 .pe-handle { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); box-sizing: border-box; cursor: nwse-resize; display: none; }
 .pe-obj[data-sel="true"] .pe-handle, .pe-obj:focus-visible .pe-handle { display: block; }
-.pe-editpanel { display: flex; flex-direction: column; gap: var(--space-4); position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+.pe-editpanel { display: flex; flex-direction: column; gap: var(--space-4); }
+/* Edit fills the window on wider screens: no page scrollbar; the page view and the panel scroll on
+   their own, with a thin scrollbar that only shows its thumb (padding keeps the card shadows). */
+@media (min-width: 761px) {
+  body[data-tab="edit"] { height: 100vh; height: 100dvh; overflow: hidden; }
+  body[data-tab="edit"] #app { display: flex; flex-direction: column; height: 100%; }
+  body[data-tab="edit"] .pe-header, body[data-tab="edit"] .pe-tabrow { flex: none; }
+  body[data-tab="edit"] .pe-main { flex: 1 1 auto; min-height: 0; padding-bottom: var(--space-4); }
+  body[data-tab="edit"] .pe-edit { height: 100%; align-items: stretch; }
+  body[data-tab="edit"] .pe-editmain { min-height: 0; overflow: auto; }
+  body[data-tab="edit"] .pe-stage { flex: 1 1 auto; min-height: 0; container-type: size; padding: 4px 4px 14px; }
+  body[data-tab="edit"] .pe-sheetpage { width: min(100cqw - 8px, 980px, (100cqh - 18px) * var(--pe-ratio)); min-width: 0; }
+  body[data-tab="edit"] .pe-editpanel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: -6px -10px 0 -6px; padding: 6px 10px 12px 6px; }
+}
+.pe-editmain, .pe-editpanel { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.pe-editmain::-webkit-scrollbar, .pe-editpanel::-webkit-scrollbar { width: 6px; height: 6px; }
+.pe-editmain::-webkit-scrollbar-thumb, .pe-editpanel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.pe-editmain::-webkit-scrollbar-track, .pe-editpanel::-webkit-scrollbar-track { background: transparent; }
 .pe-tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .pe-tool { height: 32px; padding: 0 11px; box-shadow: inset 0 0 0 1px var(--line); }
 .pe-armed { margin: 4px 0 0; }
@@ -200,7 +217,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .pe-tabrow .pe-tabico { display: none; }
   .pe-main { padding: 0 12px 96px; }
   .pe-files, .pe-edit { grid-template-columns: minmax(0, 1fr); }
-  .pe-side, .pe-editpanel { position: static; max-height: none; overflow: visible; }
+  .pe-side { position: static; max-height: none; overflow: visible; }
   .pe-file { grid-template-columns: auto minmax(0, 1fr) auto; }
   .pe-fileico { display: none; }
   .pe-toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; border-radius: var(--radius-lg); }

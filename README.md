@@ -25,7 +25,7 @@ HomeLab_Dashboard/
 │   ├── shared/            gemeinsame Module der Tools (DOM, Adressen, Sprache/Theme, Popover, Profil-Zeilen)
 │   ├── family/            Mace Family: Stammbaum (HTML/CSS/JS, kein Build)
 │   ├── meals/             Mace Meals: Rezepte (HTML/CSS/JS, kein Build)
-│   ├── pdf-editor/        Mace PDF Editor: PDFs im Browser (pdf-lib/pdf.js unter vendor/, kein Build)
+│   ├── pdf-editor/        Mace PDF: PDFs im Browser (pdf-lib/pdf.js unter vendor/, kein Build)
 │   └── music-player/      eigener Music Player für Music Assistant (HTML/CSS/JS, kein Build)
 ├── gateway/               Caddyfile für den Container gateway (Dashboard + /ma → Music Assistant, /pdf → Stirling-PDF)
 ├── family-api/            Backend für Mace Family und Mace Meals (eine Datei, nur Node-Bordmittel)
@@ -140,7 +140,7 @@ Container starten, Homepage neu laden, und die Karte erscheint. Das Bild dazu le
   | Automation & Dev | Forgejo, n8n, Node-RED | Automation, Entwicklung |
   | NAS & Docker | Portainer, Syncthing, Synology DS225+ | Management, Backup & Sync |
 
-  Offen: **Plex und Jellyfin** erfüllen denselben Zweck (Notion empfiehlt Jellyfin): eine Karte behalten, die andere ausblenden oder löschen. **Meals** in Notion ist Mealie; das Dashboard nutzt stattdessen das eigene Tool Mace Meals. **PDF Editor** in Notion ist Stirling-PDF; die Karte öffnet jetzt das eigene Tool Mace PDF Editor, Stirling-PDF läuft nur noch optional als Backend dahinter (Compose-Profil `pdf`, ohne eigene Karte). **Node-RED** und **n8n** nur eines betreiben. Eine neue Gruppe braucht einen Eintrag in `settings.yaml` (`layout:`) und den deutschen Namen in `I18N.de`.
+  Offen: **Plex und Jellyfin** erfüllen denselben Zweck (Notion empfiehlt Jellyfin): eine Karte behalten, die andere ausblenden oder löschen. **Meals** in Notion ist Mealie; das Dashboard nutzt stattdessen das eigene Tool Mace Meals. **PDF Editor** in Notion ist Stirling-PDF; die Karte öffnet jetzt das eigene Tool Mace PDF, Stirling-PDF läuft nur noch optional als Backend dahinter (Compose-Profil `pdf`, ohne eigene Karte). **Node-RED** und **n8n** nur eines betreiben. Eine neue Gruppe braucht einen Eintrag in `settings.yaml` (`layout:`) und den deutschen Namen in `I18N.de`.
 - **Karten ausblenden:** Unter **Bearbeiten** (Favoriten) zeigt jede Karte neben dem Stern ein **Auge**. Antippen blendet die Karte aus: sie verschwindet aus Gruppe, Tabs, Favoriten, Suche und Hinweisen (eine Gruppe ohne sichtbare Karte samt Tab ebenfalls). Im Bearbeiten-Modus bleiben ausgeblendete Karten abgeblendet sichtbar, das durchgestrichene Auge blendet sie wieder ein. Gespeichert wird pro Browser (`np-hidden`, exakte Kartennamen wie bei den Favoriten); `CONFIG.defaultHidden` ist die Startauswahl. Das Profil-Menü hat den Schalter **Show Placeholders** (blendet alle Platzhalter-Karten auf einmal aus, `np-hide-placeholders`) und, sobald etwas ausgeblendet ist, „Hidden Cards: n“ mit **Show All**.
 - **Bookmarks:** `bookmarks.yaml` ist leer (die Gruppe Admin wurde entfernt). Eine neue Gruppe braucht einen Eintrag in `settings.yaml` (`layout:`) und den deutschen Namen in `I18N.de`.
 - **KPI-Entitäten prüfen:** Die Templates in `services.yaml` verwenden Entitäten aus deiner `configuration.yaml` (`sensor.games_summary`, `sensor.free_games_tracker`) und Standardnamen für die Add-on-Updates (`update.studio_code_server_update`). Gib die IDs einmal unter Entwicklerwerkzeuge → Zustände ein. Passt eine ID nicht, zeigt die Karte „0“, „Nein“ oder „–“.
@@ -353,7 +353,7 @@ Fitness- und Gesundheitsübersicht mit Garmin-Connect-Daten, drei Bereiche:
 - **Stand:** Die angenommenen Garmin-Felder und die API des Backends stehen in `tools/health/CLAUDE.md` und sind ungeprüft, bis das Backend läuft.
 - **Tests:** `node --test "tools/health/tests/*.test.mjs"` und `NODE_PATH=$(npm root -g) node scripts/check-tools.mjs health`.
 
-## Mace PDF Editor (`tools/pdf-editor/`)
+## Mace PDF (`tools/pdf-editor/`)
 
 PDFs im Look des Dashboards erstellen, zusammenführen, umsortieren, ausfüllen und unterschreiben. Alles läuft **im Browser** (pdf-lib und pdf.js liegen fest unter `tools/pdf-editor/vendor/`, kein CDN): Dateien verlassen das Gerät nicht. Nur zwei Dinge, die ein Browser nicht kann, gehen an ein **optionales** Backend (Stirling-PDF): Office/ODF nach PDF und die digitale Signatur mit Zertifikat.
 

@@ -1,7 +1,7 @@
 // A sample PDF made here (no third-party files): a cover page, a form page with every field
 // type, and a landscape page. Used by ?mock=1, the "Try a Sample" button and the tests.
 
-export async function makeSample(lib, { title = "Mace PDF Editor Sample" } = {}) {
+export async function makeSample(lib, { title = "Mace PDF Sample" } = {}) {
   const { PDFDocument, StandardFonts, rgb, degrees } = lib;
   const doc = await PDFDocument.create();
   doc.setTitle(title);
