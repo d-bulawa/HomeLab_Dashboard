@@ -2,6 +2,8 @@
 # Ein Host für alles, damit der Browser bei HTTPS (Tailscale Serve auf diesen Port)
 # keine unverschlüsselten Verbindungen zu Music Assistant braucht:
 #   /ma/…  → Music Assistant (MA_UPSTREAM, z. B. 192.168.178.100:8095), auch WebSocket /ma/ws
+#   /pdf/… → Stirling-PDF (STIRLING_UPSTREAM, Standard stirling-pdf:8080; Compose-Profil "pdf"),
+#            REST-API für den PDF Editor; läuft der Container nicht, antwortet der Pfad mit 502
 #   sonst  → Homepage (homepage:3000)
 # Music Assistant verlangt weiterhin sein Token; der Proxy fügt keine Zugangsdaten hinzu.
 {
@@ -12,6 +14,12 @@
 :80 {
 	handle_path /ma/* {
 		reverse_proxy {$MA_UPSTREAM} {
+			header_up Host {upstream_hostport}
+		}
+	}
+	handle_path /pdf/* {
+		# Office-Dateien und PDFs können groß sein: keine Begrenzung hier (Stirling hat eigene)
+		reverse_proxy {$STIRLING_UPSTREAM} {
 			header_up Host {upstream_hostport}
 		}
 	}

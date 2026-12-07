@@ -40,9 +40,10 @@ services:
     restart: unless-stopped
 
   # Gateway (Caddy): ein Port für Dashboard und Music Assistant. /ma/… geht an
-  # MA_UPSTREAM (Music Assistant, auch WebSocket), alles andere an Homepage. Damit reicht
+  # MA_UPSTREAM (Music Assistant, auch WebSocket), /pdf/… an STIRLING_UPSTREAM (PDF-Backend
+  # des PDF Editors, nur wenn das Profil "pdf" läuft), alles andere an Homepage. Damit reicht
   # für HTTPS ein einziges `tailscale serve` auf GATEWAY_PORT, und der Music Player nimmt
-  # als Adresse einfach "/ma". Nur im LAN/VPN; Music Assistant verlangt weiter sein Token.
+  # als Adresse einfach "/ma", der PDF Editor "/pdf". Nur im LAN/VPN; Music Assistant verlangt weiter sein Token.
   gateway:
     image: caddy:2-alpine
     container_name: gateway
@@ -50,6 +51,7 @@ services:
       - homepage
     environment:
       - MA_UPSTREAM=${MA_UPSTREAM:-192.168.178.100:8095}
+      - STIRLING_UPSTREAM=${STIRLING_UPSTREAM:-stirling-pdf:8080}
     ports:
       - "${GATEWAY_PORT:-3080}:80"
     volumes:
@@ -161,6 +163,32 @@ services:
     volumes:
       - ./komga-config:/config
       - ./library-sample:/data:ro
+    restart: unless-stopped
+
+  # ── Optional: Stirling-PDF als Backend des Mace PDF Editors (tools/pdf-editor) ──
+  # Standardmäßig aus; starten mit:  docker compose --profile pdf up -d stirling-pdf
+  # Nur für Office/ODF nach PDF und Zertifikatssignatur; alles andere macht der Editor im Browser.
+  # Die eigene Oberfläche von Stirling wird nicht genutzt. Der Editor spricht die REST-API über das
+  # Gateway an (Adresse im Tool: /pdf). Endpunkte, CORS und Gateway am 2026-12-07 gegen Stirling 3.5.0
+  # geprüft; Login mit API-Schlüssel noch ungeprüft (tools/pdf-editor/CLAUDE.md, "Backend").
+  # Daten (Einstellungen, Logs) in ./stirling-data (gitignored), nie unter tools/.
+  stirling-pdf:
+    image: stirlingtools/stirling-pdf:${STIRLING_VERSION:-3.5.0}
+    container_name: stirling-pdf
+    profiles: ["pdf"]
+    environment:
+      - TZ=${TZ:-Europe/Berlin}
+      # ohne eigenen Login (nur LAN/VPN); mit Login braucht der Editor einen API-Schlüssel (Profil im Tool)
+      - SECURITY_ENABLELOGIN=${STIRLING_LOGIN:-false}
+      - DOCKER_ENABLE_SECURITY=${STIRLING_LOGIN:-false}
+      - LANGS=de_DE
+      # direkter Aufruf ohne Gateway: Adresse des Dashboards erlauben (CORS)
+      - SYSTEM_CORSALLOWEDORIGINS=${STIRLING_CORS_ORIGINS:-http://localhost:3000}
+    ports:
+      - "${STIRLING_PORT:-8081}:8080"
+    volumes:
+      - ./stirling-data/configs:/configs
+      - ./stirling-data/logs:/logs
     restart: unless-stopped
 
   # ── Phase 2 (nur NAS): Uptime Kuma für Verlauf + Alerts ────────────────────

@@ -83,10 +83,13 @@
         #   key: "{{HOMEPAGE_VAR_PAPERLESS_TOKEN}}"
         #   fields: ["total", "inbox"]
 
+    # Eigenes Tool Mace PDF Editor (tools/pdf-editor): alles im Browser, nur Office nach PDF und
+    # Zertifikatssignatur über das optionale Backend Stirling-PDF (Compose-Profil "pdf", über das
+    # Gateway unter /pdf). Name bleibt "PDF Editor", damit gespeicherte Favoriten erhalten bleiben.
     - PDF Editor:
         icon: stirling-pdf.png
-        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8080"
-        description: Merge, split, rotate and edit PDFs.
+        href: /tools/pdf-editor/index.html
+        description: Combine, edit, fill in and sign PDFs.
 
 - Media:
     # Audiobookshelf, Immich, Jellyfin und Plex sind Platzhalter: ohne "href" zeigt custom.js einen

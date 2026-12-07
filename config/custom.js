@@ -16,6 +16,7 @@
   // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
   // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
   //
+  // 0.13.0 New tool Mace PDF Editor: combine, pages, forms, images/text/signature, optional Stirling-PDF backend
   // 0.12.0 New tool Mace Health (workouts, muscle heatmap, training coach, badges)
   // 0.11.0 New tool Mace Status (services, speed, updates and DNS in one view)
   // 0.10.0 Geplante NAS-Dienste als Platzhalter (Gruppen Network & Security, Monitoring, Automation & Dev), Karten ausblenden
@@ -29,7 +30,7 @@
   // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
   // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
   // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
-  const VERSION = "0.12.0";
+  const VERSION = "0.13.0";
 
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
@@ -152,7 +153,7 @@
       "Stream movies, shows and videos on any device.": "Filme, Serien und Videos auf jedem Gerät streamen.",
       "Back up, sort and share photos and videos.": "Fotos und Videos sichern, sortieren und teilen.",
       "Read your comics and ebooks from Komga.": "Comics und Ebooks aus Komga lesen.",
-      "Merge, split, rotate and edit PDFs.": "PDFs zusammenfügen, teilen, drehen und bearbeiten.",
+      "Combine, edit, fill in and sign PDFs.": "PDFs zusammenführen, bearbeiten, ausfüllen und signieren.",
       "Router, Wi-Fi and internet connection at a glance.": "Router, WLAN und Internetanschluss im Blick.",
       "Mesh repeater for Wi-Fi coverage around the house.": "Mesh-Repeater für die WLAN-Abdeckung im Haus.",
       "Secure remote access to your home network.": "Sicherer Fernzugriff auf das Heimnetz.",

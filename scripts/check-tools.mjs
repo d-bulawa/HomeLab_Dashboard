@@ -39,7 +39,8 @@ const err = (tool, msg) => errors.push(`[${tool}] ${msg}`);
 
 function walk(dir, exts, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === "node_modules" || e.name === "tests") continue;
+    // vendor/: unveränderte Fremdbibliotheken (z. B. pdf-lib, pdf.js im PDF Editor), nicht unser Stil
+    if (e.name === "node_modules" || e.name === "tests" || e.name === "vendor") continue;
     const p = path.join(dir, e.name);
     if (e.isDirectory()) walk(p, exts, out);
     else if (exts.some((x) => e.name.endsWith(x))) out.push(p);
@@ -113,7 +114,7 @@ async function smoke() {
     try { ({ chromium } = createRequire(import.meta.url)("playwright")); }
     catch { console.warn("Playwright nicht gefunden: Browser-Test übersprungen (npm i -g playwright)"); return; }
   }
-  const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp" };
+  const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".wasm": "application/wasm" };
   const server = http.createServer((req, res) => {
     const u = decodeURIComponent(new URL(req.url, "http://x").pathname);
     const p = path.join(ROOT, u.endsWith("/") ? u + "index.html" : u);
