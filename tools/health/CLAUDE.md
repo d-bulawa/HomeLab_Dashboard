@@ -23,7 +23,7 @@ Fitness and health tracker over Garmin Connect data. Three tabs (URL hash `#over
 - `js/data/mock.js`: fake backend under same-origin `/mock`, Garmin-shaped payloads, six weeks of training seeded by calendar day. `?state=empty|loading|offline|login`.
 - `js/coach/plan.js` (pure, tested): `makePlan(input, baseline(activities))`. Goals `10k | muscle | weight | fitness`, 2–5 days (fixed weekday slots, key session at the weekend), 4/8/12 weeks, phases base/build/recovery (every 4th week)/final. Text is stored as `L(text, vars)` and translated at render/export with `tx()` from `i18n.js` (vars may be `L` themselves). Only the input is stored (`hl-plan`), the plan is regenerated (follows language and current baseline).
 - `js/coach/ics.js` (tested): RFC 5545, floating local times, CRLF, folding by UTF-8 octets, `X-WR-CALNAME:Sport`.
-- `js/ui/*`: `header.js` (tabs in `m-center`, own row on phones), `overview.js`, `body.js` (SVG figures from rounded shapes, `data-level` fills), `coach.js` (form draft survives redraws), `achievements.js`, `common.js` (activity card, state bodies), `profile.js`, `popover.js` (prefix `hl`), `dom.js` (icons).
+- `js/ui/*`: `header.js` (tabs in `m-center`, own row on phones), `overview.js`, `body.js` (gender-neutral front/back figures: tapered `limb()` paths, left half mirrored by `mirrorPath`, silhouette drawn twice (outline layer, fill layer) so parts merge; muscle plates with `data-level` fills), `coach.js` (form draft survives redraws), `achievements.js`, `common.js` (activity card, state bodies), `profile.js`, `popover.js` (prefix `hl`), `dom.js` (icons).
 - `js/settings.js`: `localStorage` keys `hl-api-url`, `hl-api-key`, `hl-weeks`, `hl-pins` (snapshots, survive the six-week window), `hl-plan`.
 
 ## Rules

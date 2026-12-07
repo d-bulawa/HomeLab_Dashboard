@@ -64,13 +64,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .hl-heathead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .hl-bodyfig { margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .hl-body { display: block; width: 100%; max-height: 420px; }
-.hl-bodybase { fill: var(--surface-2); stroke: var(--line); stroke-width: 1; }
-.hl-zone { fill: var(--surface-2); stroke: var(--border); stroke-width: 1; transition: opacity .15s ease; cursor: default; }
+.hl-bodyoutline { fill: var(--border); stroke: var(--border); stroke-width: 2.4; stroke-linejoin: round; }
+.hl-bodybase { fill: var(--surface-2); stroke: none; }
+.hl-zone { fill: color-mix(in srgb, var(--text) 8%, var(--surface-2)); stroke: var(--surface); stroke-width: 1.2; stroke-linejoin: round; transition: opacity .15s ease; cursor: default; }
 .hl-zone[data-level="1"], .hl-legend i[data-level="1"], .hl-zones i[data-level="1"] { fill: color-mix(in srgb, var(--accent) 22%, var(--surface-2)); background: color-mix(in srgb, var(--accent) 22%, var(--surface-2)); }
 .hl-zone[data-level="2"], .hl-legend i[data-level="2"], .hl-zones i[data-level="2"] { fill: color-mix(in srgb, var(--accent) 48%, var(--surface-2)); background: color-mix(in srgb, var(--accent) 48%, var(--surface-2)); }
 .hl-zone[data-level="3"], .hl-legend i[data-level="3"], .hl-zones i[data-level="3"] { fill: color-mix(in srgb, var(--accent) 78%, var(--surface-2)); background: color-mix(in srgb, var(--accent) 78%, var(--surface-2)); }
 .hl-zone[data-level="4"], .hl-legend i[data-level="4"], .hl-zones i[data-level="4"] { fill: var(--accent-deep); background: var(--accent-deep); }
-.hl-zone[data-level="0"] { fill: var(--surface-2); }
+.hl-zone[data-level="0"] { fill: color-mix(in srgb, var(--text) 8%, var(--surface-2)); }
+.hl-bodyline { fill: none; stroke: var(--border); stroke-width: 1; stroke-linecap: round; opacity: .7; pointer-events: none; }
 .hl-zone:hover { stroke: var(--text); stroke-width: 2; }
 .hl-bodycap { display: grid; grid-template-columns: 1fr 1fr; text-align: center; font: 600 11px/1.2 var(--font-sans); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 .hl-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; font: 500 11.5px/1.2 var(--font-sans); color: var(--text-2); }
