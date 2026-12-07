@@ -4,6 +4,7 @@
 import { initLang, initTheme, applyTheme, t } from "./i18n.js";
 import * as S from "./settings.js";
 import { createStore } from "./store.js";
+import { VERSION } from "./version.js";
 import { loadAll } from "./data/sources.js";
 import { createMockTransport, MOCK_CONFIG } from "./data/mock.js";
 import { h, clear } from "./ui/dom.js";
@@ -28,6 +29,7 @@ async function loadConfig() {
 async function start() {
   initLang();
   initTheme();
+  document.body.append(h("div", { class: "st-verbadge", "aria-hidden": "true", title: `Mace Status ${VERSION}` }, `v${VERSION}`));
   const config = await loadConfig();
   const mock = MOCK_PARAM || config.demo === true;
   const fake = mock ? createMockTransport({ state: params.get("state") || "" }) : null;

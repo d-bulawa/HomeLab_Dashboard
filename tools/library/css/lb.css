@@ -112,6 +112,8 @@ img { transition: opacity .2s ease; }
 .lb-pfields { display: flex; flex-direction: column; gap: 6px; }
 .lb-pfield { padding: 0 12px; }
 .lb-endrow { display: flex; justify-content: flex-end; padding: 6px 12px 4px; }
+/* version number, bottom right of the screen (like the other tools; hidden on phones) */
+.lb-verbadge { position: fixed; right: 12px; bottom: 5px; z-index: 1; font: 500 10px/1 var(--font-sans); letter-spacing: .04em; color: var(--text-2); opacity: .55; pointer-events: none; user-select: none; }
 .lb-version { margin: 6px 12px 2px; font: 500 11px/1.2 var(--font-sans); color: var(--muted); text-align: right; }
 .lb-filterpanel { display: flex; flex-direction: column; gap: 4px; }
 .lb-filtersec { display: flex; flex-direction: column; gap: 8px; padding: 8px 8px 10px; border-bottom: 1px solid var(--line); }
@@ -220,6 +222,7 @@ img { transition: opacity .2s ease; }
 
 /* ── phones ── */
 @media (max-width: 760px) {
+  .lb-verbadge { display: none; }
   .lb-header { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand actions" "tabs tabs"; row-gap: 10px; padding: 10px 12px; min-height: 0; }
   .lb-header .m-brand { grid-area: brand; --t: 19px; --s: 12px; }
   .lb-header .m-actions { grid-area: actions; gap: 8px; }

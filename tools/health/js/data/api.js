@@ -45,6 +45,7 @@ export function createClient(cfg, { transport = fetch, timeoutMs = 10000 } = {})
     records: () => call("/api/records"),
     daily: (now = Date.now()) => call(`/api/daily?date=${ymd(now)}`),
     refine: (body) => call("/api/coach/refine", { method: "POST", body }),
+    plan: (body) => call("/api/coach/plan", { method: "POST", body }),
   };
 }
 

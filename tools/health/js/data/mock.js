@@ -3,6 +3,8 @@
 // seeded by calendar day (stable within a day, about six weeks of training).
 // ?state=empty (account without activities) | loading (never answers) | offline (backend unreachable) | login (no Garmin session).
 
+import { makePlan } from "../coach/plan.js";
+
 export const MOCK_BASE = "/mock";
 export const MOCK_CONFIG = { url: MOCK_BASE, key: "" };
 
@@ -98,6 +100,11 @@ const NOTES = {
   de: "Beispielantwort: Der Plan passt zum Ziel. Die lockeren Einheiten wirklich locker halten und eine Einheit lieber verschieben als ausfallen lassen, wenn die Woche voll wird.",
 };
 
+const NOTES_PLAN = {
+  en: "Sample answer for \"{goal}\": this demo builds the plan from rules. With the backend, an AI writes it for your exact goal.",
+  de: "Beispielantwort für \"{goal}\": Diese Demo baut den Plan nach Regeln. Mit dem Backend schreibt ihn eine KI für genau dieses Ziel.",
+};
+
 const json = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
 
 export function createMockTransport({ state = "", now: fixed } = {}) {
@@ -117,6 +124,14 @@ export function createMockTransport({ state = "", now: fixed } = {}) {
     if (path === "/api/coach/refine" && init.method === "POST") {
       const body = JSON.parse(init.body || "{}");
       return json({ note: NOTES[body.lang] || NOTES.en });
+    }
+    if (path === "/api/coach/plan" && init.method === "POST") {
+      // Stand-in for the LLM: a rule-based plan that roughly matches the text, plus a canned note.
+      const body = JSON.parse(init.body || "{}");
+      const txt = String(body.goal || "").toLowerCase();
+      const goal = /run|lauf|10 ?k|marathon/.test(txt) ? "10k" : /muscle|muskel|arm|bizeps|biceps|strength|kraft/.test(txt) ? "muscle" : /weight|abnehm|kilo/.test(txt) ? "weight" : "fitness";
+      const plan = makePlan({ goal, focus: /bizeps|biceps|arm/.test(txt) ? ["arms"] : [], days: body.days, weeks: body.weeks, start: body.start, time: body.time });
+      return json({ plan, note: (NOTES_PLAN[body.lang] || NOTES_PLAN.en).replace("{goal}", String(body.goal || "").slice(0, 120)) });
     }
     return json({ error: "not found" }, 404);
   };

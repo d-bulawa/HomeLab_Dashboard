@@ -1,9 +1,10 @@
 // Plan generator (deterministic, phases, weekdays) and the .ics export.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { makePlan, baseline, phaseOf, nextMonday, sessionCount, parseYmd } from "../js/coach/plan.js";
+import { makePlan, baseline, phaseOf, nextMonday, sessionCount, parseYmd, normalizeCustomPlan } from "../js/coach/plan.js";
 import { buildIcs, fold, escapeText } from "../js/coach/ics.js";
 
+globalThis.location ??= new URL("https://dashboard.example/");   // net.js resolves addresses against the page origin
 const text = (x) => (typeof x === "string" ? x : Object.entries(x.vars || {}).reduce((s, [k, v]) => s.split(`{${k}}`).join(typeof v === "object" ? v.s : v), x.s));
 
 test("nextMonday", () => {
@@ -72,4 +73,55 @@ test("ics: escaping, folding by octets, events with floating local time", () => 
   assert.match(ics, /DTSTART:20261208T181500\r\n/);                  // Tuesday 18:15, no zone
   assert.match(ics, /DTSTAMP:20261206T120000Z/);
   assert.ok(ics.endsWith("END:VCALENDAR\r\n"));
+});
+
+test("custom plan from the AI coach is checked and cleaned", () => {
+  const input = { goal: "custom", text: "Ski season", days: 3, weeks: 4, start: "2026-12-07", time: "07:00" };
+  assert.equal(normalizeCustomPlan(null, input), null);
+  assert.equal(normalizeCustomPlan({ weeks: [{ sessions: [] }] }, input), null);
+  const p = normalizeCustomPlan({ weeks: [
+    { phase: "bogus", sessions: [
+      { kind: "strength", title: "Legs", minutes: 9999, exercises: [{ name: "Squat", sets: "3", reps: 12 }, { name: "Wall Sit", sets: 2, reps: "45 s", steps: ["a", 7] }, { name: "" }] },
+      { kind: "<script>", title: "", minutes: "x", date: "2026-12-01" },
+      { kind: "run", title: "Easy Run", date: "2026-12-10" },
+    ] },
+    { sessions: [{ kind: "cardio", title: "Intervals", minutes: 30 }] },
+  ] }, input);
+  assert.equal(p.goal, "custom");
+  assert.equal(p.weeks.length, 2);
+  const [a, b] = p.weeks[0].sessions;
+  assert.equal(p.weeks[0].sessions.length, 2, "session before the start date dropped");
+  assert.equal(a.date, "2026-12-07");
+  assert.equal(a.time, "07:00");
+  assert.equal(a.minutes, 300);
+  assert.deepEqual(a.exercises, [{ name: "Squat", sets: 3, reps: 12 }, { name: "Wall Sit", sets: 2, reps: "45 s", steps: ["a", "7"] }]);
+  assert.equal(b.date, "2026-12-10");
+  assert.ok(["base", "build", "recovery", "final"].includes(p.weeks[0].phase));
+  assert.ok(p.weeks[1].sessions[0].date >= "2026-12-14");
+});
+
+test("every exercise of the rule-based plans has a guide with steps and figures", async () => {
+  const { EXERCISES } = await import("../js/coach/exercises.js");
+  for (const goal of ["10k", "muscle", "weight", "fitness"]) {
+    for (const focus of [["arms"], ["chest"], ["back"], ["shoulders"], ["legs"], ["core"]]) {
+      const plan = makePlan({ goal, focus, days: 5, weeks: 4, start: "2026-12-07", time: "18:00" }, baseline([]));
+      for (const s of plan.weeks.flatMap((w) => w.sessions)) for (const e of s.exercises || []) {
+        const g = EXERCISES[e.name.s];
+        assert.ok(g, `guide for ${e.name.s}`);
+        assert.equal(g.steps.length, 3);
+        assert.ok(g.poses.length >= 1 && g.zones.length >= 1);
+      }
+    }
+  }
+});
+
+test("mock plans a custom goal", async () => {
+  const { createMockTransport, MOCK_CONFIG } = await import("../js/data/mock.js");
+  const { createClient } = await import("../js/data/api.js");
+  const client = createClient(MOCK_CONFIG, { transport: createMockTransport({ now: new Date(2026, 11, 6, 12) }).transport, timeoutMs: Infinity });
+  const res = await client.plan({ goal: "Stronger biceps for climbing", days: 3, weeks: 4, start: "2026-12-07", time: "18:00", lang: "en" });
+  const p = normalizeCustomPlan(res.plan, { days: 3, start: "2026-12-07", time: "18:00" });
+  assert.equal(p.weeks.length, 4);
+  assert.ok(p.weeks[0].sessions.some((s) => s.exercises?.some((e) => text(e.name) === "Biceps Curl")));
+  assert.match(res.note, /climbing/);
 });

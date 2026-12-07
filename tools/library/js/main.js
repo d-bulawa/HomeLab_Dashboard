@@ -5,6 +5,7 @@
 import { initLang, initTheme, applyTheme, t } from "./i18n.js";
 import * as S from "./settings.js";
 import { createStore } from "./store.js";
+import { VERSION } from "./version.js";
 import { KomgaClient } from "./data/komga-client.js";
 import { createMockKomga } from "./data/mock-server.js";
 import { assignTabs, normalizeView } from "./logic/catalog.js";
@@ -36,6 +37,7 @@ function deviceId() {
 async function start() {
   initLang();
   initTheme();
+  document.body.append(h("div", { class: "lb-verbadge", "aria-hidden": "true", title: `Mace Library ${VERSION}` }, `v${VERSION}`));
   const config = await loadConfig();
   const mock = MOCK_PARAM || config.demo === true;
   const conn = {

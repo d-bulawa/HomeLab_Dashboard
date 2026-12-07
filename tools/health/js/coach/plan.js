@@ -163,3 +163,43 @@ export function makePlan(input, base = baseline()) {
 const structuredCloneSafe = (x) => JSON.parse(JSON.stringify(x));
 
 export const sessionCount = (plan) => plan.weeks.reduce((s, w) => s + w.sessions.length, 0);
+
+// ── plans from the AI coach (custom goals) ─────────────────────────────────
+const KINDS = ["run", "ride", "swim", "walk", "hike", "row", "yoga", "strength", "cardio", "mobility", "other"];
+const PHASES = Object.keys(PHASE_LABEL);
+const text = (x, max = 300) => (x && typeof x === "object" && typeof x.s === "string" ? x : String(x ?? "").trim().slice(0, max));
+
+/**
+ * Check and clean a plan the backend's LLM produced for a free-text goal, so the page never renders
+ * unchecked data: known kinds and phases only, dates as YYYY-MM-DD, sane numbers, capped lengths.
+ * Returns null when nothing usable is left. Missing dates are filled from the start date and weekday slots.
+ */
+export function normalizeCustomPlan(raw, input) {
+  const weeksIn = Array.isArray(raw?.weeks) ? raw.weeks.slice(0, 16) : [];
+  const start = parseYmd(input.start || nextMonday());
+  const monday = new Date(start);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const time = /^\d\d:\d\d$/.test(input.time || "") ? input.time : "18:00";
+  const weeks = weeksIn.map((w, i) => {
+    const list = (Array.isArray(w?.sessions) ? w.sessions : []).slice(0, 7);
+    const slots = SLOTS[clamp(list.length, 2, 5)] || [0, 1, 2, 3, 4, 5, 6];
+    const sessions = list.map((s, k) => {
+      let date = /^\d{4}-\d\d-\d\d$/.test(s?.date || "") ? s.date : null;
+      if (!date) { const d = new Date(monday); d.setDate(d.getDate() + i * 7 + (slots[k] ?? k)); date = ymd(d); }
+      const exercises = (Array.isArray(s?.exercises) ? s.exercises : []).slice(0, 10).map((e) => ({
+        name: text(e?.name, 80), sets: clamp(Math.round(Number(e?.sets) || 0), 0, 10) || null, reps: Number.isFinite(Number(e?.reps)) ? clamp(Math.round(Number(e.reps)), 0, 100) || null : String(e?.reps ?? "").trim().slice(0, 12) || null,
+        ...(Array.isArray(e?.steps) ? { steps: e.steps.slice(0, 5).map((x) => String(x).slice(0, 200)) } : {}),
+      })).filter((e) => e.name && (typeof e.name !== "string" || e.name.length));
+      return {
+        date, time,
+        kind: KINDS.includes(s?.kind) ? s.kind : "other",
+        title: text(s?.title, 80) || L("Workout"),
+        minutes: clamp(Math.round(Number(s?.minutes) || 30), 5, 300),
+        detail: text(s?.detail),
+        ...(exercises.length ? { exercises } : {}),
+      };
+    }).filter((s) => s.date >= ymd(start));
+    return { no: i + 1, phase: PHASES.includes(w?.phase) ? w.phase : phaseOf(i, weeksIn.length), sessions };
+  }).filter((w) => w.sessions.length);
+  return weeks.length ? { goal: "custom", focus: [], days: Number(input.days) || 3, start: ymd(start), weeks } : null;
+}

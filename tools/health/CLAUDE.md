@@ -1,11 +1,11 @@
 # CLAUDE.md · Mace Health
 
-Loaded when you work in `tools/health/`. Repo-wide rules (tokens only from `tools/design`, UI text English + German dictionary, `node scripts/check-tools.mjs health` before pushing) are in the root `CLAUDE.md`. Class prefix `hl-`, version in `js/version.js` (bump with `?v=` in `index.html`). The title "Mace Health" is a literal English string, never `t()`.
+Loaded when you work in `tools/health/`. Repo-wide rules (tokens only from `tools/design`, UI text English + German dictionary, `node scripts/check-tools.mjs health` before pushing) are in the root `CLAUDE.md`. Class prefix `hl-`, version in `js/version.js` (bump with `?v=` in `index.html`; shown bottom right as `.hl-verbadge`, hidden on phones). The title "Mace Health" is a literal English string, never `t()`.
 
 Fitness and health tracker over Garmin Connect data. Three tabs (URL hash `#overview`, `#coach`, `#achievements`):
 
 - **Overview:** week KPIs plus today's daily summary; recent workouts as cards on the left (pin button); body silhouette front/back on the right with a heatmap of muscle zones over 2/4/6 weeks (`hl-weeks`).
-- **Coach:** goal form → rule-based plan → `.ics` download for the calendar "Sport"; "Refine with AI" only when the backend reports `llm: true`, and it only adds a note (`hl-plan.note`), never replaces sessions.
+- **Coach:** goal form → rule-based plan → `.ics` download for the calendar "Sport"; "Refine with AI" only when the backend reports `llm: true`, and it only adds a note (`hl-plan.note`), never replaces sessions. The goal chip "Custom Goal" (free text) is enabled only with `llm: true` (otherwise disabled with a hint): the backend's LLM writes the whole plan (`POST /api/coach/plan`), the tool cleans it with `normalizeCustomPlan` and stores it as `hl-plan.custom` (custom plans are not regenerated). Every session of a plan is a button that opens the exercise guide (`ui/session.js`, bottom sheet; centered on desktop): per exercise a start/end line figure, sets × reps, trained zones and three steps; runs/cardio/mobility get general tips (`KIND_TIPS`).
 - **Achievements:** Garmin badges (earned and in progress), personal records, six-week totals, weeks-in-a-row streak, pinned workouts.
 
 ## Decisions (2026-12-06, from the user)
@@ -22,6 +22,8 @@ Fitness and health tracker over Garmin Connect data. Three tabs (URL hash `#over
 - `js/data/muscles.js` (pure, tested): 12 `ZONES`, `TYPE_ZONES` (activity type → weights), `EXERCISE_ZONES` (Garmin exercise category → weights), `zonesOf`, `heat(activities, { now, days })` = minutes × weight with a 14-day half-life, levels 0..4 relative to the top zone.
 - `js/data/mock.js`: fake backend under same-origin `/mock`, Garmin-shaped payloads, six weeks of training seeded by calendar day. `?state=empty|loading|offline|login`.
 - `js/coach/plan.js` (pure, tested): `makePlan(input, baseline(activities))`. Goals `10k | muscle | weight | fitness`, 2–5 days (fixed weekday slots, key session at the weekend), 4/8/12 weeks, phases base/build/recovery (every 4th week)/final. Text is stored as `L(text, vars)` and translated at render/export with `tx()` from `i18n.js` (vars may be `L` themselves). Only the input is stored (`hl-plan`), the plan is regenerated (follows language and current baseline).
+- `js/coach/exercises.js`: the exercise guide, keyed by the English exercise name used in `plan.js` (a test checks every plan exercise has an entry): `zones`, one or two `poses` (joint angles + hip position), `props` (dumbbell, bench, bar, cable … from `ui/figure.js`, injected by `useProps` so the module stays DOM-free) and three steps as `L()`. Adding an exercise to `plan.js` needs an entry here plus German strings.
+- `js/ui/figure.js`: line-art man from a pose (forward kinematics, two-bone IK for hands/feet on targets), `exerciseFigure(ex, label)` draws start and end side by side (viewBox 240×150). Colours via `hl-fx-*` classes (tokens only). `js/ui/geom.js`: shared path helpers (`limb`, `oval`, `mirrorPath`) for `body.js` and `figure.js`.
 - `js/coach/ics.js` (tested): RFC 5545, floating local times, CRLF, folding by UTF-8 octets, `X-WR-CALNAME:Sport`.
 - `js/ui/*`: `header.js` (tabs in `m-center`, own row on phones), `overview.js`, `body.js` (gender-neutral front/back figures: tapered `limb()` paths, left half mirrored by `mirrorPath`, silhouette drawn twice (outline layer, fill layer) so parts merge; muscle plates with `data-level` fills), `coach.js` (form draft survives redraws), `achievements.js`, `common.js` (activity card, state bodies), `profile.js`, `popover.js` (prefix `hl`), `dom.js` (icons).
 - `js/settings.js`: `localStorage` keys `hl-api-url`, `hl-api-key`, `hl-weeks`, `hl-pins` (snapshots, survive the six-week window), `hl-plan`.
@@ -44,6 +46,7 @@ All JSON, optional `Authorization: Bearer <hl-api-key>`, CORS for the dashboard 
 | `GET /api/records` | `get_personal_record()` | raw list |
 | `GET /api/daily?date=` | `get_stats(date)` | raw object |
 | `POST /api/coach/refine` | LLM of the backend | body `{ goal, focus, days, weeks, notes, baseline, lang, sessions[] }` → `{ note }` |
+| `POST /api/coach/plan` | LLM of the backend | custom goal: body `{ goal (free text), days, weeks, start, time, baseline, lang }` → `{ plan: { weeks: [{ phase?, sessions: [{ date?, kind, title, minutes, detail, exercises?: [{ name, sets, reps, steps? }] }] }] }, note? }`; `kind` from `run ride swim walk hike row yoga strength cardio mobility other`, exercise names that match `EXERCISES` get the figure guide, others show their own `steps` |
 | later | CalDAV (iCloud app-specific password in the backend), Garmin workout scheduling | for direct calendar sync |
 
 ## Garmin fields assumed and NOT yet verified
