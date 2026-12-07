@@ -193,6 +193,9 @@ html, body {
   letter-spacing: -0.015em;
   text-shadow: 0 1px 6px rgba(0, 0, 0, .5);
 }
+/* Bild bringt den Namen selbst mit (CONFIG.titledImages): kein Titel, kein Verlauf */
+.np-hero.np-hero-titled::after,
+.np-hero.np-hero-titled .np-hero-title { display: none; }
 .np-hero-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Platzhalter-Karte (noch ohne Ziel): Marker oben links, Bild leicht zurückgenommen */
 .np-hero-ph {
