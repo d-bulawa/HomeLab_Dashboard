@@ -333,3 +333,16 @@ button.mn-cattag[data-manual="true"]::after { content: ""; display: inline-block
   .mn-header .m-actions .mn-bell { width: 38px; height: 38px; }
   .mn-alertacts { width: 100%; }
 }
+
+/* ── sharing ── */
+.mn-access { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.mn-access .m-hint { min-width: 0; overflow-wrap: anywhere; }
+.mn-share { display: flex; flex-direction: column; gap: var(--space-3); padding: 8px 4px 4px; }
+.mn-share > * { margin-left: 8px; margin-right: 8px; }
+.mn-share .mn-pnote { padding: 0; }
+.mn-share .mn-form { padding: var(--space-3) 0 0; box-shadow: none; border: 0; background: transparent; }
+.mn-share .mn-rule .m-select { flex: 0 0 auto; }
+.mn-share .mn-rule { flex-wrap: nowrap; padding-left: 8px; padding-right: 0; }
+.mn-share .mn-rulewhat { flex: 1 1 80px; }
+.mn-share .mn-rule .m-select { width: auto; min-width: 130px; }
+.mn-share .mn-rule:first-child { border-top: 0; }

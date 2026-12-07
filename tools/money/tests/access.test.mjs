@@ -32,3 +32,19 @@ test("strangers can do nothing, owners everything", () => {
   assert.equal(server.can(server.roleOf(a, "ben"), "write"), true);
   assert.equal(server.can(server.roleOf(a, "ben"), "share"), false);
 });
+
+import { nextShares, candidates, people } from "../js/model/sharing.js";
+
+test("sharing helpers build the next shares map and the list of people to add", () => {
+  const shares = { ben: "edit" };
+  assert.deepEqual(nextShares(shares, "cem", "read"), { ben: "edit", cem: "read" });
+  assert.deepEqual(nextShares(shares, "ben", "read"), { ben: "read" });
+  assert.deepEqual(nextShares(shares, "ben", null), {});
+  assert.deepEqual(shares, { ben: "edit" }, "the old map is not changed");
+  assert.throws(() => nextShares(shares, "x", "owner"));
+  const users = [{ id: "anna", name: "Anna" }, { id: "ben", name: "Ben" }, { id: "cem", name: "Cem" }];
+  assert.deepEqual(candidates(users, shares, "anna").map((u) => u.id), ["cem"]);
+  assert.deepEqual(people({ cem: "read", ghost: "edit", ben: "edit" }, users).map((p) => [p.name, p.role]), [["Ben", "edit"], ["Cem", "read"], ["ghost", "edit"]]);
+  // what the client offers, the server accepts
+  assert.deepEqual(server.checkShares(nextShares(shares, "cem", "read"), { owner: "anna", known: new Set(["ben", "cem"]) }), { ben: "edit", cem: "read" });
+});

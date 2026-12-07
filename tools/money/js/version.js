@@ -18,4 +18,7 @@
 // 0.4.0  Stage 4: anomalies (high booking per category, double charge, fees, price increase, new recurring
 //        cost, overdraft / low balance) with explanation, "In Order" dismissal, Alerts section in the
 //        Overview and a bell in the header.
-export const VERSION = "0.4.0";
+//
+// 0.5.0  Stage 5: sharing dialog (owner: who has access, add/remove people, role "Read Only" or "Can Edit"),
+//        owner sees the people per account; rights stay enforced by money-api.
+export const VERSION = "0.5.0";

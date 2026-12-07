@@ -4,13 +4,16 @@
 import { h, icon, btn, select, clear } from "./dom.js";
 import { t, tn } from "../i18n.js";
 import { money, date, maskIban } from "./fmt.js";
+import { openShareDialog, loadUsers } from "./sharing.js";
+import { people } from "../model/sharing.js";
 
 export const KIND_LABELS = { giro: "Checking Account", savings: "Savings Account", card: "Credit Card", depot: "Securities Account" };
 export const ROLE_LABELS = { owner: "Owner", edit: "Can Edit", read: "Read Only" };
 
 export function mountAccounts(app, root) {
   const { store } = app;
-  let adding = false, editing = null, deleting = null;
+  let adding = false, editing = null, deleting = null, users = [];
+  loadUsers(app).then((u) => { users = u; draw(); });
   const wrap = h("div", { class: "mn-accounts" });
   clear(root, wrap);
 
@@ -34,7 +37,8 @@ export function mountAccounts(app, root) {
       h("div", { class: "mn-chips" },
         h("span", { class: "m-tag" }, tn(n, "{n} booking", "{n} bookings")),
         dates.length ? h("span", { class: "m-tag" }, `${date(dates[0])} – ${date(dates[dates.length - 1])}`) : null,
-        !owner && doc.ownerName ? h("span", { class: "m-tag" }, t("Shared by {name}", { name: doc.ownerName })) : null));
+        !owner && doc.ownerName ? h("span", { class: "m-tag" }, t("Shared by {name}", { name: doc.ownerName })) : null),
+      owner ? access(doc) : null);
     const hist = (doc.statements || []).slice().sort((a, b) => (b.to || "").localeCompare(a.to || ""));
     if (hist.length) {
       el.append(h("details", { class: "mn-hist" }, h("summary", {}, tn(hist.length, "{n} imported statement", "{n} imported statements")),
@@ -51,6 +55,14 @@ export function mountAccounts(app, root) {
         btn(t("Delete"), () => { deleting = doc.id; draw(); }, { variant: "ghost", cls: "mn-small", iconName: "trash" })));
     }
     return el;
+  }
+
+  /** Who has access (owner view): names with roles, and the Share button. */
+  function access(doc) {
+    const list = people(doc.shares, users);
+    return h("div", { class: "mn-access" },
+      h("span", { class: "m-hint" }, list.length ? `${t("Shared with")}: ${list.map((p) => `${p.name} (${t(ROLE_LABELS[p.role] || "Read Only")})`).join(", ")}` : t("Not shared with anyone yet.")),
+      h("button", { type: "button", class: "m-btn mn-small", "data-variant": "ghost", "aria-haspopup": "dialog", onclick: (e) => openShareDialog(app, doc.id, e.currentTarget, users) }, icon("share", { cls: "" }), h("span", {}, t("Share"))));
   }
 
   function accountForm({ title, doc, onSave, onCancel }) {

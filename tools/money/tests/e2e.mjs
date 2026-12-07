@@ -245,6 +245,28 @@ try {
   await page.waitForSelector(".mn-empty");
   await ctx.close();
 
+  step = "sharing";
+  ({ ctx, page } = await open("?mock=1"));
+  await page.click(".mn-center .m-tab:has-text('Accounts')");
+  const giroCard = page.locator(".mn-acct:has-text('Checking (Sparkasse)')");
+  await page.waitForFunction(() => /Shared with: Partner \(Read Only\)/.test(document.querySelector(".mn-acct")?.textContent || ""));
+  await giroCard.locator(".m-btn:has-text('Share')").click();
+  await page.waitForSelector(".mn-share");
+  assert.match(await page.locator(".mn-share").textContent(), /Owner/);
+  await page.selectOption(".mn-shareadd select >> nth=0", "guest");
+  await page.selectOption(".mn-shareadd select >> nth=1", "edit");
+  await page.click(".mn-shareadd .m-btn:has-text('Share')");
+  await page.waitForFunction(() => document.querySelectorAll(".mn-share .mn-rulelist .mn-rule").length === 3);
+  await page.locator(".mn-share .mn-rule:has-text('Partner') select").selectOption("edit");
+  await page.locator(".mn-share .mn-rule:has-text('Guest') .mn-rulerm").click();
+  await page.waitForFunction(() => document.querySelectorAll(".mn-share .mn-rulelist .mn-rule").length === 2);
+  assert.equal(await page.locator(".mn-shareadd option:has-text('Guest')").count(), 1, "Guest can be added again");
+  await shot(page, "sharing");
+  await page.click(".mn-share .m-btn:has-text('Done')");
+  assert.match(await giroCard.textContent(), /Shared with: Partner \(Can Edit\)/);
+  assert.equal(await page.locator(".mn-acct:has-text('Savings') .m-btn:has-text('Share')").count(), 0, "only the owner can share");
+  await ctx.close();
+
   step = "read-only account";
   ({ ctx, page } = await open("?mock=1"));
   await page.click(".mn-center .m-tab:has-text('Accounts')");
