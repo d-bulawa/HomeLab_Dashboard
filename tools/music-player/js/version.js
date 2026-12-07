@@ -18,4 +18,6 @@
 //        multiple choice or answer by voice with points for artist and title), karaoke
 //        score (microphone voice + speech recognition per lyric line), leaderboards in
 //        this browser with the Home Assistant first name prefilled; /ma gateway in compose.
-export const VERSION = "0.5.0";
+// 0.5.1  Fullscreen playlist is an overlay (player keeps its width); karaoke and lyrics
+//        keep clear of it and wrap; karaoke fills word by word across wrapped lines.
+export const VERSION = "0.5.1";
