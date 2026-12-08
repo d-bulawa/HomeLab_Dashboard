@@ -593,17 +593,22 @@ body.np-has-weather .information-widget-weather { display: none !important; }
   -webkit-user-drag: none;
   transition: transform .18s ease, box-shadow .18s ease;
 }
-/* Tool-Icon: weiße Silhouette, halbtransparent, 30° gedreht, oben rechts angeschnitten.
-   Datei kommt aus CONFIG.favIcons (custom.js) über --np-icon; Alpha-Kanal dient als Maske. */
-.np-fav-card.np-has-icon::after {
-  content: ""; position: absolute; pointer-events: none;
-  top: -14%; right: -16%;
-  width: 70%; aspect-ratio: 1 / 1;
-  background: #fff;
-  opacity: .30;
-  -webkit-mask: var(--np-icon) center / contain no-repeat;
-          mask: var(--np-icon) center / contain no-repeat;
-  transform: rotate(30deg);
+/* Ausschnitt des Kartenbilds (custom.js setzt --np-hero): linker Teil des 2:1-Bilds mit Symbol und Titel.
+   250 % Breite = 40 % der Bildbreite füllen die Kachel; vertikal 0.1 Kachel unter der Oberkante
+   (40 % der Restfläche) schneiden. Ohne Bild bleibt der Verlauf aus .np-fav-card. */
+.np-fav-card.np-has-hero {
+  background-image: var(--np-hero);
+  background-size: 250% auto;
+  background-position: 0 40%;
+  background-repeat: no-repeat;
+  background-color: var(--np-g2, #E8590C);
+}
+/* Bild ohne eingebauten Titel (Platzhalter-Grafiken): mittiger Ausschnitt, Name bleibt darüber */
+.np-fav-card.np-has-hero:not(.np-fav-titled) { background-size: cover; background-position: center; }
+/* Titel steckt schon im Bild: kein Name, kein Glanz/Schatten darüber (Name bleibt für Screenreader) */
+.np-fav-card.np-fav-titled.np-has-hero::before { content: none; }
+.np-fav-card.np-fav-titled.np-has-hero .np-fav-name {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
 /* Glanzlicht oben links + Schatten unten (Lesbarkeit des Titels) */
 .np-fav-card::before {
@@ -774,6 +779,7 @@ body.np-drag-active * { cursor: grabbing !important; }
 /* ── 8d. Karten ausblenden (custom.js: applyHidden) ───────────────────────────── */
 /* Ausgeblendet: nur im Bearbeiten-Modus sichtbar (abgeblendet, Auge zum Wiedereinblenden).
    Platzhalter bei ausgeschaltetem Schalter "Platzhalter anzeigen" und leere Gruppen immer weg. */
+li.service[data-np-monitor],
 body:not(.np-editing) li.service[data-np-hidden],
 body:not(.np-editing) li.bookmark[data-np-hidden],
 li.service[data-np-ph-hidden],

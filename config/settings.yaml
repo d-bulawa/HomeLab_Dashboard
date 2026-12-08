@@ -32,19 +32,13 @@ quicklaunch:
 # Reihenfolge = Reihenfolge der Gruppen in services.yaml (danach bookmarks.yaml).
 # 3 Spalten passen zu den Bild-Cards. columns gilt ab Desktop-Breite; mobil stapelt Homepage automatisch.
 layout:
-  Smart Home:
-    style: row
-    columns: 3
-  Home:
+  Lifestyle:
     style: row
     columns: 3
   Media:
     style: row
     columns: 3
   Network & Security:
-    style: row
-    columns: 3
-  Monitoring:
     style: row
     columns: 3
   Automation & Dev:

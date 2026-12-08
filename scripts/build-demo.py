@@ -18,11 +18,16 @@ services = load('services.yaml') or []; bookmarks = load('bookmarks.yaml') or []
 SAMPLE = {
  ('Smart Home','Home'):'2', ('Smart Home','Lights on'):'5', ('Smart Home','Updates'):'1', ('Smart Home','Core'):'2026.11.3',
  ('Music Assistant','Playing'):'0', ('Music Assistant','Players'):'6',
- ('Studio Code Server','Version'):'5.3.0', ('Studio Code Server','Update'):'No',
+ ('Smart Home Code','Version'):'5.3.0', ('Smart Home Code','Update'):'No',
+ ('Remote Access','Version'):'1.80.0', ('Remote Access','Update'):'No',
+ ('Music Player','Playing'):'1', ('Music Player','Paused'):'0', ('Music Player','Players'):'6',
+ ('Family Tree','People'):'148', ('Family Tree','Families'):'52', ('Family Tree','Files'):'311',
+ ('Meals','Recipes'):'86', ('Meals','Planned'):'4', ('Meals','To buy'):'12',
+ ('Money','Accounts'):'3', ('Money','Bookings'):'1240', ('Money','Latest'):'Dec 5',
  ('Games','Titles'):'2061', ('Games','Hours'):'13780', ('Games','Free now'):'2', ('Games','New'):'1',
 }
 FRITZ = [('Status','Connected'),('Uptime','12d'),('Down','38 Mbit/s'),('Up','6 Mbit/s')]
-DOT = {'Smart Home':'ok','FRITZ!Box 7690':'ok','FRITZ!Repeater 3000 AX':'warn'}
+DOT = {'Smart Home':'ok','Internet':'ok','FRITZ!Repeater 3000 AX':'warn'}
 e = html.escape
 def href_of(h):
     # Demo ohne echte Adressen: nur die eigenen Tools (relativ) und öffentliche Doku-Links bleiben Links
@@ -34,7 +39,7 @@ def card(name, c):
     kp = []
     w = c.get('widget') or {}
     if w.get('type') == 'fritzbox': kp = FRITZ
-    for it in w.get('custom', []) or []:
+    for it in (w.get('custom') or []) + (w.get('mappings') or []):   # homeassistant bzw. customapi
         lab = it['label']; kp.append((lab, SAMPLE.get((name, lab), '–')))
     dot = DOT.get(name)
     tags = f'<div class="service-tags"><div class="service-tag"><div class="w-3 h-3 rounded-full {"bg-emerald-500" if dot=="ok" else "bg-orange-400"}"></div></div></div>' if dot else ''
@@ -113,7 +118,7 @@ boot = '''
         try { localStorage.setItem('theme-mode', d ? 'dark' : 'light'); } catch (e) {}
       });
     });
-    window.NP_IMAGE_BASE = 'images/tiles/'; window.NP_FAV_ICON_BASE = 'images/fav-icons/'; window.NP_LOGO = 'images/logo.png'; window.NP_VOCAB = 'images/vocab/words.json';
+    window.NP_IMAGE_BASE = 'images/tiles/'; window.NP_LOGO = 'images/logo.png'; window.NP_VOCAB = 'images/vocab/words.json';
   })();
 '''
 page = f'''<!doctype html>

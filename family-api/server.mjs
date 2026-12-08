@@ -450,6 +450,19 @@ async function handle(req, res) {
 
   if (p === "/api/whoami" && req.method === "GET") return send(res, 200, { name: user.name });
 
+  // Kennzahlen für die Dashboard-Karte (Homepage customapi): nur Anzahlen, keine Inhalte
+  if (p === "/api/summary" && req.method === "GET") {
+    const t = (await loadState()).tree || {};
+    const n = (o) => Object.keys(o || {}).length;
+    if (!MEALS) return send(res, 200, { people: n(t.people), families: n(t.unions), files: n(t.files) });
+    const today = new Date().toISOString().slice(0, 10);
+    return send(res, 200, {
+      recipes: n(t.recipes),
+      planned: Object.values(t.plan || {}).filter((e) => String(e?.date || "") >= today).length,
+      shopping: Object.values(t.shopping || {}).filter((x) => !x?.done).length,
+    });
+  }
+
   if (p === DOC.route && req.method === "GET") {
     const s = await loadState();
     return send(res, 200, JSON.stringify(s.tree), { ETag: `"${s.version}"` });

@@ -16,5 +16,8 @@ Loaded when you work in `money-api/`. Frontend: `tools/money/CLAUDE.md`. Node 22
 ## Settings
 `MONEY_PORT` (8789), `MONEY_DATA_DIR`, `MONEY_AUTH`, `MONEY_HA_URL`, `MONEY_HA_USERS`, `MONEY_ALLOWED_ORIGINS` (CORS), `MONEY_MAX_MB` (32), `MONEY_UID/GID`.
 
+## Dashboard KPIs
+`GET /api/summary` (auth like every route): `{accounts, transactions, latest}` over the accounts the caller may see, for the dashboard card KPIs (Homepage `customapi` with `HA_TOKEN`). Counts and the newest booking date only, never amounts, names or IBANs.
+
 ## Tests
 `node --test money-api/tests/rights.test.mjs` (spawns a server with several users).

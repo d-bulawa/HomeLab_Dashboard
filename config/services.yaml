@@ -10,55 +10,38 @@
 #
 # Entity-IDs in den Templates bitte einmalig in HA unter
 # Entwicklerwerkzeuge → Zustände prüfen (IDs können je Version abweichen).
-# Gruppen (Reihenfolge = settings.yaml "layout:"): Smart Home · Home · Media · Network & Security ·
-# Monitoring · Automation & Dev · NAS & Docker. Einordnung nach Nutzen, nicht nach Technik; die
+# Gruppen (Reihenfolge = settings.yaml "layout:"): Lifestyle · Media · Network & Security ·
+# Automation & Dev · NAS & Docker. Einordnung nach Nutzen, nicht nach Technik; die
 # Zuordnung der geplanten NAS-Dienste steht im README ("Gruppen und geplante Dienste").
 # Geplante Dienste sind Platzhalter (kein "href" → Marker). Go-live je Karte: "# href" einkommentieren,
 # für den Status-Punkt "server: nas" + "container: <name>" ergänzen (oder "siteMonitor:"), ggf. ein Widget.
 # Statt der Platzhalter-Karte kann ein Container seine Karte auch per Label mitbringen (README, nicht beides).
 
-- Smart Home:
-    - Smart Home:
-        icon: home-assistant.png
-        href: "{{HOMEPAGE_VAR_HA_LINK}}/home/overview"
-        description: Central control for lights, scenes and automations.
-        siteMonitor: "{{HOMEPAGE_VAR_HA_URL}}"
-        widget:
-          type: homeassistant
-          url: "{{HOMEPAGE_VAR_HA_URL}}"
-          key: "{{HOMEPAGE_VAR_HA_TOKEN}}"
-          custom:
-            - template: "{{ states.person | selectattr('state','equalto','home') | list | length }}"
-              label: Home
-            - template: "{{ states.light | selectattr('state','equalto','on') | list | length }}"
-              label: Lights on
-            - template: "{{ states.update | selectattr('state','equalto','on') | list | length }}"
-              label: Updates
-            - state: update.home_assistant_core_update
-              label: Core
-              value: "{attributes.installed_version}"
-
-    - Studio Code Server:
-        icon: visual-studio-code.png
-        href: "{{HOMEPAGE_VAR_HA_LINK}}/a0d7b954_vscode"
-        description: Edit your HA configuration and dashboards right in the browser.
-        widget:
-          type: homeassistant
-          url: "{{HOMEPAGE_VAR_HA_URL}}"
-          key: "{{HOMEPAGE_VAR_HA_TOKEN}}"
-          custom:
-            - template: "{{ state_attr('update.studio_code_server_update','installed_version') | default('–', true) }}"
-              label: Version
-            - template: "{{ 'Yes' if is_state('update.studio_code_server_update','on') else 'No' }}"
-              label: Update
-
-- Home:
+- Lifestyle:
     # Eigene Tools (tools/<name> + Backend family-api, siehe README „Mace Family“ / „Mace Meals“).
     # Gleiche Origin wie das Dashboard → teilen Sprache/Theme.
     - Family Tree:
         icon: mdi-family-tree
         href: /tools/family/index.html
         description: Family tree with photos, documents and dates.
+        # KPIs aus family-api (/api/summary, nur Zahlen). Adresse im Compose-Netz, Token = HA-Token
+        # (gilt nur mit FAMILY_AUTH=homeassistant; bei "password" das Passwort statt des Tokens).
+        widget:
+          type: customapi
+          url: "{{HOMEPAGE_VAR_FAMILY_API}}/api/summary"
+          headers:
+            Authorization: "Bearer {{HOMEPAGE_VAR_HA_TOKEN}}"
+          refreshInterval: 300000
+          mappings:
+            - field: people
+              label: People
+              format: number
+            - field: families
+              label: Families
+              format: number
+            - field: files
+              label: Files
+              format: number
 
     # Fitness und Gesundheit (tools/health): Garmin-Connect-Daten über ein eigenes Backend (geplant),
     # bis dahin nur ?mock=1. Backend-Adresse nur im Browser (Profil), siehe README „Mace Health“.
@@ -71,6 +54,23 @@
         icon: mdi-silverware-fork-knife
         href: /tools/meals/index.html
         description: Family recipes with scaling, search and photos.
+        # KPIs aus meals-api (/api/summary, nur Zahlen), Token wie bei Family Tree.
+        widget:
+          type: customapi
+          url: "{{HOMEPAGE_VAR_MEALS_API}}/api/summary"
+          headers:
+            Authorization: "Bearer {{HOMEPAGE_VAR_HA_TOKEN}}"
+          refreshInterval: 300000
+          mappings:
+            - field: recipes
+              label: Recipes
+              format: number
+            - field: planned
+              label: Planned
+              format: number
+            - field: shopping
+              label: To buy
+              format: number
 
     # Eigenes Tool Mace Money (tools/money + Container money-api): Kontoauszüge einlesen, kategorisieren,
     # auswerten. Sensible Finanzdaten liegen nur im Backend (./money-data), nie unter tools/.
@@ -78,6 +78,24 @@
         icon: mdi-wallet-outline
         href: /tools/money/index.html
         description: Statements, spending and recurring costs at a glance.
+        # KPIs aus money-api (/api/summary): nur Anzahlen und das letzte Buchungsdatum der Konten,
+        # die der Besitzer von HA_TOKEN sehen darf. Keine Beträge auf dem Dashboard.
+        widget:
+          type: customapi
+          url: "{{HOMEPAGE_VAR_MONEY_API}}/api/summary"
+          headers:
+            Authorization: "Bearer {{HOMEPAGE_VAR_HA_TOKEN}}"
+          refreshInterval: 300000
+          mappings:
+            - field: accounts
+              label: Accounts
+              format: number
+            - field: transactions
+              label: Bookings
+              format: number
+            - field: latest
+              label: Latest
+              format: date
 
     - Paperless-ngx:
         icon: paperless-ngx.png
@@ -90,13 +108,6 @@
         #   key: "{{HOMEPAGE_VAR_PAPERLESS_TOKEN}}"
         #   fields: ["total", "inbox"]
 
-    # Eigenes Tool Mace PDF (tools/pdf-editor): alles im Browser, nur Office nach PDF und
-    # Zertifikatssignatur über das optionale Backend Stirling-PDF (Compose-Profil "pdf", über das
-    # Gateway unter /pdf). Name bleibt "PDF Editor", damit gespeicherte Favoriten erhalten bleiben.
-    - PDF Editor:
-        icon: stirling-pdf.png
-        href: /tools/pdf-editor/index.html
-        description: Combine, edit, fill in and sign PDFs.
 
 - Media:
     # Audiobookshelf, Immich, Jellyfin und Plex sind Platzhalter: ohne "href" zeigt custom.js einen
@@ -110,6 +121,12 @@
         icon: audiobookshelf.png
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:13378"
         description: Listen to audiobooks and podcasts with synced progress.
+        # Go-live: Widget einkommentieren (Werte in .env)
+        # widget:
+        #   type: audiobookshelf
+        #   url: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:13378"
+        #   key: "{{HOMEPAGE_VAR_AUDIOBOOKSHELF_KEY}}"
+        #   fields: ["podcasts", "podcastsDuration", "books", "booksDuration"]
 
     - Games:
         icon: mdi-gamepad-variant-outline
@@ -137,11 +154,26 @@
         icon: immich.png
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:2283"
         description: Back up, sort and share photos and videos.
+        # Go-live: Widget einkommentieren (Werte in .env)
+        # widget:
+        #   type: immich
+        #   url: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:2283"
+        #   key: "{{HOMEPAGE_VAR_IMMICH_KEY}}"
+        #   version: 2
+        #   fields: ["users", "photos", "videos", "storage"]
 
     - Jellyfin:
         icon: jellyfin.png
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8096"
         description: Open-source media server for movies, shows and music.
+        # Go-live: Widget einkommentieren (Werte in .env)
+        # widget:
+        #   type: jellyfin
+        #   url: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8096"
+        #   key: "{{HOMEPAGE_VAR_JELLYFIN_KEY}}"
+        #   enableBlocks: true
+        #   enableNowPlaying: false
+        #   fields: ["movies", "series", "episodes", "songs"]
 
     # Eigener Comic-/Ebook-Reader (tools/library) als Client für Komga; Komga-Adresse und
     # API-Schlüssel stehen nur im Browser (Profil › Verbindung), siehe README „Mace Library“.
@@ -149,6 +181,12 @@
         icon: mdi-book-open-page-variant-outline
         href: /tools/library/index.html
         description: Read your comics and ebooks from Komga.
+        # Go-live: Widget einkommentieren (Werte in .env)
+        # widget:
+        #   type: komga
+        #   url: "{{HOMEPAGE_VAR_KOMGA_URL}}"
+        #   key: "{{HOMEPAGE_VAR_KOMGA_KEY}}"
+        #   fields: ["libraries", "series", "books"]
 
     - Music Assistant:
         icon: music-assistant.png
@@ -173,11 +211,37 @@
         icon: mdi-playlist-music
         href: /tools/music-player/index.html
         description: Browse the library, build playlists and control playback.
+        # Gleiche Quelle wie Music Assistant (HA-Integration): was gerade läuft
+        widget:
+          type: homeassistant
+          url: "{{HOMEPAGE_VAR_HA_URL}}"
+          key: "{{HOMEPAGE_VAR_HA_TOKEN}}"
+          custom:
+            - template: "{{ integration_entities('music_assistant') | select('match', 'media_player') | select('is_state', 'playing') | list | length }}"
+              label: Playing
+            - template: "{{ integration_entities('music_assistant') | select('match', 'media_player') | select('is_state', 'paused') | list | length }}"
+              label: Paused
+            - template: "{{ integration_entities('music_assistant') | select('match', 'media_player') | list | length }}"
+              label: Players
+
+    # Eigenes Tool Mace PDF (tools/pdf-editor): alles im Browser, nur Office nach PDF und
+    # Zertifikatssignatur über das optionale Backend Stirling-PDF (Compose-Profil "pdf", über das
+    # Gateway unter /pdf). Name bleibt "PDF Editor", damit gespeicherte Favoriten erhalten bleiben.
+    - PDF Editor:
+        icon: stirling-pdf.png
+        href: /tools/pdf-editor/index.html
+        description: Combine, edit, fill in and sign PDFs.
 
     - Plex:
         icon: plex.png
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:32400/web"
         description: Stream movies, shows and videos on any device.
+        # Go-live: Widget einkommentieren (Werte in .env)
+        # widget:
+        #   type: plex
+        #   url: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:32400"
+        #   key: "{{HOMEPAGE_VAR_PLEX_TOKEN}}"
+        #   fields: ["streams", "movies", "tv", "albums"]
 
     # Weitere eigene HA-Dashboards als Karten nach demselben Muster (Dateinamen aus /config/www):
     # - Media:
@@ -189,14 +253,47 @@
     #     href: "{{HOMEPAGE_VAR_HA_URL}}/local/<fitness-dashboard>.html"
     #     description: Schritte, Schlaf und Trainings aus Garmin Connect.
 
+
 - Network & Security:
     # AdGuard: Setup-Oberfläche startet auf Port 3000 (Homepage) → auf 3080 legen. Fällt das NAS aus, fällt DNS aus.
     - AdGuard Home:
         icon: adguard-home.png
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:3080"
         description: Block ads and trackers for the whole network.
+        # Go-live: Widget einkommentieren (Werte in .env)
+        # widget:
+        #   type: adguard
+        #   url: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:3080"
+        #   username: "{{HOMEPAGE_VAR_ADGUARD_USER}}"
+        #   password: "{{HOMEPAGE_VAR_ADGUARD_PASS}}"
+        #   fields: ["queries", "blocked", "filtered", "latency"]
 
-    - FRITZ!Box 7690:
+    - Dozzle:
+        icon: dozzle.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8888"
+        description: Watch live logs of all containers.
+
+    # Nur Überwachung: custom.js blendet die Karte immer aus (CONFIG.monitorOnly), der Status-Punkt
+    # meldet den Repeater aber weiter einzeln in der Glocke. Name nicht ändern (steht so in custom.js).
+    - FRITZ!Repeater 3000 AX:
+        icon: fritzbox.png
+        href: "{{HOMEPAGE_VAR_REPEATER_URL}}"
+        description: Mesh repeater for Wi-Fi coverage around the house.
+        siteMonitor: "{{HOMEPAGE_VAR_REPEATER_URL}}"
+
+    - Grafana:
+        icon: grafana.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:3003"
+        description: Long-term charts for energy, climate and fitness data.
+        # Go-live: Widget einkommentieren (Werte in .env)
+        # widget:
+        #   type: grafana
+        #   url: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:3003"
+        #   username: "{{HOMEPAGE_VAR_GRAFANA_USER}}"
+        #   password: "{{HOMEPAGE_VAR_GRAFANA_PASS}}"
+        #   fields: ["dashboards", "datasources", "totalalerts", "alertstriggered"]
+
+    - Internet:
         icon: fritzbox.png
         href: "{{HOMEPAGE_VAR_FRITZ_LINK}}"
         description: Router, Wi-Fi and internet connection at a glance.
@@ -206,50 +303,79 @@
           url: "{{HOMEPAGE_VAR_FRITZ_URL}}"
           fields: ["connectionStatus", "uptime", "down", "up"]
 
-    - FRITZ!Repeater 3000 AX:
-        icon: fritzbox.png
-        href: "{{HOMEPAGE_VAR_REPEATER_URL}}"
-        description: Mesh repeater for Wi-Fi coverage around the house.
-        siteMonitor: "{{HOMEPAGE_VAR_REPEATER_URL}}"
-
     # DSM belegt Port 80/443: einfacher ist DSMs eigener Reverse Proxy, dann entfällt diese Karte.
     - Nginx Proxy Manager:
         icon: nginx-proxy-manager.png
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:81"
         description: Reverse proxy with HTTPS certificates for your services.
+        # Go-live: Widget einkommentieren (Werte in .env)
+        # widget:
+        #   type: npm
+        #   url: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:81"
+        #   username: "{{HOMEPAGE_VAR_NPM_USER}}"
+        #   password: "{{HOMEPAGE_VAR_NPM_PASS}}"
+        #   fields: ["enabled", "disabled", "total"]
 
-    - Tailscale:
+    - Remote Access:
         icon: tailscale.png
         href: "{{HOMEPAGE_VAR_HA_LINK}}/app/a0d7b954_tailscale"
         description: Secure remote access to your home network.
+        # Tailscale-Add-on in HA: Entity-ID prüfen (HA → Einstellungen → Entitäten, "update.tailscale…")
+        widget:
+          type: homeassistant
+          url: "{{HOMEPAGE_VAR_HA_URL}}"
+          key: "{{HOMEPAGE_VAR_HA_TOKEN}}"
+          custom:
+            - template: "{{ state_attr('update.tailscale_update','installed_version') | default('–', true) }}"
+              label: Version
+            - template: "{{ 'Yes' if is_state('update.tailscale_update','on') else 'No' }}"
+              label: Update
 
+    - Smart Home:
+        icon: home-assistant.png
+        href: "{{HOMEPAGE_VAR_HA_LINK}}/home/overview"
+        description: Central control for lights, scenes and automations.
+        siteMonitor: "{{HOMEPAGE_VAR_HA_URL}}"
+        widget:
+          type: homeassistant
+          url: "{{HOMEPAGE_VAR_HA_URL}}"
+          key: "{{HOMEPAGE_VAR_HA_TOKEN}}"
+          custom:
+            - template: "{{ states.person | selectattr('state','equalto','home') | list | length }}"
+              label: Home
+            - template: "{{ states.light | selectattr('state','equalto','on') | list | length }}"
+              label: Lights on
+            - template: "{{ states.update | selectattr('state','equalto','on') | list | length }}"
+              label: Updates
+            - state: update.home_assistant_core_update
+              label: Core
+              value: "{attributes.installed_version}"
 
-    # TAK-/Meshtastic-Webseiten nutzen teils Port 5000 (kollidiert mit DSM): beim Go-live Port umlegen.
-    - TAK / Meshtastic Node:
-        icon: mdi-radio-tower
-        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8087"
-        description: Situational awareness server for ATAK clients and the mesh network.
-
-    - Vaultwarden:
-        icon: vaultwarden.png
-        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8081"
-        description: Self-hosted password manager for the family.
-
-- Monitoring:
-    - Dozzle:
-        icon: dozzle.png
-        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8888"
-        description: Watch live logs of all containers.
-
-    - Grafana:
-        icon: grafana.png
-        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:3003"
-        description: Long-term charts for energy, climate and fitness data.
+    - Smart Home Code:
+        icon: visual-studio-code.png
+        href: "{{HOMEPAGE_VAR_HA_LINK}}/a0d7b954_vscode"
+        description: Edit your HA configuration and dashboards right in the browser.
+        widget:
+          type: homeassistant
+          url: "{{HOMEPAGE_VAR_HA_URL}}"
+          key: "{{HOMEPAGE_VAR_HA_TOKEN}}"
+          custom:
+            - template: "{{ state_attr('update.studio_code_server_update','installed_version') | default('–', true) }}"
+              label: Version
+            - template: "{{ 'Yes' if is_state('update.studio_code_server_update','on') else 'No' }}"
+              label: Update
 
     - Speedtest Tracker:
         icon: speedtest-tracker.png
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8765"
         description: Track your internet speed over time.
+        # Go-live: Widget einkommentieren (Werte in .env)
+        # widget:
+        #   type: speedtest
+        #   url: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8765"
+        #   version: 2
+        #   key: "{{HOMEPAGE_VAR_SPEEDTEST_KEY}}"
+        #   fields: ["download", "upload", "ping"]
 
     # Eigene Statusseite (tools/status): Uptime Kuma, Speedtest Tracker, What's Up Docker und AdGuard in
     # einem Blick. Adressen und Schlüssel nur im Browser (Profil), siehe README „Mace Status“.
@@ -257,22 +383,57 @@
         icon: mdi-heart-pulse
         href: /tools/status/index.html
         description: Services, internet speed, updates and DNS at a glance.
+        # Go-live: Widget einkommentieren (Werte in .env)
+        # widget:
+        #   type: uptimekuma
+        #   url: "{{HOMEPAGE_VAR_KUMA_URL}}"
+        #   slug: "{{HOMEPAGE_VAR_KUMA_SLUG}}"
+        #   fields: ["up", "down", "uptime", "incident"]
+
+    # TAK-/Meshtastic-Webseiten nutzen teils Port 5000 (kollidiert mit DSM): beim Go-live Port umlegen.
+    - TAK / Meshtastic Node:
+        icon: mdi-radio-tower
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8087"
+        description: Situational awareness server for ATAK clients and the mesh network.
 
     - Uptime Kuma:
         icon: uptime-kuma.png
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:3001"
         description: Check that every service is reachable and get alerts.
+        # Go-live: Widget einkommentieren (Werte in .env)
+        # widget:
+        #   type: uptimekuma
+        #   url: "{{HOMEPAGE_VAR_KUMA_URL}}"
+        #   slug: "{{HOMEPAGE_VAR_KUMA_SLUG}}"
+        #   fields: ["up", "down", "uptime", "incident"]
+
+    - Vaultwarden:
+        icon: vaultwarden.png
+        # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:8081"
+        description: Self-hosted password manager for the family.
 
     - What's Up Docker:
         icon: whats-up-docker.png
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:3004"
         description: See which container images have updates.
+        # Go-live: Widget einkommentieren (Werte in .env)
+        # widget:
+        #   type: whatsupdocker
+        #   url: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:3004"
+        #   fields: ["monitoring", "updates"]
+
 
 - Automation & Dev:
     - Forgejo:
         icon: forgejo.png
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:3002"
         description: Own Git server for configs and dashboard code.
+        # Go-live: Widget einkommentieren (Werte in .env)
+        # widget:
+        #   type: gitea
+        #   url: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:3002"
+        #   key: "{{HOMEPAGE_VAR_FORGEJO_KEY}}"
+        #   fields: ["repositories", "issues", "pulls", "notifications"]
 
     - n8n:
         icon: n8n.png
@@ -285,11 +446,19 @@
         # href: "{{HOMEPAGE_VAR_NAS_URL_BASE}}:1880"
         description: Flow-based automation close to Home Assistant.
 
+
 - NAS & Docker:
     - Portainer:
         icon: portainer.png
         # href: "https://<host>:9443"
         description: Manage containers, stacks and logs in the browser.
+        # Go-live: Widget einkommentieren (Werte in .env)
+        # widget:
+        #   type: portainer
+        #   url: "https://<host>:9443"
+        #   env: 1
+        #   key: "{{HOMEPAGE_VAR_PORTAINER_KEY}}"
+        #   fields: ["running", "stopped", "total"]
 
     - Syncthing:
         icon: syncthing.png

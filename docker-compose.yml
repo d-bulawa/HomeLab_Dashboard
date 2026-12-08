@@ -30,6 +30,10 @@ services:
     environment:
       - PUID=${PUID:-1000}
       - PGID=${PGID:-1000}
+      # Backends der eigenen Tools im Compose-Netz (KPIs der Karten über /api/summary)
+      - HOMEPAGE_VAR_FAMILY_API=${HOMEPAGE_VAR_FAMILY_API:-http://family-api:8787}
+      - HOMEPAGE_VAR_MEALS_API=${HOMEPAGE_VAR_MEALS_API:-http://meals-api:8788}
+      - HOMEPAGE_VAR_MONEY_API=${HOMEPAGE_VAR_MONEY_API:-http://money-api:8789}
     ports:
       - "${HOMEPAGE_PORT:-3000}:3000"
     volumes:

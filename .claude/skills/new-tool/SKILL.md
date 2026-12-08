@@ -23,8 +23,8 @@ wholesale: copy the skeleton of the smallest one and read only the files named b
 - Need persistent data? Prefer the existing backend: add a collection to `family-api/server.mjs` (`DOC` table), a compose service, variables in `.env.example`, a data folder in `.gitignore`. Data never goes under `tools/` (served without login).
 
 ## 3. Integrate into the dashboard
-- Card in `config/services.yaml`, group `Home` (alphabetical; description English; name without "Mace" prefix), `href: /tools/<slug>/index.html`. Group name and layout in `settings.yaml` must still match.
-- Text of the card needs an `I18N.de` entry in `config/custom.js`; tile image `images/tiles/<slug>.svg` (slug = lowercase name, special chars → `-`); optional `CONFIG.toolColors` and `CONFIG.favIcons`.
+- Card in `config/services.yaml`, group `Lifestyle` (or the group that fits; alphabetical; description English; name without "Mace" prefix), `href: /tools/<slug>/index.html`. Group name and layout in `settings.yaml` must still match.
+- Text of the card needs an `I18N.de` entry in `config/custom.js`; card image `images/tiles/<slug>.webp` (slug = lowercase name, special chars → `-`; 1280×640, the name and a round icon baked in on the left like the other tool images, then add the name to `CONFIG.titledImages`; until there is one, a `.svg` placeholder); optional `CONFIG.toolColors`. No favorites icon: the favorites tile shows the left part of the card image automatically.
 - Public demo/Pages: allow the tool's link in `scripts/build-demo.py` (`href_of`) and copy it in `.github/workflows/tools-pages.yml` only if it works without a backend (local mode); otherwise leave it out.
 
 ## 4. Verify before pushing

@@ -2,7 +2,7 @@
 
 Loaded when you work in `tools/pdf-editor/`. Repo-wide rules (tokens only from `tools/design`, UI text English + German dictionary, tool title "Mace PDF" as a literal, relative paths, `node scripts/check-tools.mjs` before pushing) are in the root `CLAUDE.md`.
 
-Browser PDF editor, class prefix `pe-`, localStorage prefix `pe-`. Everything runs in the browser with pdf-lib (write) and pdf.js (render, read text); files never leave the device. Only Office/ODF → PDF and certificate signatures go to an **optional** Stirling-PDF backend. Dashboard card "PDF Editor" (group Home, name kept so favorites survive), `href: /tools/pdf-editor/index.html`.
+Browser PDF editor, class prefix `pe-`, localStorage prefix `pe-`. Everything runs in the browser with pdf-lib (write) and pdf.js (render, read text); files never leave the device. Only Office/ODF → PDF and certificate signatures go to an **optional** Stirling-PDF backend. Dashboard card "PDF Editor" (group Media, name kept so favorites survive), `href: /tools/pdf-editor/index.html`.
 
 ## Structure
 

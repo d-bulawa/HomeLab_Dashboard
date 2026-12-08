@@ -19,7 +19,6 @@ HomeLab_Dashboard/
 │   └── custom.js          Header (Tabs, Wetter, Suche, Hinweise, Profil mit Dark Mode + Sprache), Favoriten (Drag & Drop), Card-Bilder
 ├── images/
 │   ├── tiles/             Bilder der Service-Cards (.svg-Platzhalter, eigene Screenshots als .png)
-│   └── fav-icons/         weiße Tool-Icons für die Favoriten-Kacheln
 ├── tools/
 │   ├── design/            tokens.css + bundle.css aus dem Design System (für eigene Tools)
 │   ├── shared/            gemeinsame Module der Tools (DOM, Adressen, Sprache/Theme, Popover, Profil-Zeilen)
@@ -121,22 +120,21 @@ Container starten, Homepage neu laden, und die Karte erscheint. Das Bild dazu le
 ## Look und Cards
 
 - **Farben:** Light ist Standard: grauer Hintergrund mit sanftem Verlauf (`--bg-top` → `--bg`), weiße Cards mit großen Radien und weichen Schatten, Segment-Tabs und runde Buttons (Stil der Vorlage „Lumen Insights“). Rot (`--red`) steht ausschließlich für Warnungen (Ausfälle). Als Akzent dient eine Orange-Familie (`--accent` `#FF8A1F`, `--accent-2` `#FFB547`, `--accent-grad` für Verläufe). Dark bleibt über den Schalter im Profil-Menü erhalten (Gunmetal `#2A3439`, Akzent `#FF9F1C`). Alle Werte stehen ganz oben in `custom.css` (`:root` bzw. `html.dark`).
-- **Aufbau einer Service-Card:** oben das Bild mit dem Titel als Overlay (Klick öffnet das Tool), darunter ein Satz zum Zweck, darunter die KPI-Reihe.
+- **Aufbau einer Service-Card:** oben das Bild mit dem Titel als Overlay (Klick öffnet das Tool), darunter ein Satz zum Zweck, darunter die KPI-Reihe. Bilder, die den Namen schon enthalten (eigene Tools, Games, Smart Home, Status), stehen in `CONFIG.titledImages`: dort entfallen Titel-Overlay und dunkler Verlauf.
   - **Titel** = `name`, **One-Liner** = `description`, **KPIs** = `widget` in `services.yaml` (bei Home-Assistant-Karten bis zu 4 Werte über `custom`).
-  - **Bild:** Screenshot als `images/tiles/<slug>.png` ablegen (auch `.jpg` oder `.webp`). Der Slug ist der Name in Kleinbuchstaben mit `-` statt Sonderzeichen, z. B. `FRITZ!Box 7690` → `fritz-box-7690.png`. Ideal sind 1280×640 px (Seitenverhältnis 2:1). Ohne Screenshot erscheint der mitgelieferte `.svg`-Platzhalter. Abweichende Dateinamen trägst du in `custom.js` unter `tileImages` ein.
-  - Karten ohne Widget (Repeater, Tailscale) zeigen keine KPI-Reihe.
+  - **Bild:** Screenshot als `images/tiles/<slug>.png` ablegen (auch `.jpg` oder `.webp`). Der Slug ist der Name in Kleinbuchstaben mit `-` statt Sonderzeichen, z. B. `Smart Home Code` → `smart-home-code.png`. Ideal sind 1280×640 px (Seitenverhältnis 2:1). Ohne Screenshot erscheint der mitgelieferte `.svg`-Platzhalter. Abweichende Dateinamen trägst du in `custom.js` unter `tileImages` ein.
+  - Karten ohne Widget zeigen keine KPI-Reihe. **KPIs der eigenen Tools:** Family Tree, Meals und Money lesen `/api/summary` ihres Backends (nur Anzahlen, keine Inhalte oder Beträge) über Homepages `customapi`-Widget mit `HA_TOKEN`; die Adressen im Compose-Netz setzt `docker-compose.yml` (`HOMEPAGE_VAR_FAMILY_API` usw., in `.env` überschreibbar). Music Player und Remote Access nutzen Home Assistant. Health (noch ohne Backend) und PDF Editor (läuft nur im Browser) haben keine Daten für KPIs. Platzhalter-Karten tragen ihr Widget als Kommentar, Werte dazu stehen auskommentiert in `.env.example`.
+  - **Repeater:** Der FRITZ!Repeater hat keine sichtbare Karte mehr (`CONFIG.monitorOnly`), sein Status-Punkt meldet ihn aber weiter einzeln in der Glocke.
   - **Verlaufsfarbe:** Jedes Tool hat eine eigene Farbe (`toolColors` in `custom.js`). Sie färbt die Favoriten-Kacheln und dient als Hintergrund des Karten-Bilds. Tools ohne Eintrag bekommen automatisch einen Orange-/Bernstein-Verlauf, der aus dem Namen abgeleitet wird.
-- **Links der HA-Karten:** Sie nutzen `HOMEPAGE_VAR_HA_LINK` (Standard `http://homeassistant.local:8123`, die Adresse, die dein Browser öffnet) und die FRITZ!Box `HOMEPAGE_VAR_FRITZ_LINK` (`https://fritz.box`). Die Widgets sprechen weiter über `HA_URL`/`FRITZ_URL` (Container-Sicht, meist per IP). Beide neuen Variablen in deine `.env` übernehmen (siehe `.env.example`).
+- **Links der HA-Karten:** Sie nutzen `HOMEPAGE_VAR_HA_LINK` (Standard `http://homeassistant.local:8123`, die Adresse, die dein Browser öffnet) und die Karte Internet `HOMEPAGE_VAR_FRITZ_LINK` (`http://fritzbox.local/`). Die Widgets sprechen weiter über `HA_URL`/`FRITZ_URL` (Container-Sicht, meist per IP). Beide neuen Variablen in deine `.env` übernehmen (siehe `.env.example`).
 - **Platzhalter-Karten:** Eine Karte ohne `href` in `services.yaml` (alle geplanten NAS-Dienste, siehe unten) bekommt automatisch den Marker „Platzhalter“ und ein leicht zurückgenommenes Bild. Sobald der Dienst läuft, die auskommentierte `href`-Zeile aktivieren (für den Status-Punkt zusätzlich `server: nas` + `container: <name>` oder `siteMonitor:`, bei Bedarf ein Widget; die Zeilen stehen teils schon als Kommentar in der Karte). Wer die Karte lieber per Compose-Label mitbringen lässt (Abschnitt „NAS-Container automatisch einbinden“), löscht die Platzhalter-Karte, damit sie nicht doppelt erscheint.
 - **Gruppen und geplante Dienste:** Die Einordnung folgt dem Nutzen im Alltag, nicht der Technik. Grundlage ist die Notion-Liste „Docker-Apps & Services“ (Spalte „Im Portal“ = Karte); Dienste ohne Weboberfläche (Hyper Backup, Container Manager, Samba, Socket-Proxy, SyncLyrics) und reine Ideen bekommen keine Karte.
 
   | Gruppe | Karten | Notion-Kategorien |
   |---|---|---|
-  | Smart Home | Home Assistant, Studio Code Server | Automation (HA), Entwicklung (HA-Add-on) |
-  | Home | Family Tree, Health, Meals, Paperless-ngx, PDF Editor | Haushalt, Dokumente |
-  | Media | Audiobookshelf, Games, Immich, Jellyfin, Library, Music Assistant, Music Player, Plex | Medien |
-  | Network & Security | AdGuard Home, FRITZ!Box 7690, FRITZ!Repeater 3000 AX, Nginx Proxy Manager, Tailscale, TAK / Meshtastic Node, Vaultwarden | Netzwerk & Sicherheit, Kommunikation |
-  | Monitoring | Dozzle, Grafana, Speedtest Tracker, Uptime Kuma, What's Up Docker | Monitoring |
+  | Lifestyle | Family Tree, Health, Meals, Money, Paperless-ngx | Haushalt, Dokumente |
+  | Media | Audiobookshelf, Games, Immich, Jellyfin, Library, Music Assistant, Music Player, PDF Editor, Plex | Medien, Dokumente |
+  | Network & Security | AdGuard Home, Dozzle, Grafana, Internet (FRITZ!Box), Nginx Proxy Manager, Remote Access (Tailscale), Smart Home, Smart Home Code, Speedtest Tracker, Status, TAK / Meshtastic Node, Uptime Kuma, Vaultwarden, What's Up Docker (FRITZ!Repeater nur als Überwachung) | Netzwerk & Sicherheit, Kommunikation, Monitoring, Automation (HA) |
   | Automation & Dev | Forgejo, n8n, Node-RED | Automation, Entwicklung |
   | NAS & Docker | Portainer, Syncthing, Synology DS225+ | Management, Backup & Sync |
 
@@ -157,9 +155,8 @@ Homepage hat diese Funktionen nicht eingebaut. `custom.js` ergänzt sie, ohne Ho
 - **Hinweise (Glocke):** der Punkt erscheint nur, wenn ein Service ausfällt (rot) oder langsam ist (orange). Ein Klick listet die betroffenen Karten, Antippen springt zur Karte. Grundlage sind die Status-Punkte der Karten (`siteMonitor`/Docker).
 - **Profil-Menü:** Schalter für **Dark Mode** und **Sprache** (EN/DE). Light ist Standard (`defaultTheme` im `CONFIG`-Block), die Wahl wird pro Browser gespeichert. Der Schalter steuert Homepages eigenes Theme. Dafür darf in `settings.yaml` **kein** `theme:` gesetzt sein.
 - **Sprache:** Standard ist Englisch (`defaultLang` im `CONFIG`-Block), die Wahl wird pro Browser gespeichert. Die YAML-Dateien sind englisch. `custom.js` übersetzt Gruppen, Beschreibungen, KPI-Labels, Bookmark-Namen und die eigene Oberfläche per Wörterbuch (`I18N.de`, `STR`); eigene Uhr statt Homepages Datetime-Widget. Neuer Text in den YAML-Dateien: deutschen Eintrag in `I18N.de` ergänzen, sonst bleibt er englisch. Eingebaute Homepage-Labels (z. B. FRITZ!Box-Widget) bleiben englisch.
-- **Favoriten:** farbige Kacheln, die ganze Fläche in der Verlaufsfarbe des Tools, Titel unten mittig. Unter **Bearbeiten** erscheint ein Stern auf jeder Karte. Antippen fügt die Karte hinzu oder entfernt sie, das ✕ entfernt sie direkt. Neue Favoriten landen am Ende der Leiste. Das **Auge** daneben blendet die Karte aus (siehe „Karten ausblenden“).
+- **Favoriten:** quadratische Kacheln mit einem Ausschnitt des Kartenbilds. Bei Bildern mit eingebautem Titel (`titledImages`) ist das der linke Teil mit Symbol und Name, ohne extra Text; bei den übrigen ein mittiger Ausschnitt mit dem Namen unten. Solange kein Bild geladen ist, zeigt die Kachel die Verlaufsfarbe des Tools. Eigene Favoriten-Icons gibt es nicht mehr. Unter **Bearbeiten** erscheint ein Stern auf jeder Karte. Antippen fügt die Karte hinzu oder entfernt sie, das ✕ entfernt sie direkt. Neue Favoriten landen am Ende der Leiste. Das **Auge** daneben blendet die Karte aus (siehe „Karten ausblenden“).
 - **Sortieren per Drag & Drop:** Erst **Bearbeiten** klicken, dann die Kachel mit Maus oder Finger an die gewünschte Stelle ziehen (außerhalb des Bearbeiten-Modus öffnet ein Klick das Tool und Scrollen bleibt ungestört). Per Tastatur verschiebt **Alt + Pfeiltaste** die fokussierte Kachel. Die Reihenfolge wird pro Browser gespeichert.
-- **Icons in den Kacheln:** Die Kacheln sind quadratisch. Ein Icon erscheint als halbtransparente weiße Silhouette (30° gedreht, oben rechts angeschnitten). Die Zuordnung steht in `custom.js` unter `favIcons` (Name → Dateiname), die Dateien liegen als PNG mit Alpha-Kanal in `images/fav-icons/`. Tools ohne Eintrag (z. B. FRITZ!Box) bleiben ohne Icon.
 - **Startauswahl** und Titel stehen im `CONFIG`-Block am Anfang von `custom.js` (`defaultFavorites`, exakte Namen aus den YAML-Dateien).
 
 ---
@@ -272,7 +269,7 @@ Empfehlung: **Tailscale Serve** (nicht Funnel). Die Dienste bekommen echte HTTPS
 
 Unten rechts steht klein die Version der Toolbox-Seite (`VERSION` oben in `config/custom.js`, wie bei den Tools). Sie steht auch in der Demo auf GitHub Pages und zählt automatisch hoch (0.MINOR.PATCH, Verlauf im Kommentar darüber):
 
-- **Automatisch:** Der Git-Hook `.githooks/pre-commit` erhöht PATCH, sobald ein Commit Dashboard-Dateien enthält (`config/custom.*`, die YAML-Dateien, `images/tiles|fav-icons|vocab`, Logo). Aktivieren einmalig mit `git config core.hooksPath .githooks`; Claude-Sessions machen das selbst (`.claude/settings.json`).
+- **Automatisch:** Der Git-Hook `.githooks/pre-commit` erhöht PATCH, sobald ein Commit Dashboard-Dateien enthält (`config/custom.*`, die YAML-Dateien, `images/tiles|vocab`, Logo). Aktivieren einmalig mit `git config core.hooksPath .githooks`; Claude-Sessions machen das selbst (`.claude/settings.json`).
 - **Neue Kachel, neues Tool oder neue Funktion:** vor dem Commit `node scripts/bump-version.mjs minor "Text"`. Der Hook lässt eine schon erhöhte Version in Ruhe.
 - **Sicherheitsnetz:** `node scripts/bump-version.mjs --check` (läuft auch in GitHub Actions, `check.yml`) schlägt fehl, wenn Dashboard-Dateien ohne Versionssprung geändert wurden.
 

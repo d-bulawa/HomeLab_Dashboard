@@ -10,6 +10,7 @@
 //   GET  /api/health                      no auth: { ok, auth, version }
 //   GET  /api/whoami                      { id, name }
 //   GET  /api/users                       other users who have signed in once (for sharing): [{ id, name }]
+//   GET  /api/summary                     counts for the dashboard card (accounts, bookings, latest date)
 //   GET  /api/accounts                    accounts the user may see, with their role
 //   POST /api/accounts                    create (the user becomes the owner)
 //   GET  /api/accounts/:id                the account with bookings (ETag = version); shares only for the owner
@@ -199,6 +200,21 @@ async function handle(req, res) {
   if (p === "/api/users" && req.method === "GET") {
     knownUsers ||= await readJson(USERS, {});
     return send(res, 200, Object.entries(knownUsers).filter(([id]) => id !== user.id).map(([id, u]) => ({ id, name: u.name })));
+  }
+
+  // Kennzahlen für die Dashboard-Karte (Homepage customapi): nur Anzahlen und das letzte Buchungsdatum
+  // der Konten, die dieser Benutzer sehen darf; keine Beträge, Namen oder IBANs
+  if (p === "/api/summary" && req.method === "GET") {
+    let accounts = 0, transactions = 0, latest = null;
+    for (const n of await fs.readdir(ACCOUNTS)) {
+      if (!n.endsWith(".json")) continue;
+      const a = await readJson(path.join(ACCOUNTS, n), null);
+      if (!a || roleOf(a, user.id) === "none") continue;
+      const st = stats(a);
+      accounts += 1; transactions += st.count;
+      if (st.to && (!latest || st.to > latest)) latest = st.to;
+    }
+    return send(res, 200, { accounts, transactions, latest });
   }
 
   if (p === "/api/accounts" && req.method === "GET") {

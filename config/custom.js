@@ -16,6 +16,7 @@
   // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
   // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
   //
+  // 0.15.0 Umbau: Gruppen Lifestyle/Media/Network & Security (Monitoring und Smart Home aufgelöst), Karten Internet, Remote Access, Smart Home Code; Repeater nur noch überwacht; KPIs für Family Tree, Meals, Money (/api/summary), Music Player, Remote Access; Status-Bild; Favoriten zeigen einen Ausschnitt des Kartenbilds statt eigener Icons
   // 0.14.6 Library und PDF Editor: neue Bilder mit eingebautem Titel, Titel-Overlay ausgeblendet
   // 0.14.5 Smart Home (vorher Home Assistant), Games, Music Player: neue Bilder mit eingebautem Titel, Titel-Overlay ausgeblendet
   // 0.14.4 Family-Tree-Card: neues Bild mit eingebautem Titel (family-tree.webp), Titel-Overlay ausgeblendet
@@ -37,7 +38,7 @@
   // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
   // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
   // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
-  const VERSION = "0.14.6";
+  const VERSION = "0.15.0";
 
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
@@ -56,15 +57,19 @@
     kpiFlags: { "Games": { "Free now": "New" } },
     // Startauswahl, solange im Browser noch nichts gespeichert ist.
     // Exakte Namen aus services.yaml / bookmarks.yaml.
-    defaultFavorites: ["Smart Home", "FRITZ!Box 7690", "Music Assistant", "Games"],
+    defaultFavorites: ["Smart Home", "Internet", "Music Assistant", "Games"],
     storageKey: "np-favorites",
     // Ausgeblendete Karten (pro Browser, exakte Namen wie bei den Favoriten) und Schalter "Platzhalter anzeigen".
     // defaultHidden = Startauswahl, solange im Browser noch nichts gespeichert ist.
     hiddenKey: "np-hidden",
     placeholdersKey: "np-hide-placeholders",
     defaultHidden: [],
+    // Karten nur zur Überwachung: nie sichtbar (nicht in Gruppen, Tabs, Favoriten, Suche), ihr Status-Punkt
+    // meldet sie aber weiter einzeln in der Glocke. Name exakt wie in services.yaml.
+    monitorOnly: ["FRITZ!Repeater 3000 AX"],
     // Alte Kartennamen → neue; gespeicherte Favoriten werden beim Laden übernommen.
-    renamedServices: { "Mace Family": "Family Tree", "Home Assistant": "Smart Home", "Reader": "Library", "Komga": "Library" },
+    renamedServices: { "Mace Family": "Family Tree", "Home Assistant": "Smart Home", "FRITZ!Box 7690": "Internet",
+      "Tailscale": "Remote Access", "Studio Code Server": "Smart Home Code", "Reader": "Library", "Komga": "Library" },
     // Auf iPhone/iPad öffnen diese Karten eine App statt der Web-Seite: { "Karte": { ios: "<URL-Schema>" } }.
     // Nur das Schema (z. B. "meineapp" → meineapp://), keine Serveradresse. Leer = Web-Seite.
     // Schemata nicht raten: nur eintragen, was die App dokumentiert (siehe README „Mace Library“).
@@ -79,8 +84,7 @@
     // Nicht aufgeführte Tools bekommen automatisch einen Orange-/Bernstein-Verlauf.
     toolColors: {
       "Smart Home":            ["#1AA7E0", "#0B5C94"],
-      "FRITZ!Box 7690":        ["#2FB8C9", "#0B6475"],
-      "FRITZ!Repeater 3000 AX": ["#5CCFB0", "#14735B"],
+      "Internet":              ["#2FB8C9", "#0B6475"],
       "Music Assistant":       ["#7B6CFF", "#33288F"],
       "Family Tree":           ["#D9A05B", "#7A4B1E"],
       "Meals":                 ["#F4A259", "#7C3A12"],
@@ -89,8 +93,8 @@
       "Immich":                ["#5B6BE0", "#262F8A"],
       "Library":               ["#8CC63F", "#3F6B12"],
       "PDF Editor":            ["#B56BE0", "#5A2A85"],
-      "Studio Code Server":    ["#2F8FF2", "#0F4C99"],
-      "Tailscale":             ["#46557A", "#1A2238"],
+      "Smart Home Code":       ["#2F8FF2", "#0F4C99"],
+      "Remote Access":         ["#46557A", "#1A2238"],
       "Games":                 ["#FFA21F", "#D9480F"],
       "Synology DS225+":       ["#3B82F6", "#1E3A8A"],
       "Paperless-ngx":         ["#3FA34D", "#1B5E2B"],
@@ -101,30 +105,20 @@
 
     // Bilder der Service-Cards. Datei-Konvention (Ordner ./images/tiles):
     //   <slug>.png | .jpg | .webp | .svg   → slug = Name in Kleinbuchstaben, Sonderzeichen → "-"
-    //   z. B. "FRITZ!Box 7690" → fritz-box-7690.png
+    //   z. B. "Smart Home Code" → smart-home-code.png
     // Die ausgelieferten .svg sind Platzhalter; ein Screenshot als .png/.jpg/.webp hat Vorrang.
     imageBase: "/images/tiles/",
     imageExts: ["png", "jpg", "webp", "svg"],
     fallbackImage: "_placeholder.svg",
-    // Tool-Icons für die Favoriten-Kacheln (weiße Silhouette im Verlauf, siehe custom.css).
-    // Datei liegt in ./images/fav-icons/<datei>.png (Alpha-Kanal = Form); Tools ohne Eintrag bleiben ohne Icon.
-    favIconBase: window.NP_FAV_ICON_BASE || "/images/fav-icons/",
-    favIcons: {
-      "Smart Home":         "home-assistant",
-      "Music Assistant":    "music-assistant",
-      "Family Tree":        "mace-family",
-      "Meals":              "meals",
-      "Music Player":       "music-player",
-      "Studio Code Server": "studio-code-server",
-      "Games":              "games",
-    },
+    // Favoriten-Kacheln zeigen einen Ausschnitt des Kartenbilds (linker Teil mit Symbol und Titel, siehe
+    // custom.css .np-fav-card.np-has-hero). Kein eigenes Icon nötig; fehlt das Bild, bleibt der Verlauf.
 
     // Optional: abweichender Dateiname (ohne Endung) je Service
     tileImages: {
-      // "FRITZ!Box 7690": "fritzbox",
+      // "Smart Home Code": "vscode",
     },
     // Cards, deren Bild den Namen schon enthält: Hero ohne Titel-Overlay und ohne dunklen Verlauf
-    titledImages: ["Family Tree", "Games", "Health", "Library", "Meals", "Money", "Music Player", "PDF Editor", "Smart Home"],
+    titledImages: ["Family Tree", "Games", "Health", "Library", "Meals", "Money", "Music Player", "PDF Editor", "Smart Home", "Status"],
   };
   // ═══ SPRACHE ═══════════════════════════════════════════════════════════════
   // Quelle der Wahrheit ist Englisch: services.yaml / bookmarks.yaml / settings.yaml sind englisch.
@@ -166,13 +160,16 @@
       "Read your comics and ebooks from Komga.": "Comics und Ebooks aus Komga lesen.",
       "Combine, edit, fill in and sign PDFs.": "PDFs zusammenführen, bearbeiten, ausfüllen und signieren.",
       "Router, Wi-Fi and internet connection at a glance.": "Router, WLAN und Internetanschluss im Blick.",
-      "Mesh repeater for Wi-Fi coverage around the house.": "Mesh-Repeater für die WLAN-Abdeckung im Haus.",
+      "Remote Access": "Fernzugriff",
       "Secure remote access to your home network.": "Sicherer Fernzugriff auf das Heimnetz.",
       "Game library with playtime, genres and free games.": "Spielebibliothek mit Playtime, Genres und Gratis-Spielen.",
       "Storage, backups and Docker containers on your home network.": "Speicher, Backups und Docker-Container im Heimnetz.",
       "Scan, tag and archive documents.": "Dokumente scannen, verschlagworten und archivieren.",
       "Home": "Zuhause", "Lights on": "Lichter an", "Playing": "Spielt", "Players": "Player",
       "Titles": "Spiele", "Hours": "Stunden", "Free now": "Gratis jetzt",
+      "Paused": "Pausiert", "People": "Personen", "Families": "Familien", "Files": "Dateien",
+      "Recipes": "Rezepte", "Planned": "Geplant", "To buy": "Einkaufen", "Accounts": "Konten", "Bookings": "Buchungen",
+      "Latest": "Zuletzt", "Version": "Version", "Update": "Update",
       "Yes": "Ja", "No": "Nein",
       // Wetterlagen des Wetter-Widgets (Open-Meteo, Texte aus Homepages englischer Übersetzung)
       "Clear": "Klar", "Mainly Clear": "Überwiegend klar", "Sunny": "Sonnig", "Mainly Sunny": "Überwiegend sonnig",
@@ -418,6 +415,7 @@
       if (li.closest("#np-favorites")) return;
       const name = li.dataset.name;
       if (!name || items.some((i) => i.name === name)) return;
+      if (CONFIG.monitorOnly.includes(name)) { li.setAttribute("data-np-monitor", ""); return; }
       const link = li.querySelector("a[href]");
       const iconWrap = li.querySelector(".service-icon, .bookmark-icon");
       const appHref = deviceHref(name);
@@ -452,6 +450,23 @@
   function imageCandidates(name) {
     const base = CONFIG.tileImages[name] || slug(name);
     return [...CONFIG.imageExts.map((e) => `${imageBase()}${base}.${e}`), `${imageBase()}${CONFIG.fallbackImage}`];
+  }
+
+  // Erstes vorhandenes Bild je Karte (Promise, einmal je Name): Favoriten-Kacheln nutzen es als Ausschnitt.
+  // Eigenes Image-Objekt, weil das Hero-Bild "lazy" lädt und oben in den Favoriten sofort gebraucht wird.
+  const heroUrls = new Map();
+  function heroUrl(name) {
+    if (!heroUrls.has(name)) {
+      heroUrls.set(name, new Promise((resolve) => {
+        const list = imageCandidates(name).slice(0, -1);       // ohne neutralen Platzhalter
+        const probe = new Image();
+        let i = 0;
+        probe.onload = () => resolve(list[i]);
+        probe.onerror = () => { i += 1; if (i < list.length) probe.src = list[i]; else resolve(null); };
+        probe.src = list[0];
+      }));
+    }
+    return heroUrls.get(name);
   }
 
   function loadHeroImage(img, name) {
@@ -950,7 +965,7 @@
     alerts.forEach((a) => {
       pop.appendChild(el("button", {
         type: "button", class: "np-alert", "data-level": a.level,
-        onclick: () => { closePops(); a.li.scrollIntoView({ behavior: "smooth", block: "center" }); },
+        onclick: () => { closePops(); if (!a.li.hasAttribute("data-np-monitor")) a.li.scrollIntoView({ behavior: "smooth", block: "center" }); },
       }, [
         el("span", { class: "np-alert-dot" }),
         el("span", { class: "np-alert-name", text: tr(a.name) }),
@@ -1066,18 +1081,20 @@
     const shown = favorites.filter((n) => byName.has(n) && !isGone(byName.get(n).li));
     shown.forEach((name) => {
       const it = byName.get(name);
-      // Ganze Karte = Verlauf in der Tool-Farbe, Titel unten mittig, optional Tool-Icon als Wasserzeichen (favIcons)
+      // Ganze Karte = Ausschnitt des Kartenbilds (links: Symbol + Titel), solange kein Bild da ist der Verlauf in der
+      // Tool-Farbe. Bilder mit eingebautem Titel (titledImages) brauchen keinen Namen darüber.
       const card = el(it.href ? "a" : "div", {
         class: "np-fav-card", title: tr(name), draggable: "false",
       }, [
         el("span", { class: "np-fav-name", text: tr(name) }),
       ]);
       applyGradient(card, name);
-      const favIcon = CONFIG.favIcons[name];
-      if (favIcon) {
-        card.classList.add("np-has-icon");
-        card.style.setProperty("--np-icon", `url("${CONFIG.favIconBase}${favIcon}.png")`);
-      }
+      if (CONFIG.titledImages.includes(name)) card.classList.add("np-fav-titled");
+      heroUrl(name).then((url) => {
+        if (!url) return;
+        card.classList.add("np-has-hero");
+        card.style.setProperty("--np-hero", `url("${url}")`);
+      });
       if (it.href) { card.setAttribute("href", it.href); card.setAttribute("target", it.target); card.setAttribute("rel", "noreferrer"); }
 
       const remove = el("button", {

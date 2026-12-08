@@ -1,6 +1,6 @@
 # CLAUDE.md · tools/money (Mace Money)
 
-Loaded when you work in `tools/money/`. Finance overview: read bank statements of several accounts, categorise, analyse, flag anomalies. Backend and rights: `money-api/CLAUDE.md`. Card "Money" (German "Finanzen") in group Home, `/tools/money/index.html`. Title "Mace Money" is a literal English string (never `t()`). Class prefix `mn-`, localStorage prefix `mn-` (`mn-api-url`, `mn-ha-token`, `mn-user`).
+Loaded when you work in `tools/money/`. Finance overview: read bank statements of several accounts, categorise, analyse, flag anomalies. Backend and rights: `money-api/CLAUDE.md`. Card "Money" (German "Finanzen") in group Lifestyle, KPIs from `money-api` `/api/summary`, `/tools/money/index.html`. Title "Mace Money" is a literal English string (never `t()`). Class prefix `mn-`, localStorage prefix `mn-` (`mn-api-url`, `mn-ha-token`, `mn-user`).
 
 ## Privacy rules (priority over everything)
 - Real data never under `tools/` (served without login), never in the repo, never in logs, never in `config.json` (only `apiUrl`, `dashboardUrl`, `demo`).
