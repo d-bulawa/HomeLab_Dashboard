@@ -16,6 +16,7 @@
   // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
   // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
   //
+  // 0.15.1 Internet und Smart Home Code: neue Bilder mit eingebautem Titel; Favoriten-Ausschnitt etwas größer, damit zweizeilige Titel passen
   // 0.15.0 Umbau: Gruppen Lifestyle/Media/Network & Security (Monitoring und Smart Home aufgelöst), Karten Internet, Remote Access, Smart Home Code; Repeater nur noch überwacht; KPIs für Family Tree, Meals, Money (/api/summary), Music Player, Remote Access; Status-Bild; Favoriten zeigen einen Ausschnitt des Kartenbilds statt eigener Icons
   // 0.14.6 Library und PDF Editor: neue Bilder mit eingebautem Titel, Titel-Overlay ausgeblendet
   // 0.14.5 Smart Home (vorher Home Assistant), Games, Music Player: neue Bilder mit eingebautem Titel, Titel-Overlay ausgeblendet
@@ -38,7 +39,7 @@
   // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
   // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
   // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
-  const VERSION = "0.15.0";
+  const VERSION = "0.15.1";
 
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
@@ -118,7 +119,7 @@
       // "Smart Home Code": "vscode",
     },
     // Cards, deren Bild den Namen schon enthält: Hero ohne Titel-Overlay und ohne dunklen Verlauf
-    titledImages: ["Family Tree", "Games", "Health", "Library", "Meals", "Money", "Music Player", "PDF Editor", "Smart Home", "Status"],
+    titledImages: ["Family Tree", "Games", "Health", "Internet", "Library", "Meals", "Money", "Music Player", "PDF Editor", "Smart Home", "Smart Home Code", "Status"],
   };
   // ═══ SPRACHE ═══════════════════════════════════════════════════════════════
   // Quelle der Wahrheit ist Englisch: services.yaml / bookmarks.yaml / settings.yaml sind englisch.

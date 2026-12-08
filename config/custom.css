@@ -594,12 +594,12 @@ body.np-has-weather .information-widget-weather { display: none !important; }
   transition: transform .18s ease, box-shadow .18s ease;
 }
 /* Ausschnitt des Kartenbilds (custom.js setzt --np-hero): linker Teil des 2:1-Bilds mit Symbol und Titel.
-   250 % Breite = 40 % der Bildbreite füllen die Kachel; vertikal 0.1 Kachel unter der Oberkante
-   (40 % der Restfläche) schneiden. Ohne Bild bleibt der Verlauf aus .np-fav-card. */
+   230 % Breite = gut 43 % der Bildbreite füllen die Kachel, sichtbar sind 87 % der Bildhöhe; 50 % schneidet
+   oben und unten gleich viel ab (auch zweizeilige Titel wie "Smart Home Code" passen). Ohne Bild bleibt der Verlauf. */
 .np-fav-card.np-has-hero {
   background-image: var(--np-hero);
-  background-size: 250% auto;
-  background-position: 0 40%;
+  background-size: 230% auto;
+  background-position: 0 50%;
   background-repeat: no-repeat;
   background-color: var(--np-g2, #E8590C);
 }
