@@ -18,7 +18,7 @@
 # Statt der Platzhalter-Karte kann ein Container seine Karte auch per Label mitbringen (README, nicht beides).
 
 - Smart Home:
-    - Home Assistant:
+    - Smart Home:
         icon: home-assistant.png
         href: "{{HOMEPAGE_VAR_HA_LINK}}/home/overview"
         description: Central control for lights, scenes and automations.

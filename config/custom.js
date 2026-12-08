@@ -16,6 +16,7 @@
   // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
   // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
   //
+  // 0.14.5 Smart Home (vorher Home Assistant), Games, Music Player: neue Bilder mit eingebautem Titel, Titel-Overlay ausgeblendet
   // 0.14.4 Family-Tree-Card: neues Bild mit eingebautem Titel (family-tree.webp), Titel-Overlay ausgeblendet
   // 0.14.3 Meals- und Money-Card: neue Bilder mit eingebautem Titel (meals.webp, money.webp), Titel-Overlay und Verlauf ausgeblendet
   // 0.14.2 Health-Card: neues Bild mit eingebautem Titel (health.webp), Titel-Overlay und Verlauf dafür ausgeblendet (CONFIG.titledImages)
@@ -35,7 +36,7 @@
   // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
   // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
   // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
-  const VERSION = "0.14.4";
+  const VERSION = "0.14.5";
 
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
@@ -54,7 +55,7 @@
     kpiFlags: { "Games": { "Free now": "New" } },
     // Startauswahl, solange im Browser noch nichts gespeichert ist.
     // Exakte Namen aus services.yaml / bookmarks.yaml.
-    defaultFavorites: ["Home Assistant", "FRITZ!Box 7690", "Music Assistant", "Games"],
+    defaultFavorites: ["Smart Home", "FRITZ!Box 7690", "Music Assistant", "Games"],
     storageKey: "np-favorites",
     // Ausgeblendete Karten (pro Browser, exakte Namen wie bei den Favoriten) und Schalter "Platzhalter anzeigen".
     // defaultHidden = Startauswahl, solange im Browser noch nichts gespeichert ist.
@@ -62,7 +63,7 @@
     placeholdersKey: "np-hide-placeholders",
     defaultHidden: [],
     // Alte Kartennamen → neue; gespeicherte Favoriten werden beim Laden übernommen.
-    renamedServices: { "Mace Family": "Family Tree", "Reader": "Library", "Komga": "Library" },
+    renamedServices: { "Mace Family": "Family Tree", "Home Assistant": "Smart Home", "Reader": "Library", "Komga": "Library" },
     // Auf iPhone/iPad öffnen diese Karten eine App statt der Web-Seite: { "Karte": { ios: "<URL-Schema>" } }.
     // Nur das Schema (z. B. "meineapp" → meineapp://), keine Serveradresse. Leer = Web-Seite.
     // Schemata nicht raten: nur eintragen, was die App dokumentiert (siehe README „Mace Library“).
@@ -76,7 +77,7 @@
     // [Start, Ende] – Name exakt wie in services.yaml / bookmarks.yaml.
     // Nicht aufgeführte Tools bekommen automatisch einen Orange-/Bernstein-Verlauf.
     toolColors: {
-      "Home Assistant":        ["#1AA7E0", "#0B5C94"],
+      "Smart Home":            ["#1AA7E0", "#0B5C94"],
       "FRITZ!Box 7690":        ["#2FB8C9", "#0B6475"],
       "FRITZ!Repeater 3000 AX": ["#5CCFB0", "#14735B"],
       "Music Assistant":       ["#7B6CFF", "#33288F"],
@@ -108,7 +109,7 @@
     // Datei liegt in ./images/fav-icons/<datei>.png (Alpha-Kanal = Form); Tools ohne Eintrag bleiben ohne Icon.
     favIconBase: window.NP_FAV_ICON_BASE || "/images/fav-icons/",
     favIcons: {
-      "Home Assistant":     "home-assistant",
+      "Smart Home":         "home-assistant",
       "Music Assistant":    "music-assistant",
       "Family Tree":        "mace-family",
       "Meals":              "meals",
@@ -122,7 +123,7 @@
       // "FRITZ!Box 7690": "fritzbox",
     },
     // Cards, deren Bild den Namen schon enthält: Hero ohne Titel-Overlay und ohne dunklen Verlauf
-    titledImages: ["Family Tree", "Health", "Meals", "Money"],
+    titledImages: ["Family Tree", "Games", "Health", "Meals", "Money", "Music Player", "Smart Home"],
   };
   // ═══ SPRACHE ═══════════════════════════════════════════════════════════════
   // Quelle der Wahrheit ist Englisch: services.yaml / bookmarks.yaml / settings.yaml sind englisch.
