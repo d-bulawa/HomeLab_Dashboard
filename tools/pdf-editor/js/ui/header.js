@@ -1,4 +1,4 @@
-// Page header: brand ("Mace PDF Editor", subtitle with file name and page count), the section
+// Page header: brand ("Mace PDF", subtitle with file name and page count), the section
 // tabs (in the header on wide screens, in their own row on phones) and the actions: undo, redo,
 // download, back to the dashboard, profile.
 
@@ -33,7 +33,7 @@ export function mountHeader(app, root, tabRow) {
   clear(root,
     h("div", { class: "m-brand pe-brand" },
       h("div", { class: "m-logo" }, logo),
-      h("div", { class: "pe-brandtext" }, h("h1", { class: "m-title" }, h("b", { text: "Mace" }), " PDF Editor"), subtitle)),
+      h("div", { class: "pe-brandtext" }, h("h1", { class: "m-title" }, h("b", { text: "Mace" }), " PDF"), subtitle)),
     h("div", { class: "m-center pe-center" }, centerTabs),
     h("div", { class: "m-actions" }, undo, redo, download,
       h("a", { class: "m-circle", href: app.config.dashboardUrl || "../../", "aria-label": t("Back to Dashboard"), title: t("Back to Dashboard") }, icon("home", { cls: "" })),

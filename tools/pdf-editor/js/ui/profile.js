@@ -17,7 +17,7 @@ export function openProfile(app, anchor) {
       app.mock ? h("p", { class: "pe-pnote", text: t("Sample mode: the backend is simulated.") })
         : app.demo ? h("p", { class: "pe-pnote", text: t("Online demo: Office to PDF and certificate signatures need the backend in the home network and are off here.") })
         : backendForm(app),
-      h("p", { class: "pe-version", text: `Mace PDF Editor ${VERSION}` })),
+      h("p", { class: "pe-version", text: `Mace PDF ${VERSION}` })),
   });
 }
 

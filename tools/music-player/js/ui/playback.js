@@ -74,7 +74,7 @@ export function mountPlayback(app, root) {
   let cycleTimer = 0;
   let glowColors = null;     // colours of the cover on screen (also used by the visualizer)
   let viz = null;            // visualizer, created on first use
-  let karaKey = null, karaLines = null, karaIdx = -2;
+  let karaKey = null, karaLines = null, karaIdx = -2, karaWords = [];
   let scorer = null, scorerKey = null, scorerTrack = null, scorerBusy = false;   // karaoke score
   let kresult = null;        // result card of the last scored track
 
@@ -531,8 +531,13 @@ export function mountPlayback(app, root) {
       karaIdx = i;
       const cur = i >= 0 ? karaLines[i] : null;
       const next = karaLines[i + 1];
+      // One span per word, filled in reading order, so a line that wraps fills line by line.
+      const ws = (cur?.text || "♪").split(/\s+/).filter(Boolean);
+      const total = ws.reduce((a, w) => a + w.length, 0) || 1;
+      let acc = 0;
+      karaWords = ws.map((w) => { const el = h("span", { class: "mp-kw", text: w }); const from = acc / total; acc += w.length; return { el, from, to: acc / total, v: -1 }; });
       clear(karaoke,
-        h("p", { class: "mp-kline", "data-k": String(i), text: cur ? cur.text || "♪" : "♪" }),
+        h("p", { class: "mp-kline", "data-k": String(i) }, ...karaWords.flatMap((w, j) => (j ? [" ", w.el] : [w.el]))),
         h("p", { class: "mp-knext", text: next ? next.text || "♪" : "" }));
       karaoke.setAttribute("aria-label", cur?.text || "");
       renderChip();
@@ -540,7 +545,10 @@ export function mountPlayback(app, root) {
     const cur = karaLines[i];
     const nextT = karaLines[i + 1]?.time ?? (cur ? cur.time + 4 : 0);
     const p = cur ? Math.max(0, Math.min(1, (sec - cur.time) / Math.max(0.5, Math.min(nextT - cur.time, 8) * 0.9))) : 0;
-    karaoke.firstChild?.style.setProperty("--p", p.toFixed(3));
+    for (const w of karaWords) {
+      const v = Math.round(Math.max(0, Math.min(1, (p - w.from) / (w.to - w.from))) * 100) / 100;
+      if (v !== w.v) { w.v = v; w.el.style.setProperty("--p", String(v)); }
+    }
   }
 
   // Karaoke score: runs while karaoke shows synced lines and the switch is on; the

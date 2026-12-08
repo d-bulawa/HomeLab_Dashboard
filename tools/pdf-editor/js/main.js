@@ -42,7 +42,7 @@ async function loadConfig() {
 async function start() {
   initLang();
   initTheme();
-  document.body.append(h("div", { class: "pe-verbadge", "aria-hidden": "true", title: `Mace PDF Editor ${VERSION}` }, `v${VERSION}`));
+  document.body.append(h("div", { class: "pe-verbadge", "aria-hidden": "true", title: `Mace PDF ${VERSION}` }, `v${VERSION}`));
   const config = await loadConfig();
   const demo = config.demo === true;
   const reg = createRegistry();
@@ -213,7 +213,7 @@ async function start() {
     closePopover({ restoreFocus: false });
     views.forEach((v) => v?.destroy?.());
     views = [];
-    document.title = "Mace PDF Editor";
+    document.title = "Mace PDF";
     const header = h("header", { class: "m-header pe-header" });
     const tabRow = h("div", { class: "pe-tabrow" });
     const main = h("main", { class: "pe-main", id: "pe-main", tabindex: "-1" });
@@ -225,6 +225,7 @@ async function start() {
       tabView?.destroy?.();
       clear(main);
       main.dataset.tab = store.get().tab;
+      document.body.dataset.tab = store.get().tab;   // Edit fills the window (pe.css)
       tabView = MOUNTS[store.get().tab](app, main);
     };
     const drawBusy = () => {

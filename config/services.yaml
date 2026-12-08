@@ -90,7 +90,7 @@
         #   key: "{{HOMEPAGE_VAR_PAPERLESS_TOKEN}}"
         #   fields: ["total", "inbox"]
 
-    # Eigenes Tool Mace PDF Editor (tools/pdf-editor): alles im Browser, nur Office nach PDF und
+    # Eigenes Tool Mace PDF (tools/pdf-editor): alles im Browser, nur Office nach PDF und
     # Zertifikatssignatur über das optionale Backend Stirling-PDF (Compose-Profil "pdf", über das
     # Gateway unter /pdf). Name bleibt "PDF Editor", damit gespeicherte Favoriten erhalten bleiben.
     - PDF Editor:

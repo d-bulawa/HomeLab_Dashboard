@@ -2,7 +2,7 @@
 # Startseite = Demo des Dashboards (scripts/build-demo.py: dieselben Karten, custom.css und custom.js
 # mit Beispielwerten, ohne URLs, Tokens oder Live-Daten) mit Links auf Mace Family, Mace Meals und
 # Mace Music (Music Player), Mace Library, Mace Status und Mace Health (alle vier als Demo mit Beispieldaten)
-# sowie Mace PDF Editor (läuft komplett im Browser; Office nach PDF und Zertifikatssignatur sind ohne
+# sowie Mace PDF (läuft komplett im Browser; Office nach PDF und Zertifikatssignatur sind ohne
 # Backend aus) und Mace Money (nur Demo mit selbst erzeugten Beispieldaten; echte Finanzdaten liegen
 # nur im Backend money-api im Heimnetz und gehören nie auf diese Seite).
 # Veröffentlicht NUR Code (tools/family, tools/meals, tools/music-player, tools/library, tools/status, tools/health, tools/pdf-editor, tools/money, tools/shared, tools/design, images, Demo), keine
