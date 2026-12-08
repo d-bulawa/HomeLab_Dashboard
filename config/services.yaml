@@ -188,30 +188,14 @@
         #   key: "{{HOMEPAGE_VAR_KOMGA_KEY}}"
         #   fields: ["libraries", "series", "books"]
 
-    - Music Assistant:
-        icon: music-assistant.png
-        href: "{{HOMEPAGE_VAR_HA_LINK}}/d5369777_music_assistant"
-        description: Music from every source on any speaker.
-        # Slug prüfen: HA → Einstellungen → Add-ons → Music Assistant → URL-Ende
-        widget:
-          type: homeassistant
-          url: "{{HOMEPAGE_VAR_HA_URL}}"
-          key: "{{HOMEPAGE_VAR_HA_TOKEN}}"
-          custom:
-            # Player der Music-Assistant-Integration (heißen je nach Gerät living_room, homepod_office_2 …,
-            # also nicht per Namensmuster auffindbar). Schaltflächen (button.*) der Integration ausgenommen.
-            - template: "{{ integration_entities('music_assistant') | select('match', 'media_player') | select('is_state', 'playing') | list | length }}"
-              label: Playing
-            - template: "{{ integration_entities('music_assistant') | select('match', 'media_player') | list | length }}"
-              label: Players
-
     # Eigener Player (tools/music-player, gleiche Origin wie das Dashboard → teilt Sprache/Theme).
     # Steuert Music Assistant per WebSocket; URL/Token siehe README „Music Player“.
     - Music Player:
         icon: mdi-playlist-music
         href: /tools/music-player/index.html
         description: Browse the library, build playlists and control playback.
-        # Gleiche Quelle wie Music Assistant (HA-Integration): was gerade läuft
+        # Player der Music-Assistant-Integration in HA (heißen je nach Gerät living_room, homepod_office_2 …,
+        # also nicht per Namensmuster auffindbar; Schaltflächen button.* sind ausgenommen)
         widget:
           type: homeassistant
           url: "{{HOMEPAGE_VAR_HA_URL}}"

@@ -133,7 +133,7 @@ Container starten, Homepage neu laden, und die Karte erscheint. Das Bild dazu le
   | Gruppe | Karten | Notion-Kategorien |
   |---|---|---|
   | Lifestyle | Family Tree, Health, Meals, Money, Paperless-ngx | Haushalt, Dokumente |
-  | Media | Audiobookshelf, Games, Immich, Jellyfin, Library, Music Assistant, Music Player, PDF Editor, Plex | Medien, Dokumente |
+  | Media | Audiobookshelf, Games, Immich, Jellyfin, Library, Music Player, PDF Editor, Plex | Medien, Dokumente |
   | Network & Security | AdGuard Home, Dozzle, Grafana, Internet (FRITZ!Box), Nginx Proxy Manager, Remote Access (Tailscale), Smart Home, Smart Home Code, Speedtest Tracker, Status, TAK / Meshtastic Node, Uptime Kuma, Vaultwarden, What's Up Docker (FRITZ!Repeater nur als Überwachung) | Netzwerk & Sicherheit, Kommunikation, Monitoring, Automation (HA) |
   | Automation & Dev | Forgejo, n8n, Node-RED | Automation, Entwicklung |
   | NAS & Docker | Portainer, Syncthing, Synology DS225+ | Management, Backup & Sync |

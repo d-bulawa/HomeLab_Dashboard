@@ -16,6 +16,7 @@
   // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
   // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
   //
+  // 0.15.2 Remote Access: neues Bild mit eingebautem Titel; Karte Music Assistant entfernt (Startfavorit jetzt Music Player)
   // 0.15.1 Internet und Smart Home Code: neue Bilder mit eingebautem Titel; Favoriten-Ausschnitt etwas größer, damit zweizeilige Titel passen
   // 0.15.0 Umbau: Gruppen Lifestyle/Media/Network & Security (Monitoring und Smart Home aufgelöst), Karten Internet, Remote Access, Smart Home Code; Repeater nur noch überwacht; KPIs für Family Tree, Meals, Money (/api/summary), Music Player, Remote Access; Status-Bild; Favoriten zeigen einen Ausschnitt des Kartenbilds statt eigener Icons
   // 0.14.6 Library und PDF Editor: neue Bilder mit eingebautem Titel, Titel-Overlay ausgeblendet
@@ -39,7 +40,7 @@
   // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
   // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
   // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
-  const VERSION = "0.15.1";
+  const VERSION = "0.15.2";
 
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
@@ -58,7 +59,7 @@
     kpiFlags: { "Games": { "Free now": "New" } },
     // Startauswahl, solange im Browser noch nichts gespeichert ist.
     // Exakte Namen aus services.yaml / bookmarks.yaml.
-    defaultFavorites: ["Smart Home", "Internet", "Music Assistant", "Games"],
+    defaultFavorites: ["Smart Home", "Internet", "Music Player", "Games"],
     storageKey: "np-favorites",
     // Ausgeblendete Karten (pro Browser, exakte Namen wie bei den Favoriten) und Schalter "Platzhalter anzeigen".
     // defaultHidden = Startauswahl, solange im Browser noch nichts gespeichert ist.
@@ -86,7 +87,6 @@
     toolColors: {
       "Smart Home":            ["#1AA7E0", "#0B5C94"],
       "Internet":              ["#2FB8C9", "#0B6475"],
-      "Music Assistant":       ["#7B6CFF", "#33288F"],
       "Family Tree":           ["#D9A05B", "#7A4B1E"],
       "Meals":                 ["#F4A259", "#7C3A12"],
       "Music Player":          ["#FF9F1C", "#6B2A5C"],
@@ -119,7 +119,7 @@
       // "Smart Home Code": "vscode",
     },
     // Cards, deren Bild den Namen schon enthält: Hero ohne Titel-Overlay und ohne dunklen Verlauf
-    titledImages: ["Family Tree", "Games", "Health", "Internet", "Library", "Meals", "Money", "Music Player", "PDF Editor", "Smart Home", "Smart Home Code", "Status"],
+    titledImages: ["Family Tree", "Games", "Health", "Internet", "Library", "Meals", "Money", "Music Player", "PDF Editor", "Remote Access", "Smart Home", "Smart Home Code", "Status"],
   };
   // ═══ SPRACHE ═══════════════════════════════════════════════════════════════
   // Quelle der Wahrheit ist Englisch: services.yaml / bookmarks.yaml / settings.yaml sind englisch.
@@ -148,8 +148,7 @@
       "Sync folders between your PC and the NAS.": "Ordner zwischen PC und NAS synchronisieren.",
       "Central control for lights, scenes and automations.": "Zentrale Steuerung für Licht, Szenen und Automationen.",
       "Central control for lights, scenes and automations": "Zentrale Steuerung für Licht, Szenen und Automationen.",
-      "Music from every source on any speaker.": "Musik aus allen Quellen auf jedem Lautsprecher.",
-      "Browse the library, build playlists and control playback.": "Bibliothek durchsuchen, Playlists bauen und Wiedergabe steuern.",
+            "Browse the library, build playlists and control playback.": "Bibliothek durchsuchen, Playlists bauen und Wiedergabe steuern.",
       "Family tree with photos, documents and dates.": "Stammbaum mit Fotos, Dokumenten und Daten.",
       "Family Tree": "Stammbaum", "Meals": "Rezepte", "Health": "Gesundheit", "Money": "Finanzen",
       "Workouts, trained muscle zones and a training coach.": "Trainings, trainierte Muskelzonen und ein Trainingscoach.",

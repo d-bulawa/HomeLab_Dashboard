@@ -17,7 +17,6 @@ def load(name):
 services = load('services.yaml') or []; bookmarks = load('bookmarks.yaml') or []
 SAMPLE = {
  ('Smart Home','Home'):'2', ('Smart Home','Lights on'):'5', ('Smart Home','Updates'):'1', ('Smart Home','Core'):'2026.11.3',
- ('Music Assistant','Playing'):'0', ('Music Assistant','Players'):'6',
  ('Smart Home Code','Version'):'5.3.0', ('Smart Home Code','Update'):'No',
  ('Remote Access','Version'):'1.80.0', ('Remote Access','Update'):'No',
  ('Music Player','Playing'):'1', ('Music Player','Paused'):'0', ('Music Player','Players'):'6',
