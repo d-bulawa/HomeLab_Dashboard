@@ -21,9 +21,9 @@ export function mountOverview(app, root) {
   clear(root, h("div", { class: "mn-overview" }, fbox, body));
   const filters = mountFilters(app, fbox, { search: false });
 
-  const card = (key, title, hint, content, redraw) => {
+  const card = (key, title, hint, content, redraw, { wide = false } = {}) => {
     const sw = seg([["chart", t("Chart")], ["table", t("Table")]], mode[key], (v) => { mode[key] = v; redraw(); }, t("Show {name} as", { name: title }));
-    return h("section", { class: "mn-card mn-chartcard", "aria-label": title },
+    return h("section", { class: `mn-card mn-chartcard${wide ? " mn-span2" : ""}`, "aria-label": title },
       h("div", { class: "mn-charthead" }, h("div", {}, h("h2", { class: "mn-h3" }, title), hint ? h("p", { class: "m-hint mn-charthint" }, hint) : null), sw),
       content);
   };
@@ -78,10 +78,9 @@ export function mountOverview(app, root) {
         barChart(box, months, { labelIncome: t("Income"), labelExpenses: t("Expenses"), describe: t("Income and expenses per month, {n} months. Use the table view for the values.", { n: months.length }) });
         content = h("div", {}, h("ul", { class: "mn-legend", "aria-hidden": "true" }, h("li", {}, h("i", { class: "mn-sw mn-bg-c2" }), t("Income")), h("li", {}, h("i", { class: "mn-sw mn-bg-c1" }), t("Expenses"))), box);
       }
-      return card("months", t("Income and Expenses by Month"), hint, content, () => { const n = monthsCard(); monthsEl.replaceWith(n); monthsEl = n; });
+      return card("months", t("Income and Expenses by Month"), hint, content, () => { const n = monthsCard(); monthsEl.replaceWith(n); monthsEl = n; }, { wide: true });
     };
     let monthsEl = monthsCard();
-    monthsEl.classList.add("mn-span2");
     grid.append(monthsEl);
 
     // 2) categories

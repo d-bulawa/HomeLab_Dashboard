@@ -170,6 +170,14 @@ try {
   await page.waitForSelector(".mn-alerts");
   const widths = await page.locator(".mn-alertlist .mn-alert .m-notice").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
   assert.ok(widths.length >= 3 && new Set(widths).size === 1, `alert boxes have one width, got ${widths}`);
+  const monthsCard = page.locator(".mn-chartcard", { hasText: "Income and Expenses by Month" });
+  const w0 = await monthsCard.evaluate((e) => Math.round(e.getBoundingClientRect().width));
+  await monthsCard.locator(".m-seg button:has-text('Table')").click();
+  await page.waitForSelector(".mn-chartcard:has-text('Income and Expenses by Month') .mn-datatable");
+  await page.locator(".mn-chartcard", { hasText: "Income and Expenses by Month" }).locator(".m-seg button:has-text('Chart')").click();
+  await page.waitForSelector(".mn-chartcard:has-text('Income and Expenses by Month') .mn-chartbox svg");
+  const w1 = await page.locator(".mn-chartcard", { hasText: "Income and Expenses by Month" }).evaluate((e) => Math.round(e.getBoundingClientRect().width));
+  assert.equal(w1, w0, "the months card keeps its full width after Table → Chart");
   await page.locator(".mn-alert:has-text('Price Increase') .m-btn:has-text('Show Contract')").click();
   await page.waitForSelector(".mn-rtable");
   await page.click(".mn-center .m-tab:has-text('Overview')");

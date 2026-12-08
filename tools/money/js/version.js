@@ -27,4 +27,6 @@
 //
 // 0.6.1  Alert boxes in the Overview all have the same width; "Show Contract" / "Show Bookings" and the
 //        category jump filter only the view they open (filters are undone when you leave it).
-export const VERSION = "0.6.1";
+//
+// 0.6.2  The "Income and Expenses by Month" card keeps its full width when switched Table → Chart.
+export const VERSION = "0.6.2";
