@@ -347,6 +347,15 @@ body.np-has-header .information-widget-datetime { display: none !important; }
   max-width: none; pointer-events: none; -webkit-user-select: none; user-select: none;
   filter: drop-shadow(0 6px 9px rgba(255, 138, 31, 0.32));        /* leichter oranger Schein */
 }
+/* Logo als Knopf der Tool-Übersicht (App-Launcher) */
+.np-apps-btn {
+  display: block; padding: 0; margin: 0; border: 0; background: none; cursor: pointer;
+  border-radius: 50%; transition: transform .15s ease;
+}
+.np-apps-btn .np-logo { display: block; }
+.np-apps-btn:hover { transform: scale(1.05); }
+.np-apps-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.np-apps-btn[aria-expanded="true"] { transform: scale(1.05); }
 /* Ersatz, falls images/logo.png fehlt: orange Kachel */
 .np-logo-fallback { border-radius: 30%; background: var(--accent-grad); box-shadow: 0 8px 18px rgba(255, 138, 31, 0.28); }
 .np-logo-fallback::after {
@@ -489,6 +498,27 @@ body.np-has-weather .information-widget-weather { display: none !important; }
   box-shadow: var(--shadow-pop);
 }
 .np-popover[hidden] { display: none; }
+/* Tool-Übersicht: links unter dem Logo, kleine Kacheln mit Bildausschnitt wie die Favoriten */
+.np-popover.np-apps-pop {
+  left: 0; right: auto; width: 392px; padding: 8px 10px 12px;
+  max-height: calc(100vh - var(--header-h, 80px) - 24px); overflow-y: auto; overscroll-behavior: contain;
+}
+.np-apps-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 0 2px 6px; }
+.np-app {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0;
+  padding: 8px 4px; border-radius: 16px; text-decoration: none; color: var(--text);
+}
+.np-app:hover, .np-app:focus-visible { background: var(--chip-bg); outline: none; }
+.np-app-icon {
+  position: relative; display: block; width: 60px; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden;
+  background: linear-gradient(150deg, var(--np-g1, #FFB547), var(--np-g2, #E8590C));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .14);
+}
+.np-app-name {
+  max-width: 100%; overflow: hidden; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  font: 600 11.5px/1.2 "Inter", sans-serif; text-align: center;
+}
 .np-pop-title { padding: 8px 12px 6px; font: 700 13px "Inter", sans-serif; color: var(--text); }
 .np-pop-empty { padding: 4px 12px 10px; font: 500 13px "Inter", sans-serif; color: var(--muted); }
 .np-pop-head { display: flex; align-items: center; gap: 10px; padding: 6px 8px; }
@@ -596,7 +626,8 @@ body.np-has-weather .information-widget-weather { display: none !important; }
 /* Ausschnitt des Kartenbilds (custom.js setzt --np-hero): linker Teil des 2:1-Bilds mit Symbol und Titel.
    230 % Breite = gut 43 % der Bildbreite füllen die Kachel, sichtbar sind 87 % der Bildhöhe; 50 % schneidet
    oben und unten gleich viel ab (auch zweizeilige Titel wie "Smart Home Code" passen). Ohne Bild bleibt der Verlauf. */
-.np-fav-card.np-has-hero {
+.np-fav-card.np-has-hero,
+.np-app-icon.np-has-hero {
   background-image: var(--np-hero);
   background-size: 230% auto;
   background-position: 0 50%;
@@ -604,7 +635,8 @@ body.np-has-weather .information-widget-weather { display: none !important; }
   background-color: var(--np-g2, #E8590C);
 }
 /* Bild ohne eingebauten Titel (Platzhalter-Grafiken): mittiger Ausschnitt, Name bleibt darüber */
-.np-fav-card.np-has-hero:not(.np-fav-titled) { background-size: cover; background-position: center; }
+.np-fav-card.np-has-hero:not(.np-fav-titled),
+.np-app-icon.np-has-hero:not(.np-fav-titled) { background-size: cover; background-position: center; }
 /* Titel steckt schon im Bild: kein Name, kein Glanz/Schatten darüber (Name bleibt für Screenreader) */
 .np-fav-card.np-fav-titled.np-has-hero::before { content: none; }
 .np-fav-card.np-fav-titled.np-has-hero .np-fav-name {
@@ -747,6 +779,7 @@ body.np-drag-active * { cursor: grabbing !important; }
 }
 /* Kleine Handys: alles etwas kompakter, damit Marke + Begrüßung neben den Aktionen Platz haben */
 @media (max-width: 480px) {
+  .np-app-icon { width: 54px; }
   .np-header-inner { padding-inline: 10px; }
   .np-brand { gap: 8px; --np-t: 16px; --np-s: 11.5px; --np-gap: 1px; }
   .np-actions { gap: 6px; }

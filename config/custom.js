@@ -16,6 +16,7 @@
   // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
   // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
   //
+  // 0.16.0 Tool-Übersicht: Klick aufs Logo öffnet alle Tools als Kachel-Raster (Favoriten oben)
   // 0.15.2 Remote Access: neues Bild mit eingebautem Titel; Karte Music Assistant entfernt (Startfavorit jetzt Music Player)
   // 0.15.1 Internet und Smart Home Code: neue Bilder mit eingebautem Titel; Favoriten-Ausschnitt etwas größer, damit zweizeilige Titel passen
   // 0.15.0 Umbau: Gruppen Lifestyle/Media/Network & Security (Monitoring und Smart Home aufgelöst), Karten Internet, Remote Access, Smart Home Code; Repeater nur noch überwacht; KPIs für Family Tree, Meals, Money (/api/summary), Music Player, Remote Access; Status-Bild; Favoriten zeigen einen Ausschnitt des Kartenbilds statt eigener Icons
@@ -40,7 +41,7 @@
   // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
   // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
   // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
-  const VERSION = "0.15.2";
+  const VERSION = "0.16.0";
 
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
@@ -196,7 +197,7 @@
       sections: "Sections", searchLabel: "Search", alerts: "Alerts", profile: "Profile",
       noAlerts: "All systems running.", offline: "Offline", slow: "Slow",
       moreSections: "More sections", webSearch: (q) => `Search the web for “${q}”`,
-      darkMode: "Dark mode", language: "Language",
+      darkMode: "Dark mode", language: "Language", allTools: "All Tools", openTools: "All tools",
       removeFav: (n) => `Remove ${n} from favorites`, search: "Search...",
     },
     de: {
@@ -210,7 +211,7 @@
       sections: "Sektionen", searchLabel: "Suche", alerts: "Hinweise", profile: "Profil",
       noAlerts: "Alles läuft.", offline: "Offline", slow: "Langsam",
       moreSections: "Weitere Sektionen", webSearch: (q) => `Im Web suchen: „${q}“`,
-      darkMode: "Dark Mode", language: "Sprache",
+      darkMode: "Dark Mode", language: "Sprache", allTools: "Alle Tools", openTools: "Alle Tools",
       removeFav: (n) => `${n} aus Favoriten entfernen`, search: "Suchen...",
     },
   };
@@ -547,7 +548,7 @@
   // ── Header ─────────────────────────────────────────────────────────────────
   // Links: Logo, Titel, Begrüßung · Mitte: Sektions-Tabs (Scrollspy) ·
   // Rechts: Wetter-Pille, Suche, Hinweise (Glocke), Profil (Dark Mode + Sprache).
-  const POPS = [["np-bell-btn", "np-bell-pop"], ["np-avatar-btn", "np-profile-pop"], ["np-more-btn", "np-more-pop"]];
+  const POPS = [["np-apps-btn", "np-apps-pop"], ["np-bell-btn", "np-bell-pop"], ["np-avatar-btn", "np-profile-pop"], ["np-more-btn", "np-more-pop"]];
   const initials = (name) => (name || "").trim().split(/\s+/).slice(0, 2).map((w) => (w[0] || "").toUpperCase()).join("") || "•";
   let tabTargets = [];
   let activeTab = -1;
@@ -569,8 +570,16 @@
       return b;
     };
 
+    // Logo = Knopf für die Tool-Übersicht (App-Launcher: Favoriten oben, dann alle übrigen Tools)
+    const appsBtn = el("button", {
+      id: "np-apps-btn", class: "np-apps-btn", type: "button",
+      "aria-label": S("openTools"), title: S("openTools"), "aria-haspopup": "true", "aria-expanded": "false",
+    }, [buildLogo()]);
+    appsBtn.addEventListener("click", (e) => { e.stopPropagation(); togglePop("np-apps-pop"); });
+    const appsPop = el("div", { id: "np-apps-pop", class: "np-popover np-apps-pop", hidden: "" });
+    appsPop.addEventListener("click", (e) => { e.stopPropagation(); if (e.target.closest("a.np-app")) closePops(); });
     const brand = el("div", { class: "np-brand" }, [
-      buildLogo(),
+      el("div", { class: "np-pop-wrap np-apps-wrap" }, [appsBtn, appsPop]),
       el("div", { class: "np-brand-text" }, [
         el("div", { class: "np-title" }, [el("b", { text: CONFIG.brandBold }), document.createTextNode(` ${CONFIG.brandLight}`)]),
         el("div", { id: "np-clock", class: "np-subtitle" }),
@@ -872,7 +881,7 @@
     if (!q) { pop.setAttribute("hidden", ""); return; }
     const ql = q.toLowerCase();
     const found = collectItems()
-      .filter((it) => it.href && it.href !== "#" && !isGone(it.li))
+      .filter((it) => it.href && !isGone(it.li))
       .map((it) => ({ it, desc: (it.li.querySelector(".service-description, .bookmark-description")?.textContent || "").trim() }))
       .map((r) => {
         const name = `${tr(r.it.name)} ${r.it.name}`.toLowerCase();
@@ -1022,8 +1031,40 @@
     }
   }
 
+  // Tool-Übersicht (Klick aufs Logo): kleine Kacheln mit demselben Bildausschnitt wie die Favoriten.
+  // Favoriten in ihrer Reihenfolge oben, darunter alle übrigen Karten in Dashboard-Reihenfolge.
+  // Ohne ausgeblendete Karten, Platzhalter (kein Ziel) und reine Überwachungs-Karten.
+  function appTile(it) {
+    const icon = el("span", { class: "np-app-icon", "aria-hidden": "true" });
+    applyGradient(icon, it.name);
+    if (CONFIG.titledImages.includes(it.name)) icon.classList.add("np-fav-titled");
+    heroUrl(it.name).then((url) => {
+      if (!url) return;
+      icon.classList.add("np-has-hero");
+      icon.style.setProperty("--np-hero", `url("${url}")`);
+    });
+    return el("a", { class: "np-app", href: it.href, target: it.target, rel: "noreferrer", title: tr(it.name) }, [
+      icon, el("span", { class: "np-app-name", text: tr(it.name) }),
+    ]);
+  }
+  function renderAppsPop() {
+    const pop = $("#np-apps-pop");
+    if (!pop) return;
+    pop.innerHTML = "";
+    const usable = collectItems().filter((it) => it.href && !isGone(it.li) && !isPlaceholder(it.li));
+    const byName = new Map(usable.map((it) => [it.name, it]));
+    const favs = favorites.filter((n) => byName.has(n)).map((n) => byName.get(n));
+    const rest = usable.filter((it) => !favorites.includes(it.name));
+    [[S("favorites"), favs], [S("allTools"), rest]].forEach(([title, list]) => {
+      if (!list.length) return;
+      pop.appendChild(el("div", { class: "np-pop-title", text: title }));
+      pop.appendChild(el("div", { class: "np-apps-grid" }, list.map(appTile)));
+    });
+  }
+
   function renderPop(id) {
-    if (id === "np-bell-pop") renderBellPop();
+    if (id === "np-apps-pop") renderAppsPop();
+    else if (id === "np-bell-pop") renderBellPop();
     else if (id === "np-more-pop") renderMorePop();
     else renderProfilePop();
   }
