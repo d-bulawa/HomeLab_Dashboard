@@ -13,14 +13,20 @@ import { displayName } from "../model/model.js";
 const kindOf = (type) => (type?.startsWith("image/") ? "image" : type === "application/pdf" ? "pdf" : "text");
 const TAGS = ["Certificate", "Photo", "Letter", "Document"];
 
+// Attachments of a person as stored files, oldest first (the order of the list and the lightbox).
+const filesOf = (app, person) => (person.attachments || []).map((id) => app.ctl.tree.files[id]).filter(Boolean)
+  .sort((a, b) => (sortKey(a.date) ?? 9999) - (sortKey(b.date) ?? 9999));
+const itemOf = (app, f) => ({ kind: kindOf(f.type), title: f.title || f.name, sub: [isDate(f.date) ? formatDate(f.date, getLang()) : "", formatBytes(f.size)].filter(Boolean).join(" · "), load: () => app.ctl.files.get(f.id) });
+
+// Lightbox items of a person's image attachments (the profile photo gallery continues with them).
+export const attachmentImages = (app, person) => filesOf(app, person).filter((f) => kindOf(f.type) === "image").map((f) => itemOf(app, f));
+
 export function attachmentsSection(app, person, { edit }) {
-  
-  const files = (person.attachments || []).map((id) => app.ctl.tree.files[id]).filter(Boolean)
-    .sort((a, b) => (sortKey(a.date) ?? 9999) - (sortKey(b.date) ?? 9999));
+  const files = filesOf(app, person);
   const section = h("section", { class: "fam-section", "aria-labelledby": `att-${person.id}` });
   const title = h("h3", { class: "m-section-title", id: `att-${person.id}` }, files.length ? t("Attachments · {n}", { n: files.length }) : t("Attachments"));
   const list = h("div", { class: "fam-attlist" });
-  const items = files.map((f) => ({ kind: kindOf(f.type), title: f.title || f.name, sub: [isDate(f.date) ? formatDate(f.date, getLang()) : "", formatBytes(f.size)].filter(Boolean).join(" · "), load: () => app.ctl.files.get(f.id) }));
+  const items = files.map((f) => itemOf(app, f));
 
   files.forEach((f, i) => {
     const kind = kindOf(f.type);

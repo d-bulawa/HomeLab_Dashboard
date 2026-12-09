@@ -39,4 +39,5 @@
 // 0.16.5 brand title is never translated
 // 0.17.0 Header logo opens the tool overview (shared launcher); Home button removed
 // 0.17.1  Tool overview links always open in the same window
-export const VERSION = "0.17.1";
+// 0.18.0 profile photo opens as the first picture of a gallery with the image attachments
+export const VERSION = "0.18.0";

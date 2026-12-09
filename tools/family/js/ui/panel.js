@@ -6,7 +6,7 @@ import { relationTag } from "../model/kinship.js";
 import { translateText } from "../model/glossary.js";
 import { confirmInline, openCrop, openLightbox } from "./dialogs.js";
 import { field, input, textarea, select, dateInput, keyDate } from "./forms.js";
-import { attachmentsSection } from "./attachments.js";
+import { attachmentsSection, attachmentImages } from "./attachments.js";
 import { immichSection } from "./immich-ui.js";
 import { photo } from "./person.js";
 import { t, getLang, formatStamp } from "../i18n.js";
@@ -57,13 +57,18 @@ export function mountPanel(app, root) {
 
   function toggleSheet() { root.classList.toggle("is-full"); }
 
-  // The profile photo; with a photo it opens the picture in full (the uncropped upload if kept).
+  // The profile photo; with a photo it opens the picture in full (the uncropped upload if kept),
+  // as the first picture of a gallery that continues with the person's image attachments.
   function photoButton(p) {
     const img = photo(app.ctl, p, { cls: "m-panel-photo" });
     if (!p.photo) return img;
     const id = p.photoOriginal && app.ctl.tree.files[p.photoOriginal] ? p.photoOriginal : p.photo;
     return h("button", { type: "button", class: "fam-photobtn", "aria-label": t("Show the Photo of {name}", { name: fullName(p) }), title: t("Show Full Size"),
-      onclick: () => openLightbox([{ kind: "image", title: fullName(p), sub: t("Profile Photo"), load: () => app.ctl.files.get(id) }], 0, { title: t("Profile Photo") }) }, img);
+      onclick: () => {
+        const more = attachmentImages(app, p);
+        openLightbox([{ kind: "image", title: fullName(p), sub: t("Profile Photo"), load: () => app.ctl.files.get(id) }, ...more], 0,
+          { title: more.length ? t("Photos") : t("Profile Photo") });
+      } }, img);
   }
 
   // ── head ──
