@@ -6,12 +6,17 @@
 // HaRatingStore:    per Home Assistant user, on all devices (HA frontend user
 //                   data, key "mace_music_ratings"), with the local copy as cache.
 
-const HA_KEY = "mace_music_ratings";
+// The same two stores also keep the tempo (BPM) the user set or measured per track
+// (Music Assistant has no API to write BPM): "mp-bpm" / "mace_music_bpm", values 20–300.
+
+const stars = (v) => Math.min(5, Math.max(1, Math.round(v)));
+export const BPM_STORE = { key: "mp-bpm", haKey: "mace_music_bpm", norm: (v) => Math.min(300, Math.max(20, Math.round(v))) };
 
 export class LocalRatingStore extends EventTarget {
-  constructor(key = "mp-ratings") {
+  constructor(key = "mp-ratings", { norm = stars } = {}) {
     super();
     this.key = key;
+    this.norm = norm;
     this.map = {};
     this.synced = false;
     try { this.map = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch { this.map = {}; }
@@ -21,7 +26,7 @@ export class LocalRatingStore extends EventTarget {
   all() { return new Map(Object.entries(this.map)); }
   set(uri, stars) {
     if (!uri) return;
-    if (stars > 0) this.map[uri] = Math.min(5, Math.max(1, Math.round(stars)));
+    if (stars > 0) this.map[uri] = this.norm(stars);
     else delete this.map[uri];
     this._save();
     this._changed(uri);
@@ -32,8 +37,9 @@ export class LocalRatingStore extends EventTarget {
 
 export class HaRatingStore extends LocalRatingStore {
   /** ha: HomeAssistant client. Starts from the local cache, then loads from HA. */
-  constructor(ha) {
-    super("mp-ratings");
+  constructor(ha, { key = "mp-ratings", haKey = "mace_music_ratings", norm = stars } = {}) {
+    super(key, { norm });
+    this.haKey = haKey;
     this.ha = ha;
     this.synced = false;
     this.writeTimer = null;
@@ -43,16 +49,16 @@ export class HaRatingStore extends LocalRatingStore {
 
   async load() {
     try {
-      const remote = await this.ha.getUserData(HA_KEY);
+      const remote = await this.ha.getUserData(this.haKey);
       if (remote && typeof remote === "object") {
         this.map = { ...remote };          // HA is the source of truth
       } else if (Object.keys(this.map).length) {
-        await this.ha.setUserData(HA_KEY, this.map); // first use: take over this browser's ratings
+        await this.ha.setUserData(this.haKey, this.map); // first use: take over this browser's ratings
       }
       this._save();
       this.synced = true;
       this._changed(null);
-      this.ha.watchUserData(HA_KEY, (value) => {
+      this.ha.watchUserData(this.haKey, (value) => {
         if (!value || typeof value !== "object" || this.dirty.size) return;
         this.map = { ...value }; this._save(); this._changed(null);
       }).catch(() => { /* older HA: no live updates, reload on focus */ });
@@ -66,7 +72,7 @@ export class HaRatingStore extends LocalRatingStore {
   async refresh() {
     if (this.dirty.size) return;
     try {
-      const remote = await this.ha.getUserData(HA_KEY);
+      const remote = await this.ha.getUserData(this.haKey);
       if (remote && typeof remote === "object") { this.map = { ...remote }; this._save(); this._changed(null); }
     } catch { /* keep cache */ }
   }
@@ -83,10 +89,10 @@ export class HaRatingStore extends LocalRatingStore {
   async _flush() {
     const keys = [...this.dirty];
     try {
-      const remote = (await this.ha.getUserData(HA_KEY)) || {};
+      const remote = (await this.ha.getUserData(this.haKey)) || {};
       const merged = { ...remote };
       for (const k of keys) { if (this.map[k]) merged[k] = this.map[k]; else delete merged[k]; }
-      await this.ha.setUserData(HA_KEY, merged);
+      await this.ha.setUserData(this.haKey, merged);
       keys.forEach((k) => this.dirty.delete(k));
       this.map = merged; this._save();
       this.synced = true;

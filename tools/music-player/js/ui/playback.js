@@ -5,7 +5,10 @@
 
 import { h, icon, iconButton, clear, isPhone, prefersReducedMotion } from "./dom.js";
 import { openPopover, closePopover, isOpen, menuKeys, toast } from "./popover.js";
-import { createVisualizer, micSupported } from "./visualizer.js";
+import { createVisualizer, micSupported, estimatedWave } from "./visualizer.js";
+import { trackEditForm } from "./track-edit.js";
+import { openLyricsEditor } from "./lyrics-editor.js";
+import { parseLrc } from "../model/lrc.js";
 import { startScorer, scoreSupported } from "./karaoke-score.js";
 import { speechLang } from "./speech.js";
 import { saveScoreForm, leaderboardList } from "./leaderboard.js";
@@ -14,17 +17,7 @@ import { slider } from "./slider.js";
 import { t, tn, getLang } from "../i18n.js";
 import { fmtTime } from "../data/client.js";
 
-/** Parse LRC text into [{ time, text }] sorted by time (empty lines kept as breaks). */
-export function parseLrc(lrc) {
-  const out = [];
-  for (const line of String(lrc || "").split(/\r?\n/)) {
-    const stamps = [...line.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];
-    if (!stamps.length) continue;
-    const text = line.replace(/\[[^\]]*\]/g, "").trim();
-    for (const m of stamps) out.push({ time: Number(m[1]) * 60 + Number(m[2].replace(":", ".")), text });
-  }
-  return out.sort((a, b) => a.time - b.time);
-}
+export { parseLrc };
 
 /** Two dominant, reasonably saturated colours of an image, or null (e.g. CORS). */
 function coverColors(url) {
@@ -77,6 +70,8 @@ export function mountPlayback(app, root) {
   let karaKey = null, karaLines = null, karaIdx = -2, karaWords = [];
   let scorer = null, scorerKey = null, scorerTrack = null, scorerBusy = false;   // karaoke score
   let kresult = null;        // result card of the last scored track
+  let editForm = null;       // open track editor in the info panel (kept across re-renders)
+  let waveKey = null, waveBins = null, waveReal = false;   // waveform of the visualizer's "wave" style
 
   // ── header ──
   const btnPl = iconButton("listAdd", t("Playlist actions"), (e) => openTrackMenu(app, e.currentTarget), { cls: "mp-sm", expanded: false });
@@ -96,7 +91,9 @@ export function mountPlayback(app, root) {
   const karaoke = h("div", { class: "mp-karaoke", hidden: true });
   const vizBadge = h("span", { class: "mp-vizbadge" });
   const kchip = h("span", { class: "mp-kscore", hidden: true, role: "status" });
-  const vizLayer = h("div", { class: "mp-vizlayer" }, vizCanvas, karaoke, vizBadge, kchip);
+  const kedit = iconButton("pencil", t("Edit Lyrics"), () => editLyrics(), { cls: "mp-sm mp-kedit" });
+  kedit.hidden = true;
+  const vizLayer = h("div", { class: "mp-vizlayer" }, vizCanvas, karaoke, vizBadge, kchip, kedit);
   const coverBox = h("div", { class: "mp-coverbox" }, glow, art, vizLayer, overlay);
 
   // ── text, progress, controls ──
@@ -285,7 +282,7 @@ export function mountPlayback(app, root) {
       openPopover({
         id: kind, anchor: btn, label: kind === "lyrics" ? t("Lyrics") : t("Track info"), sheet: true,
         content: (close) => kind === "lyrics" ? lyricsPanel(close, true) : infoPanel(close, true),
-        onClose: () => { if (kind === "lyrics") lyricsHost = null; },
+        onClose: () => { if (kind === "lyrics") lyricsHost = null; else editForm = null; },
       });
       return;
     }
@@ -300,6 +297,7 @@ export function mountPlayback(app, root) {
     btnLyr.setAttribute("aria-label", vizActive() ? t("Karaoke Lyrics") : t("Lyrics"));
     btnLyr.title = btnLyr.getAttribute("aria-label");
     btnInfo.setAttribute("aria-pressed", String(kind === "info"));
+    if (kind !== "info") editForm = null;
     if (kind !== "lyrics" && kind !== "info") { if (overlay.firstChild) { clear(overlay); lyricsHost = null; } return; }
     const close = () => { const b = kind === "lyrics" ? btnLyr : btnInfo; store.set({ overlay: null }); b.focus(); };
     clear(overlay, kind === "lyrics" ? lyricsPanel(close, false) : infoPanel(close, false));
@@ -325,6 +323,7 @@ export function mountPlayback(app, root) {
     const panel = h("div", { class: sheet ? "mp-sheetpanel" : "mp-scrim", role: sheet ? null : "dialog", "aria-label": t("Lyrics") },
       h("div", { class: "mp-ovhead" },
         h("span", { class: "mp-ovtag", text: tag }), h("span", { class: "mp-flex" }),
+        loading ? null : iconButton("pencil", t("Edit Lyrics"), () => editLyrics(), { cls: "mp-xs mp-ovedit" }),
         h("button", { type: "button", class: "m-circle mp-xs mp-ovclose", "aria-label": t("Close"), onclick: close }, icon("x", { size: 18, cls: "" }))),
       body);
     requestAnimationFrame(() => syncLyrics(elapsedNow(), true));
@@ -346,19 +345,49 @@ export function mountPlayback(app, root) {
   }
 
   function infoPanel(close, sheet) {
+    const wrap = h("div", { class: sheet ? "mp-sheetpanel" : "mp-scrim", role: sheet ? null : "dialog", "aria-label": t("Track info") });
+    const closeBtn = (fn, label = t("Close")) => h("button", { type: "button", class: "m-circle mp-xs mp-ovclose", "aria-label": label, onclick: fn }, icon("x", { size: 18, cls: "" }));
+    const show = () => {
+      if (editForm) {
+        wrap.classList.add("is-edit");
+        wrap.replaceChildren(h("div", { class: "mp-ovhead" }, h("b", { text: t("Edit Track") }), h("span", { class: "mp-flex" }),
+          closeBtn(() => { editForm = null; show(); wrap.querySelector(".mp-ovedit")?.focus(); }, t("Cancel"))), editForm);
+        return;
+      }
+      wrap.classList.remove("is-edit");
+      const tr = track();
+      const d = store.get().detail;
+      const det = d && d.key === tr?.key ? d : null;
+      const fmt = det ? [det.format, det.bitDepth && det.sampleRate ? `${det.bitDepth} bit / ${det.sampleRate / 1000} kHz` : det.sampleRate ? `${det.sampleRate / 1000} kHz` : null].filter(Boolean).join(" · ") : null;
+      const bpm = tr ? app.bpmOf(tr) : 0;
+      const rows = [
+        ["Title", tr?.title], ["Artist", tr?.artists?.map((a) => a.name).join(", ") || tr?.artist], ["Album", tr?.album], ["Year", tr?.year],
+        ["Genre", tr?.genres?.join(", ") || tr?.genre], ["Tempo", bpm ? `${bpm} BPM` : null], ["Length", tr ? fmtTime(tr.duration) : null],
+        ["Format", fmt], ["Bitrate", det?.bitRate ? `${det.bitRate} kbps` : null], ["Source", det?.sourceName || tr?.provider],
+      ];
+      wrap.replaceChildren(
+        h("div", { class: "mp-ovhead" }, h("b", { text: t("Track info") }), h("span", { class: "mp-flex" }),
+          tr ? iconButton("pencil", t("Edit Track"), () => {
+            editForm = trackEditForm(app, { track: track(), onClose: () => {
+              editForm = null;
+              if (wrap.isConnected) { show(); wrap.querySelector(".mp-ovedit")?.focus(); }
+              else if (store.get().overlay === "info") renderOverlay();
+            } });
+            show();
+            wrap.querySelector(".mp-ovclose")?.focus();
+          }, { cls: "mp-xs mp-ovedit" }) : null,
+          closeBtn(close)),
+        h("dl", { class: "mp-info" }, rows.flatMap(([k, v]) => [h("dt", { text: t(k) }), h("dd", { text: v != null && v !== "" ? String(v) : "–" })])));
+    };
+    show();
+    return wrap;
+  }
+
+  function editLyrics() {
     const tr = track();
-    const d = store.get().detail;
-    const det = d && d.key === tr?.key ? d : null;
-    const fmt = det ? [det.format, det.bitDepth && det.sampleRate ? `${det.bitDepth} bit / ${det.sampleRate / 1000} kHz` : det.sampleRate ? `${det.sampleRate / 1000} kHz` : null].filter(Boolean).join(" · ") : null;
-    const rows = [
-      ["Title", tr?.title], ["Artist", tr?.artists?.map((a) => a.name).join(", ") || tr?.artist], ["Album", tr?.album], ["Year", tr?.year],
-      ["Genre", tr?.genres?.join(", ") || tr?.genre], ["Length", tr ? fmtTime(tr.duration) : null],
-      ["Format", fmt], ["Bitrate", det?.bitRate ? `${det.bitRate} kbps` : null], ["Source", det?.sourceName || tr?.provider],
-    ];
-    return h("div", { class: sheet ? "mp-sheetpanel" : "mp-scrim", role: sheet ? null : "dialog", "aria-label": t("Track info") },
-      h("div", { class: "mp-ovhead" }, h("b", { text: t("Track info") }), h("span", { class: "mp-flex" }),
-        h("button", { type: "button", class: "m-circle mp-xs mp-ovclose", "aria-label": t("Close"), onclick: close }, icon("x", { size: 18, cls: "" }))),
-      h("dl", { class: "mp-info" }, rows.flatMap(([k, v]) => [h("dt", { text: t(k) }), h("dd", { text: v != null && v !== "" ? String(v) : "–" })])));
+    if (!tr || hidden()) return;
+    if (isPhone() && isOpen("lyrics")) closePopover({ restoreFocus: false });
+    openLyricsEditor(app, { track: tr, position: elapsedNow });
   }
 
   // ── rate ──
@@ -474,8 +503,13 @@ export function mountPlayback(app, root) {
           trackKey: () => current()?.track.key || null,
           reduced: prefersReducedMotion,
           onFrame: () => renderKaraoke(),
+          bpm: () => app.bpmOf(current()?.track),
+          duration: () => current()?.track.duration || 0,
+          wave: () => waveBins,
         });
       }
+      viz.setStyle(store.get().vizStyle);
+      ensureWave();
       viz.setColors(glowColors);
       viz.start();
       applySource();
@@ -500,8 +534,23 @@ export function mountPlayback(app, root) {
   }
   function renderBadge() {
     const mic = viz?.source === "mic" && vizActive();
-    clear(vizBadge, icon(mic ? "mic" : "eq", { size: 15 }), h("span", { text: mic ? t("Microphone") : t("Simulated Beat") }));
-    vizBadge.title = mic ? t("Follows the sound the microphone picks up.") : t("Steady tempo, not synced to the music.");
+    const wave = store.get().vizStyle === "wave";
+    clear(vizBadge, icon(mic ? "mic" : "eq", { size: 15 }), h("span", { text: mic ? t("Microphone") : t("Simulated Beat") }),
+      wave && !waveReal ? h("span", { class: "mp-vizbadge2", text: `· ${t("Estimated Waveform")}` }) : null);
+    vizBadge.title = [mic ? t("Follows the sound the microphone picks up.") : t("Steady tempo, not synced to the music."),
+      wave ? (waveReal ? t("Waveform from Music Assistant's audio analysis.") : t("Music Assistant has no waveform for this track yet, so it is estimated.")) : null].filter(Boolean).join(" ");
+  }
+  // Waveform for the "wave" style: an estimate at once, replaced by Music Assistant's
+  // analysis when it has one.
+  function ensureWave() {
+    const tr = current()?.track;
+    const key = tr?.key || null;
+    if (!vizActive() || store.get().vizStyle !== "wave" || key === waveKey) return;
+    waveKey = key; waveBins = null; waveReal = false;
+    if (!tr) return renderBadge();
+    waveBins = estimatedWave(key, tr.duration, app.bpmOf(tr));
+    renderBadge();
+    client.waveform(tr).then((w) => { if (waveKey === key && w) { waveBins = w; waveReal = true; renderBadge(); } }).catch(() => {});
   }
 
   // Karaoke: the current synced line large, filling left to right until the next line.
@@ -509,6 +558,7 @@ export function mountPlayback(app, root) {
     const s = store.get();
     const on = vizActive() && s.karaoke && !s.quizHide;
     karaoke.hidden = !on;
+    kedit.hidden = !on;
     viz?.setDim(on && !!karaLines?.length);
     if (!on) { if (force) karaKey = null; syncScore(); return; }
     const tr = track();
@@ -632,6 +682,10 @@ export function mountPlayback(app, root) {
             h("span", { class: "m-item-name", text: label }), h("span", { class: "mp-flex" }),
             h("button", { type: "button", class: "m-switch", role: "switch", "data-k": k, "aria-checked": String(on), "aria-label": label, disabled: disabled || null, onclick: () => { fn(); draw(k); } }));
           const okMic = micSupported();
+          const styleItem = (id, label, hint) => h("button", {
+            type: "button", role: "radio", class: "m-item mp-menuitem", "data-k": `style-${id}`, "aria-checked": String(s.vizStyle === id), "data-active": s.vizStyle === id ? "true" : null,
+            onclick: () => { store.set({ vizStyle: id }); draw(`style-${id}`); },
+          }, h("span", { class: "m-item-text" }, h("span", { text: label }), h("span", { text: hint })), s.vizStyle === id ? icon("check", { size: 16 }) : null);
           const item = (id, label, hint, disabled) => h("button", {
             type: "button", role: "radio", class: "m-item mp-menuitem", "data-k": id, "aria-checked": String(s.vizSource === id), "data-active": s.vizSource === id ? "true" : null, disabled,
             onclick: () => { store.set({ vizSource: id }); draw(id); },
@@ -644,6 +698,11 @@ export function mountPlayback(app, root) {
             h("p", { class: "mp-note", text: scoreSupported()
               ? t("Sing along: the microphone rates your voice and, where the browser offers speech recognition, the words.")
               : t("Karaoke Score needs the microphone, so HTTPS or localhost.") }),
+            h("div", { class: "m-sep" }),
+            h("div", { class: "m-pop-title", text: t("Style") }),
+            h("div", { role: "radiogroup", "aria-label": t("Style") },
+              styleItem("rings", t("Rings"), t("Pulsing core and a ring of bars.")),
+              styleItem("wave", t("Waveform"), t("The track scrolls past the playhead."))),
             h("div", { class: "m-sep" }),
             h("div", { class: "m-pop-title", text: t("Beat Source") }),
             h("div", { role: "radiogroup", "aria-label": t("Beat Source") },
@@ -703,7 +762,8 @@ export function mountPlayback(app, root) {
     else if (changed.has("vizSource")) applySource();
     if (changed.has("karaoke")) { renderKaraoke(true); renderOverlay(); }
     else if (changed.has("kscore")) renderKaraoke(true);
-    if ((changed.has("detail") || changed.has("queue")) && vizActive()) renderKaraoke();
+    if ((changed.has("detail") || changed.has("queue")) && vizActive()) { renderKaraoke(); ensureWave(); }
+    if (changed.has("vizStyle")) { viz?.setStyle(store.get().vizStyle); waveKey = null; ensureWave(); renderBadge(); }
   });
   const onRate = () => renderTrack();
   ratings.addEventListener("change", onRate);

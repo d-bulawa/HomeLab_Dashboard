@@ -3,7 +3,7 @@
 
 import { initLang, initTheme, applyTheme, t } from "./i18n.js";
 import { createStore } from "./state.js";
-import { LocalRatingStore, HaRatingStore } from "./data/ratings.js";
+import { LocalRatingStore, HaRatingStore, BPM_STORE } from "./data/ratings.js";
 import { HomeAssistant } from "./data/ha.js";
 import { MusicAssistantClient } from "./data/ma-client.js";
 import { MockClient } from "./data/mock-client.js";
@@ -44,6 +44,7 @@ async function start() {
   };
   const store = createStore();
   let ratings = new LocalRatingStore();
+  let bpms = new LocalRatingStore(BPM_STORE.key, BPM_STORE);   // tempo per track (user-set or measured)
   let ha = null;
   let client = null;
   let views = [];
@@ -51,6 +52,16 @@ async function start() {
   const app = {
     store, config, conn, mock: MOCK,
     get ratings() { return ratings; },
+    get bpms() { return bpms; },
+    /** Tempo of a track: set here (measured/typed) first, else Music Assistant's analysis, else 0. */
+    bpmOf(tr) { return (tr && bpms.get(tr.uri)) || (tr && store.get().detail?.key === tr.key ? store.get().detail.bpm : 0) || 0; },
+    /** Reload the details of the playing track (after an edit). */
+    async reloadDetail() {
+      const c = store.get().queue?.current;
+      if (!c) return;
+      const d = await client.trackDetail(c.track).catch(() => null);
+      if (d && store.get().queue?.current?.track.key === c.track.key) store.set({ detail: d });
+    },
     get client() { return client; },
     queueId: () => store.get().queue?.id || store.get().playerId,
     queueName: () => store.get().queueTitle || t("Playlist"),
@@ -271,9 +282,10 @@ async function start() {
     ha?.ws?.close();
     ha = null;
     if (MOCK && !(conn.haUrl && conn.haToken)) { store.set({ user: { name: "Alex Sample", picture: null }, haStatus: "mock" }); return; }
-    if (!conn.haUrl || !conn.haToken) { ratings = new LocalRatingStore(); store.set({ user: config.userName ? { name: config.userName } : null, haStatus: "off" }); return; }
+    if (!conn.haUrl || !conn.haToken) { ratings = new LocalRatingStore(); bpms = new LocalRatingStore(BPM_STORE.key, BPM_STORE); store.set({ user: config.userName ? { name: config.userName } : null, haStatus: "off" }); return; }
     ha = new HomeAssistant({ url: conn.haUrl, token: conn.haToken });
     ratings = new HaRatingStore(ha);
+    bpms = new HaRatingStore(ha, BPM_STORE);
     store.set({ haStatus: "connecting" });
     ha.connect()
       .then((user) => store.set({ user, haStatus: "online" }))

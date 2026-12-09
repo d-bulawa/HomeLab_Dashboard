@@ -517,6 +517,7 @@ export class MusicAssistantClient extends DataClient {
     d.lyrics = full.metadata?.lyrics || null;
     d.lrc = full.metadata?.lrc_lyrics || null;
     d.hasLyrics = !!(d.lyrics || d.lrc);
+    d.bpm = Number(full.audio_metadata?.bpm) > 0 ? Math.round(full.audio_metadata.bpm) : null;   // Music Assistant's own audio analysis
     const map = [...(full.provider_mappings || [])].find((m) => m.available !== false) || (full.provider_mappings || [])[0];
     const fmt = map?.audio_format || {};
     d.format = fmt.content_type ? String(fmt.content_type).toUpperCase() : null;
@@ -550,6 +551,90 @@ export class MusicAssistantClient extends DataClient {
     d.images = this._imgs([full.metadata?.images, albumImgs]);
     if (d.image && !d.images.length) d.images = [d.image];
     return d;
+  }
+
+  // ── editing (library metadata) ──
+  // music/tracks/update (and albums/update) with overwrite:true and the full item as
+  // fetched: without overwrite Music Assistant keeps the stored name and merges lists,
+  // so a rename or a deleted cover would not stick. Needs a token with library-manage
+  // rights. Changes live in Music Assistant's database, not in the music files; a
+  // provider re-sync of a changed file may write the file's tags back over them.
+  async _libItem(kind, itemId, provider) {
+    const full = await this.call(`music/${kind}s/get`, { item_id: itemId, provider_instance_id_or_domain: provider });
+    return full?.provider === "library" ? full : null;
+  }
+
+  _covers(images, scope) {
+    return (images || []).filter((i) => i && (i.type == null || ["thumb", "back", "other"].includes(i.type)))
+      .map((raw, n) => ({ id: `${scope}:${n}:${raw.provider}|${raw.path}`.slice(0, 200), url: this._img([raw], raw.type || "thumb", 300), raw }));
+  }
+
+  async editInfo(track) {
+    if (!track?.itemId) return { ok: false, reason: "This track is not in the library." };
+    const full = await this._libItem("track", track.itemId, track.provider);
+    if (!full) return { ok: false, reason: "Only tracks in the Music Assistant library can be edited." };
+    let album = null;
+    if (full.album?.item_id && full.album.provider === "library") {
+      try { album = await this._libItem("album", full.album.item_id, "library"); } catch { album = null; }
+    }
+    const md = full.metadata || {};
+    return {
+      ok: true, title: full.name || "", version: full.version || "", trackNumber: full.track_number || 0, discNumber: full.disc_number || 0,
+      genres: Array.isArray(md.genres) ? md.genres : md.genres ? [...md.genres] : [], lyrics: md.lyrics || "", lrc: md.lrc_lyrics || "",
+      hasAlbum: !!album, albumName: album?.name || full.album?.name || "",
+      covers: { track: this._covers(md.images, "track"), album: album ? this._covers(album.metadata?.images, "album") : [] },
+    };
+  }
+
+  /** Cover list → server image objects (new ones as remotely accessible URLs / data URLs). */
+  _rawImages(list) {
+    return list.map((c, i) => {
+      const raw = c.raw ? { ...c.raw } : { type: "other", path: c.add, provider: "builtin", remotely_accessible: true };
+      delete raw.proxy_id;
+      if (i === 0) raw.type = "thumb";            // the first image is the main cover
+      else if (raw.type === "thumb") raw.type = "other";
+      return raw;
+    });
+  }
+
+  async saveEdit(track, edit) {
+    const full = await this._libItem("track", track.itemId, track.provider);
+    if (!full) throw new Error("Only tracks in the Music Assistant library can be edited.");
+    const md = full.metadata || (full.metadata = {});
+    let touched = false;
+    const set = (k, fn) => { if (k in edit) { fn(edit[k]); touched = true; } };
+    set("title", (v) => { full.name = v; full.sort_name = null; });
+    set("version", (v) => { full.version = v || ""; });
+    set("trackNumber", (v) => { full.track_number = v || 0; });
+    set("discNumber", (v) => { full.disc_number = v || 0; });
+    set("genres", (v) => { md.genres = v; });
+    set("lyrics", (v) => { md.lyrics = v || null; });
+    set("lrc", (v) => { md.lrc_lyrics = v || null; });
+    if (edit.covers?.track) { md.images = this._rawImages(edit.covers.track); touched = true; }
+    if (touched) await this.call("music/tracks/update", { item_id: full.item_id, update: full, overwrite: true });
+    if (edit.covers?.album && full.album?.item_id) {
+      const album = await this._libItem("album", full.album.item_id, "library");
+      if (album) {
+        (album.metadata ||= {}).images = this._rawImages(edit.covers.album);
+        await this.call("music/albums/update", { item_id: album.item_id, update: album, overwrite: true });
+      }
+    }
+    this.waveCache?.delete(track.key);
+  }
+
+  /** Music Assistant's own RMS waveform (audio_analysis/wave_form, 1800 bins), when analysed. */
+  async waveform(track) {
+    if (!track?.itemId) return null;
+    this.waveCache ||= new Map();
+    if (this.waveCache.has(track.key)) return this.waveCache.get(track.key);
+    let wave = null;
+    try {
+      wave = await this.call("audio_analysis/wave_form", { item_id: track.itemId, provider_instance_id_or_domain: track.provider });
+    } catch { wave = null; }   // older server without the command, or not analysed yet
+    const out = Array.isArray(wave) && wave.length > 10 ? Float32Array.from(wave) : null;
+    if (this.waveCache.size > 30) this.waveCache.clear();
+    this.waveCache.set(track.key, out);
+    return out;
   }
 
   async tracksLike(track, by) {

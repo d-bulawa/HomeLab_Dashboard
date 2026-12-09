@@ -6,7 +6,12 @@
 //              album, albumRef:{itemId, provider, uri}|null, year, genre, genres:[], duration,
 //              image (url|null), favorite (bool), hasLyrics (bool|null = unknown) }
 //   Detail   Track + { lyrics (string|null), lrc (string|null), artistImage (url|null),
-//              format, bitDepth, sampleRate, bitRate, sourceName }
+//              format, bitDepth, sampleRate, bitRate, sourceName, bpm (Music Assistant analysis|null) }
+//   EditInfo { ok, reason?, title, version, trackNumber, discNumber, genres:[],
+//              hasAlbum, covers: { track: Cover[], album: Cover[] } }
+//   Cover    { id, url (for display), raw (server image object, kept as is) | null, add (url|data URL) }
+//   Edit     { title?, version?, trackNumber?, discNumber?, genres?, lyrics?, lrc?,
+//              covers?: { track?: Cover[], album?: Cover[] } }   (only changed keys)
 //   Group    { key, kind:"letter"|"artist"|"album"|"genre"|"playlist"|"results", id, label,
 //              sub, image, count (number|null), start (letter offset) }
 //   Player   { id, name, kind, state:"playing"|"paused"|"idle", available, volume (0..100|null) }
@@ -21,6 +26,8 @@
 //   "queue"       Queue           (queue state or time changed)
 //   "queue-items" { queueId }     (items changed: reload)
 //   "library"     {}              (library changed: invalidate cached pages)
+
+import { searchLyrics, searchCovers } from "./lookup.js";
 
 export class DataClient extends EventTarget {
   emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
@@ -52,6 +59,15 @@ export class DataClient extends EventTarget {
   async filterValues(kind, opts) { throw new Error("not implemented"); }
   /** Full details for the playing track (lyrics, format, artist image). */
   async trackDetail(track) { return { ...track }; }
+  /** What can be edited for this track (EditInfo; ok:false with a reason when not). */
+  async editInfo(track) { return { ok: false, reason: "Editing is not available." }; }
+  /** Save an Edit for the track (library metadata, lyrics, covers). */
+  async saveEdit(track, edit) { throw new Error("not implemented"); }
+  /** Waveform of the whole track: numbers 0..1 evenly over its length, or null. */
+  async waveform(track) { return null; }
+  /** Lyrics search (lrclib) and cover search (iTunes): see lookup.js. */
+  searchLyrics(title, artist) { return searchLyrics(title, artist); }
+  searchCovers(title, artist) { return searchCovers(title, artist); }
   /** Tracks for "create playlist from this track". by: artist|genre|year → Track[] (capped). */
   async tracksLike(track, by) { return []; }
 
