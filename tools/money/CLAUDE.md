@@ -60,3 +60,7 @@ Search on 2026-12-07; mostly secondary sources, so everything marked (?) must be
 ## Header logo
 
 The header logo is `launcherLogo()` from `tools/shared/launcher.js`: it opens the tool overview (Dashboard tile, favorites, all tools, list from the dashboard's `np-apps`). There is no separate Home/Back-to-Dashboard button; do not add one.
+
+## Area charts
+
+The fill under a line is always the shared gradient: `areaPath(svg, d, cls)` from `tools/shared/chart.js` (bundle.css `.m-area`, opaque at the top, transparent at the bottom). Only the colour is set here, via `--m-area` on the svg.

@@ -16,6 +16,7 @@
   // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
   // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
   //
+  // 0.16.2 Links zu Tools und Diensten öffnen im selben Fenster
   // 0.16.1 Dashboard veröffentlicht die Tool-Liste (np-apps) für die Logo-Übersicht in allen Tools
   // 0.16.0 Tool-Übersicht: Klick aufs Logo öffnet alle Tools als Kachel-Raster (Favoriten oben)
   // 0.15.2 Remote Access: neues Bild mit eingebautem Titel; Karte Music Assistant entfernt (Startfavorit jetzt Music Player)
@@ -42,7 +43,7 @@
   // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
   // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
   // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
-  const VERSION = "0.16.1";
+  const VERSION = "0.16.2";
 
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
@@ -421,11 +422,12 @@
       const link = li.querySelector("a[href]");
       const iconWrap = li.querySelector(".service-icon, .bookmark-icon");
       const appHref = deviceHref(name);
-      if (appHref && link && link.getAttribute("href") !== appHref) { link.setAttribute("href", appHref); link.setAttribute("target", "_self"); }
+      if (appHref && link && link.getAttribute("href") !== appHref) link.setAttribute("href", appHref);
+      if (link && link.getAttribute("target") !== "_self") link.setAttribute("target", "_self");   // Tools immer im selben Fenster
       items.push({
         name,
         href: appHref || (link ? link.getAttribute("href") : null),
-        target: appHref ? "_self" : link ? link.getAttribute("target") || "_blank" : "_blank",
+        target: "_self",
         iconNode: iconWrap && iconWrap.firstElementChild ? iconWrap.firstElementChild : null,
         li,
       });
@@ -1059,7 +1061,7 @@
       const json = JSON.stringify({
         v: 1, dashboard: abs(location.pathname + location.search),
         items: usable.map((it, i) => ({
-          name: it.name, de: I18N.de[it.name] || it.name, href: abs(it.href), target: it.target,
+          name: it.name, de: I18N.de[it.name] || it.name, href: abs(it.href),
           img: urls[i] ? abs(urls[i]) : null, titled: CONFIG.titledImages.includes(it.name), colors: gradientFor(it.name),
         })),
       });

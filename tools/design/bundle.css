@@ -488,3 +488,10 @@ button.m-qty { border: 0; background: none; padding: 0; font: inherit; font-weig
 .m-table tbody tr:hover > td { background: var(--accent-soft); }
 .m-table .m-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .m-notice[data-level="ok"]::before { background: var(--online); }
+
+/* Area charts: the fill is always a vertical gradient, opaque at the top and fully transparent at the bottom.
+   Draw the area with areaPath() from tools/shared/chart.js; set the colour with --m-area on the svg (default accent). */
+.m-area { stroke: none; }
+.m-area-grad stop { stop-color: var(--m-area, var(--accent)); }
+.m-area-grad stop:first-child { stop-opacity: 1; }
+.m-area-grad stop:last-child { stop-opacity: 0; }

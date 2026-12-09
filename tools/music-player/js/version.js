@@ -21,6 +21,7 @@
 // 0.5.1  Fullscreen playlist is an overlay (player keeps its width); karaoke and lyrics
 //        keep clear of it and wrap; karaoke fills word by word across wrapped lines.
 // 0.6.0  Header logo opens the tool overview (shared launcher); Home button removed
+// 0.6.1  Tool overview links always open in the same window
 // 0.7.0  Features from Mp3MetaMaster: Track info edits title, version, numbers, genres,
 //        tempo (measure by microphone or tap, Music Assistant analysis) and covers (delete,
 //        main, photo/file, iTunes search); lyrics editor (lrclib import, paste, tap sync,
