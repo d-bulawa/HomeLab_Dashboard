@@ -1,5 +1,9 @@
-// Fullscreen visualizer: a canvas with a pulsing core, a ring of bars and beat rings,
-// coloured from the cover (or the accent tokens).
+// Fullscreen visualizer, coloured from the cover (or the accent tokens), in two styles:
+//   rings – a pulsing core, a ring of bars and beat rings,
+//   wave  – the track's waveform scrolling past a fixed playhead marker (the background
+//           of Mp3MetaMaster): played part in the cover colours, the rest muted. The
+//           waveform is Music Assistant's own analysis when it has one, otherwise an
+//           estimate shaped from the track (src.wave() says which).
 //
 // Music Assistant plays on remote speakers, so the browser never gets the audio. Two
 // beat sources are therefore offered and the UI says which one is active:
@@ -14,6 +18,32 @@ const BARS = 72;
 /** True if this page may ask for the microphone at all. */
 export function micSupported() {
   return !!(window.isSecureContext && navigator.mediaDevices?.getUserMedia && (window.AudioContext || window.webkitAudioContext));
+}
+
+/**
+ * Estimated waveform when Music Assistant has none: deterministic per track, with an
+ * intro, verse/chorus sections, a pulse on the beat and an outro. Not the real audio.
+ */
+export function estimatedWave(key, duration, bpm) {
+  const n = 1800, out = new Float32Array(n);
+  let h = 2166136261;
+  for (const ch of String(key || "")) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const rnd = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
+  const dur = Math.max(30, duration || 210);
+  const beatsPerBin = ((bpm || simBpm(key)) / 60) * (dur / n);
+  const sections = [];
+  for (let t = 0; t < 1;) { const len = 0.08 + rnd() * 0.12; sections.push({ end: t + len, level: 0.45 + rnd() * 0.5 }); t += len; }
+  let si = 0;
+  for (let i = 0; i < n; i++) {
+    const x = i / n;
+    while (sections[si] && sections[si].end < x) si++;
+    const level = sections[si]?.level ?? 0.6;
+    const fade = Math.min(1, x * 30, (1 - x) * 22);
+    const beatPhase = (i * beatsPerBin) % 1;
+    const pulse = 0.78 + 0.22 * Math.exp(-beatPhase * 6);
+    out[i] = Math.max(0.03, Math.min(1, level * fade * pulse * (0.72 + rnd() * 0.28)));
+  }
+  return out;
 }
 
 /** Tempo for the simulated beat: steady per track, between 92 and 128 BPM. */
@@ -39,7 +69,10 @@ function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) *
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ position: () => number, playing: () => boolean, trackKey: () => string|null, reduced: () => boolean, onFrame?: () => void }} src
+ * @param {{ position: () => number, playing: () => boolean, trackKey: () => string|null, reduced: () => boolean,
+ *   onFrame?: () => void, bpm?: () => number, duration?: () => number, wave?: () => Float32Array|null }} src
+ *   bpm: known tempo (set by the user or analysed by Music Assistant) for the simulated
+ *   beat, 0 = estimate one; wave: waveform bins 0..1 over the whole track (style "wave").
  */
 export function createVisualizer(canvas, src) {
   const ctx = canvas.getContext("2d");
@@ -50,6 +83,7 @@ export function createVisualizer(canvas, src) {
   let source = "sim";
   let mic = null;               // { stream, ac, an, freq, avg, last }
   let dim = false;              // karaoke text on top: quieter visuals
+  let style = "rings";          // rings | wave
   let env = 0;                  // beat envelope 0..1
   let lastBeat = -1;            // sim: index of the last beat
   const rings = [];             // expanding rings spawned on beats
@@ -84,7 +118,7 @@ export function createVisualizer(canvas, src) {
   // ── beat sources ──
   function stepSim(now, dt) {
     const playing = src.playing();
-    const bpm = simBpm(src.trackKey());
+    const bpm = src.bpm?.() || simBpm(src.trackKey());
     const pos = src.position();
     const beats = (pos * bpm) / 60;
     const idx = Math.floor(beats);
@@ -153,6 +187,8 @@ export function createVisualizer(canvas, src) {
     ctx.fillStyle = bloom;
     ctx.fillRect(0, 0, w, hgt);
 
+    if (style === "wave") { drawWave(e); src.onFrame?.(); return; }
+
     // beat rings
     for (let i = rings.length - 1; i >= 0; i--) {
       const r = rings[i];
@@ -196,6 +232,48 @@ export function createVisualizer(canvas, src) {
     src.onFrame?.();
   }
 
+  // Waveform: bars of WAVE_PITCH px; one second of music is WAVE_PPS px, so the strip
+  // moves at the speed of the music past the marker at ~30 % of the width (as in
+  // Mp3MetaMaster). Only the bars on screen are computed each frame.
+  const WAVE_PPS = 60, WAVE_PITCH = 6, WAVE_BAR = 3;
+  function drawWave(e) {
+    const { a, b, text } = pal;
+    const bins = src.wave?.();
+    const dur = src.duration?.() || 0;
+    const pos = src.position();
+    const mx = Math.round(w * (w < 700 ? 0.22 : 0.3));
+    const cy = hgt * 0.42;
+    const maxH = hgt * (dim ? 0.24 : 0.32);
+    if (bins?.length && dur > 0) {
+      const n = bins.length;
+      const first = Math.floor(-mx / WAVE_PITCH) - 1, last = Math.ceil((w - mx) / WAVE_PITCH) + 1;
+      const played = ctx.createLinearGradient(0, cy - maxH, 0, cy + maxH);
+      played.addColorStop(0, col(a, dim ? 0.55 : 0.95));
+      played.addColorStop(1, col(b, dim ? 0.55 : 0.95));
+      const ahead = col(text, dim ? 0.12 : 0.22);
+      const offset = (pos * WAVE_PPS) % WAVE_PITCH;
+      for (let k = first; k <= last; k++) {
+        const x = mx + k * WAVE_PITCH - offset;
+        const t = pos + (x - mx) / WAVE_PPS;
+        if (t < 0 || t > dur) continue;
+        const f = (t / dur) * n;
+        const i0 = Math.max(0, Math.floor(f)), i1 = Math.min(n - 1, Math.floor(f + (WAVE_PITCH / WAVE_PPS / dur) * n));
+        let v = 0;
+        for (let i = i0; i <= i1; i++) if (bins[i] > v) v = bins[i];
+        const near = Math.max(0, 1 - Math.abs(x - mx) / 90);   // bars at the playhead lift with the beat
+        const bh = Math.max(2, v * maxH * (1 + e * 0.18 * near));
+        ctx.fillStyle = x <= mx ? played : ahead;
+        ctx.fillRect(x, cy - bh, WAVE_BAR, bh * 2);
+      }
+    }
+    // playhead marker with a glow that follows the beat
+    ctx.shadowColor = col(b, 0.9);
+    ctx.shadowBlur = 8 + e * 16;
+    ctx.fillStyle = col(mix(a, b, 0.5));
+    ctx.fillRect(mx - 1, cy - maxH * 1.08, 2, maxH * 2.16);
+    ctx.shadowBlur = 0;
+  }
+
   return {
     start() {
       if (running) return;
@@ -205,6 +283,9 @@ export function createVisualizer(canvas, src) {
     stop() { running = false; cancelAnimationFrame(raf); },
     /** Cover colours [a, b] or null for the accent tokens. */
     setColors(c) { colors = c; pal = null; },
+    /** Drawing style: "rings" or "wave". */
+    setStyle(v) { style = v === "wave" ? "wave" : "rings"; },
+    get style() { return style; },
     /** Quieter visuals while karaoke text is shown on top. */
     setDim(v) { dim = !!v; },
     /** Re-read tokens (theme switch). */

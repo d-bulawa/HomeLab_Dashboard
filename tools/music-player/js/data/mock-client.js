@@ -52,6 +52,7 @@ export class MockClient extends DataClient {
     this.mode = state;
     this.lib = buildLibrary({ empty: state === "empty" });
     this.byUri = new Map(this.lib.tracks.map((t) => [t.uri, t]));
+    this.edits = new Map();   // uri → saved edits (kept for this page load only)
     this.players = [
       { id: "living", name: "Living room", kind: "Sonos", state: "idle", available: true, volume: 62 },
       { id: "kitchen", name: "Kitchen", kind: "AirPlay", state: "idle", available: true, volume: 35 },
@@ -258,9 +259,83 @@ export class MockClient extends DataClient {
     d.artistImage = t.artist.hasImage ? coverArt(t.artist.name, 1024, "artist") : null;
     d.lrc = t.lyrics === "lrc" ? lrcFor(t.title) : null;
     d.lyrics = t.lyrics === "plain" ? PLAIN_LYRICS : null;
+    d.bpm = hash(t.uri) % 3 === 0 ? 84 + (hash(t.title) % 70) : null;   // as if Music Assistant had analysed some tracks
+    const e = this.edits.get(t.uri);
+    if (e) {
+      if ("title" in e) d.title = e.version ? `${e.title} (${e.version})` : e.title;
+      if ("genres" in e) { d.genres = e.genres; d.genre = e.genres[0] || ""; }
+      if ("lrc" in e) d.lrc = e.lrc || null;
+      if ("lyrics" in e) d.lyrics = e.lyrics || null;
+      d.hasLyrics = !!(d.lrc || d.lyrics);
+      if (e.covers) {
+        const list = [...(e.covers.track || []), ...(e.covers.album || [])].map((c) => c.add || c.url);
+        d.images = list; d.image = list[0] || null;
+      }
+    }
     [d.format, d.bitDepth, d.sampleRate, d.bitRate] = t.format;
     d.sourceName = t.album.provider === "spotify" ? "Spotify" : "Filesystem (NAS music share)";
     return d;
+  }
+
+  // ── editing (in memory) ──
+  async editInfo(track) {
+    await this._delay();
+    const t = this.byUri.get(track.uri);
+    if (!t) return { ok: false, reason: "This track is not in the library." };
+    const d = await this.trackDetail(track);
+    const e = this.edits.get(t.uri) || {};
+    const cov = (urls, scope) => urls.map((url, i) => ({ id: `${scope}:${i}`, url, raw: { url } }));
+    const imgs = d.images || [];
+    return {
+      ok: true, title: e.title ?? t.title, version: e.version ?? "", trackNumber: e.trackNumber ?? (t.no || 1), discNumber: e.discNumber ?? 1,
+      genres: e.genres ?? [t.album.genre], lyrics: d.lyrics || "", lrc: d.lrc || "", hasAlbum: true, albumName: t.album.name,
+      covers: e.covers ? { track: e.covers.track || [], album: e.covers.album || [] } : { track: [], album: cov(imgs, "album") },
+      file: hash(t.uri) % 5 === 4 ? null : { provider: "filesystem_local--mock", path: `${t.album.artist || "Artist"}/${t.album.name}/${String(t.no || 1).padStart(2, "0")} ${t.title}.mp3` },
+    };
+  }
+
+  async refreshItem() { await this._delay(); }
+
+  async saveEdit(track, edit) {
+    await this._delay();
+    const prev = this.edits.get(track.uri) || {};
+    const next = { ...prev, ...edit };
+    if (edit.covers) next.covers = { ...(prev.covers || (await this.editInfo(track)).covers), ...edit.covers };
+    next.covers = next.covers && { track: (next.covers.track || []).map((c) => ({ ...c, url: c.add || c.url })), album: (next.covers.album || []).map((c) => ({ ...c, url: c.add || c.url })) };
+    this.edits.set(track.uri, next);
+    const t = this.byUri.get(track.uri);
+    if (t && "title" in edit) t.title = edit.title;
+  }
+
+  /** A deterministic, song-shaped waveform (Music Assistant would send its analysis). */
+  async waveform(track) {
+    await this._delay();
+    if (!track || hash(track.uri || "") % 4 === 3) return null;   // some tracks "not analysed": the player estimates
+    const n = 1800, out = new Float32Array(n), r = hash(track.uri);
+    for (let i = 0; i < n; i++) {
+      const x = i / n;
+      const section = 0.45 + 0.35 * (Math.sin(x * Math.PI * 6 + (r % 7)) > 0.2 ? 1 : 0.4);
+      const fade = Math.min(1, x * 25, (1 - x) * 18);
+      const noise = 0.55 + 0.45 * Math.abs(Math.sin(i * 12.9898 + r) * 43758.5453 % 1);
+      out[i] = Math.max(0.02, Math.min(1, section * fade * noise));
+    }
+    return out;
+  }
+
+  searchLyrics(title, artist) {
+    return this._delay().then(() => ({
+      usedFallback: false,
+      results: [210, 214, 214.5, 215, 241].map((dur, i) => ({
+        id: i + 1, title: title || "Sample", artist: artist || "Sample artist", album: i === 4 ? "Live at the Harbour" : "Low Tide Hymns", duration: dur,
+        synced: i === 3 ? "" : lrcFor(title), plain: PLAIN_LYRICS, instrumental: false,
+      })),
+    }));
+  }
+
+  searchCovers(title) {
+    return this._delay().then(() => Array.from({ length: 12 }, (_, i) => ({
+      url: coverArt(`${title} search ${i}`, 600), thumb: coverArt(`${title} search ${i}`, 200), label: `${title || "Sample"} · Sample artist`, album: `Sample album ${i + 1}`,
+    })));
   }
 
   async tracksLike(track, by) {

@@ -22,4 +22,6 @@ tools/pdf-editor/config.json
 stirling-data/
 # Mace Money: Finanzdaten (sehr sensibel) und lokale Tool-Konfiguration, nie einchecken
 money-data/
+music-data/
+music-sample/
 tools/money/config.json

@@ -524,3 +524,127 @@ body.mp-fs .mp-fshint { display: block; position: relative; z-index: 2; margin: 
   .mp-skel { animation: none; }
   .mp-cover, .mp-kline { transition: none; animation: none; }
 }
+
+/* ── Track info: edit mode (track-edit.js) ── */
+.mp-scrim.is-edit, .mp-sheetpanel.is-edit { overflow: hidden; }
+.mp-edit { flex: 1; min-height: 0; overflow-y: auto; margin-top: 10px; padding: 2px 2px 4px; display: flex; flex-direction: column; gap: 14px; }
+.mp-sheetpanel .mp-edit { max-height: 72vh; }
+.mp-editgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mp-span2 { grid-column: span 2; }
+.mp-edit .m-input { height: 36px; }
+.mp-bpmrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mp-bpmrow .mp-bpmin { flex: 1 1 70px; min-width: 70px; }
+.mp-bpmrow .m-pill { flex: none; }
+.mp-bpmrow .m-pill[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
+.mp-bpmnote { min-height: 15px; margin: 2px 0 0; }
+.mp-linkbtn { padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.mp-editsec { display: flex; flex-direction: column; gap: 10px; }
+.mp-editsechead { display: flex; align-items: center; gap: 8px; font: 700 13px/1 var(--font-sans); }
+.mp-coverscope button { padding: 7px 11px; font-size: 12px; }
+.mp-covergrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.mp-covertile { position: relative; margin: 0; padding: 0; aspect-ratio: 1; border: 0; border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-2); }
+.mp-covertile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mp-covertile[data-main="true"] { box-shadow: 0 0 0 2px var(--accent); }
+.mp-covermain { position: absolute; left: 5px; top: 5px; padding: 3px 7px; border-radius: var(--radius-pill); background: var(--accent); color: var(--accent-ink); font: 700 10px/1 var(--font-sans); }
+.mp-coverbtns { position: absolute; right: 4px; bottom: 4px; display: flex; gap: 4px; }
+.mp-coverbtns .m-circle.mp-xs { width: 28px; height: 28px; background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--text); }
+.mp-coverbtns .m-circle.mp-xs svg { width: 15px; height: 15px; }
+.mp-coverpick { cursor: pointer; }
+.mp-coverpick:hover, .mp-coverpick:focus-visible { box-shadow: 0 0 0 2px var(--accent); outline: none; }
+.mp-covercap { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 6px 5px; font: 600 10px/1.2 var(--font-sans); color: var(--on-ink); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 80%, transparent)); }
+.mp-nocover { grid-column: 1 / -1; margin: 0; }
+.mp-coveradd { display: flex; flex-wrap: wrap; gap: 6px; }
+.mp-filepill { cursor: pointer; position: relative; }
+.mp-filepill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mp-coversearch { display: flex; flex-direction: column; gap: 8px; }
+.mp-coversearch .m-hint { margin: 0; }
+.mp-coveremore { align-self: flex-start; }
+.mp-editro { margin: 0; overflow: visible; }
+.mp-edit .mp-note { padding: 0; }
+.mp-editfoot { position: sticky; bottom: -4px; display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; padding: 10px 0 4px; border-top: 1px solid var(--line); background: var(--surface); }
+
+/* ── lyrics editor dialog (lyrics-editor.js) ── */
+.mp-led { width: min(860px, calc(100vw - 32px)); height: min(820px, calc(100vh - 32px)); max-width: none; max-height: none; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.mp-led:not([open]) { display: none; }
+.mp-led::backdrop { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+.mp-led #mp-toast { z-index: 5; }
+.mp-ledhead { display: flex; align-items: center; gap: 10px; padding: 16px 18px 8px; }
+.mp-ledtitle { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mp-ledtitle .m-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-ledtabs { align-self: flex-start; margin: 4px 18px 8px; }
+.mp-ledbody { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 18px 12px; display: flex; flex-direction: column; gap: 12px; }
+.mp-ledfoot { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); }
+.mp-ledwarn { font: 700 13px/1.2 var(--font-sans); }
+.mp-ledsearch { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 8px; }
+.mp-ledresults { display: flex; flex-direction: column; gap: 8px; }
+.mp-ledresults > .m-hint { margin: 0; }
+.mp-ledgroup { border-radius: var(--radius-md); background: var(--surface-2); padding: 4px 10px; }
+.mp-ledgroup[data-near="true"] { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.mp-ledgroup summary { display: flex; align-items: center; gap: 8px; padding: 8px 0; cursor: pointer; font: 700 13px/1.2 var(--font-sans); }
+.mp-ledres { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.mp-ledrestext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.mp-ledrestext b, .mp-ledrestext span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-ledsub { font: 700 13px/1.2 var(--font-sans); }
+.mp-ledpaste { min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+.mp-ledrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mp-ledtools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mp-ledtools .mp-ledtap[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
+.mp-ledtapbig kbd { font: 600 10px/1 var(--font-sans); padding: 3px 6px; border-radius: 6px; background: color-mix(in srgb, var(--accent-ink) 14%, transparent); }
+.mp-ledtaphint { flex-basis: 100%; margin: 0; }
+.mp-ledtl { position: relative; flex: none; height: 30px; margin: 0 8px; }
+.mp-ledtrack { position: absolute; left: 0; right: 0; top: 12px; height: 6px; border-radius: 3px; background: var(--surface-2); cursor: pointer; }
+.mp-ledtrack::before { content: ""; position: absolute; inset: -12px 0; }
+.mp-ledmark { position: absolute; top: 7px; width: 10px; height: 16px; margin-left: -5px; padding: 0; border: 0; border-radius: 3px; background: var(--accent); cursor: ew-resize; touch-action: none; }
+.mp-ledmark:hover, .mp-ledmark:focus-visible { background: var(--accent-to); outline: 2px solid var(--accent); outline-offset: 1px; }
+.mp-ledplay { position: absolute; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; background: var(--text); pointer-events: none; }
+.mp-ledplay[hidden] { display: none; }
+.mp-ledmore { border-radius: var(--radius-md); background: var(--surface-2); padding: 4px 12px; }
+.mp-ledmore summary { padding: 8px 0; cursor: pointer; font: 700 13px/1.2 var(--font-sans); }
+.mp-ledmore[open] { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
+.mp-ledmore .m-hint { margin: 0; }
+.mp-ledmore .m-input { background: var(--surface); }
+.mp-ledsmall { width: 76px; }
+.mp-ledtime { width: 96px; font-variant-numeric: tabular-nums; }
+.mp-ledlines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.mp-ledempty { padding: 16px 0; text-align: center; }
+.mp-lrow { display: grid; grid-template-columns: 26px 34px 96px 64px minmax(0, 1fr) 34px 34px; align-items: center; gap: 6px; padding: 4px 6px; border-radius: var(--radius-md); }
+.mp-lrow .m-input { height: 34px; padding: 0 12px; }
+.mp-lrow[data-sel] { background: var(--accent-soft); }
+.mp-lrow[data-now] .mp-ltext { box-shadow: inset 3px 0 0 var(--accent); }
+.mp-lrow[data-now] .mp-lno { color: var(--accent-text); }
+/* AI Sync result per line: heard (green), estimated between heard lines (amber), not found (grey, dashed) */
+.mp-lrow[data-ai] .mp-ledtime { box-shadow: inset 4px 0 0 var(--online); }
+.mp-lrow[data-ai="interpolated"] .mp-ledtime { box-shadow: inset 4px 0 0 var(--warn); }
+.mp-lrow[data-ai="unmatched"] .mp-ledtime { box-shadow: none; border-style: dashed; color: var(--muted); }
+.mp-ledtools .mp-ledai[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
+.mp-ledaipanel { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface-2); }
+.mp-ledaipanel .m-hint { margin: 0; }
+.mp-ledailang { width: auto; height: 36px; padding: 0 10px; }
+.mp-ledaiprog:empty { display: none; }
+.mp-lno { font: 600 11px/1 var(--font-sans); color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; cursor: pointer; }
+.mp-lnudge { display: flex; gap: 2px; }
+.mp-lnudge .m-circle.mp-xs { width: 30px; height: 30px; font: 700 16px/1 var(--font-sans); }
+
+/* ── visualizer: waveform note, karaoke edit button ── */
+.mp-vizbadge2 { color: var(--muted); }
+.mp-kedit { position: absolute; z-index: 1; top: 104px; left: 20px; background: color-mix(in srgb, var(--surface) 60%, transparent); backdrop-filter: blur(8px); box-shadow: none; }
+.mp-kedit[hidden] { display: none; }
+
+@media (max-width: 760px) {
+  .mp-led { width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; border: 0; }
+  .mp-ledsearch { grid-template-columns: 1fr 1fr; }
+  .mp-ledsearch .m-btn { grid-column: span 2; }
+  .mp-ledhead { padding: 12px 12px 6px; }
+  .mp-ledtabs { margin: 2px 12px 6px; }
+  .mp-ledbody { padding: 6px 12px 12px; }
+  .mp-ledfoot { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  .mp-lrow { grid-template-columns: 22px 34px 92px 64px 1fr 34px; grid-template-areas: "no play time nudge . del" "text text text text text add"; row-gap: 4px; padding: 6px 4px; }
+  .mp-lrow .mp-lno { grid-area: no; }
+  .mp-lrow .mp-lplay { grid-area: play; }
+  .mp-lrow .mp-ledtime { grid-area: time; }
+  .mp-lrow .mp-lnudge { grid-area: nudge; }
+  .mp-lrow .mp-ltext { grid-area: text; }
+  .mp-lrow > :nth-child(6) { grid-area: add; }
+  .mp-lrow > :nth-child(7) { grid-area: del; }
+  body.mp-fs .mp-kedit { top: 98px; left: 12px; }
+}

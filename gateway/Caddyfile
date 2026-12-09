@@ -4,6 +4,9 @@
 #   /ma/…  → Music Assistant (MA_UPSTREAM, z. B. 192.168.178.100:8095), auch WebSocket /ma/ws
 #   /pdf/… → Stirling-PDF (STIRLING_UPSTREAM, Standard stirling-pdf:8080; Compose-Profil "pdf"),
 #            REST-API für den PDF Editor; läuft der Container nicht, antwortet der Pfad mit 502
+#   /music-api/… → Datei-Backend von Mace Music (MUSIC_API_UPSTREAM, Standard music-api:8790;
+#            Compose-Profil "music"); läuft es nicht, antwortet der Pfad mit 502 und Mace Music
+#            speichert wie bisher nur in Music Assistant
 #   sonst  → Homepage (homepage:3000)
 # Music Assistant verlangt weiterhin sein Token; der Proxy fügt keine Zugangsdaten hinzu.
 {
@@ -22,6 +25,10 @@
 		reverse_proxy {$STIRLING_UPSTREAM} {
 			header_up Host {upstream_hostport}
 		}
+	}
+	handle_path /music-api/* {
+		# Host bleibt der des Browsers: music-api erkennt daran Anfragen vom selben Ursprung
+		reverse_proxy {$MUSIC_API_UPSTREAM}
 	}
 	handle {
 		reverse_proxy homepage:3000

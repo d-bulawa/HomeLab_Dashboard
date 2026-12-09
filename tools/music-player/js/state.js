@@ -10,6 +10,7 @@ const PERSIST = {
   queueExpanded: "mp-queue-expanded",
   viz: "mp-viz",
   vizSource: "mp-viz-source",
+  vizStyle: "mp-viz-style",
   karaoke: "mp-karaoke",
   kscore: "mp-kscore",
   fsQueue: "mp-fs-queue",
@@ -54,6 +55,7 @@ export function createStore(initial = {}) {
     quizHide: false,         // a quiz clip is unanswered: hide title, cover and playlist
     viz: load(PERSIST.viz, false),               // fullscreen: beat visuals instead of the cover
     vizSource: load(PERSIST.vizSource, "sim"),   // sim | mic
+    vizStyle: load(PERSIST.vizStyle, "rings"),   // rings | wave (scrolling waveform)
     karaoke: load(PERSIST.karaoke, true),         // karaoke line over the visuals
     kscore: load(PERSIST.kscore, false),          // karaoke: score the singing via microphone
     fsQueue: load(PERSIST.fsQueue, false),        // fullscreen: playlist panel on the right

@@ -6,9 +6,9 @@ name: Check tools
 on:
   push:
     branches: [main]
-    paths: ["tools/**", "config/**", "images/**", "scripts/**"]
+    paths: ["tools/**", "config/**", "images/**", "scripts/**", "music-api/**"]
   pull_request:
-    paths: ["tools/**", "config/**", "images/**", "scripts/**"]
+    paths: ["tools/**", "config/**", "images/**", "scripts/**", "music-api/**"]
 
 permissions:
   contents: read
@@ -25,3 +25,4 @@ jobs:
           node-version: 22
       - run: node scripts/check-tools.mjs --static
       - run: node scripts/bump-version.mjs --check
+      - run: node --test music-api/tests/*.test.mjs   # ID3, alignment, file API (BPM test needs ffmpeg, else skipped)

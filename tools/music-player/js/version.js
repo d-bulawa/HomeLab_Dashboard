@@ -22,4 +22,12 @@
 //        keep clear of it and wrap; karaoke fills word by word across wrapped lines.
 // 0.6.0  Header logo opens the tool overview (shared launcher); Home button removed
 // 0.6.1  Tool overview links always open in the same window
-export const VERSION = "0.6.1";
+// 0.7.0  Features from Mp3MetaMaster: Track info edits title, version, numbers, genres,
+//        tempo (measure by microphone or tap, Music Assistant analysis) and covers (delete,
+//        main, photo/file, iTunes search); lyrics editor (lrclib import, paste, tap sync,
+//        timeline, shift, two-point rescale, undo, LRC export) from the lyrics panel and
+//        karaoke; waveform style for the visualizer; simulated beat uses the known tempo.
+// 0.8.0  File backend (music-api on the NAS): edits, covers and lyrics are written into the
+//        MP3 files themselves, "Analyze" measures BPM over the whole file, AI Sync (Whisper)
+//        times the lyrics; without the backend everything works as in 0.7.0.
+export const VERSION = "0.8.0";
