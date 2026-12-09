@@ -90,10 +90,10 @@ async function start() {
       store.set({ focusId: null });
     },
     openAdd(anchor, rel) { openAddDialog(app, anchor, rel); },
-    toggleFold(id) {
-      const c = new Set(store.get().collapsed);
+    toggleFold(id, key = "collapsed") { // key: collapsed (branch below) | collapsedUp (branches above)
+      const c = new Set(store.get()[key]);
       if (c.has(id)) c.delete(id); else c.add(id);
-      store.set({ collapsed: [...c] });
+      store.set({ [key]: [...c] });
     },
     undo() { const e = ctl.undo(); if (e) toast(t("Undone: {what}", { what: e.label })); },
     redo() { const e = ctl.redo(); if (e) toast(t("Redone: {what}", { what: e.label })); },

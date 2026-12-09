@@ -173,6 +173,45 @@ export function collapsedHidden(ix, collapsed, keepId) {
   return { hidden, count };
 }
 
+/**
+ * Folded ancestry: everything above a person whose upper branches are folded (`collapsedUp`):
+ * the parents and all ancestors, with everyone who hangs only on them (siblings, aunts and
+ * uncles, cousins, their partners). Whoever is still connected to the person without going
+ * through the person's own parents stays (partner, children, the in-law family). If the fold
+ * would hide `keepId` (the home person), it and its ancestors stay. Returns { hidden: Set, count: Map }.
+ */
+export function ancestryHidden(ix, collapsedUp, keepId) {
+  const hidden = new Set(), count = new Map();
+  if (!collapsedUp?.length) return { hidden, count };
+  const homeLine = new Set();
+  const up = [keepId];
+  while (up.length) { const x = up.pop(); if (!x || homeLine.has(x)) continue; homeLine.add(x); for (const p of parentsOf(ix, x)) up.push(p.id); }
+  const near = (x) => [...parentsOf(ix, x), ...childrenOf(ix, x), ...partnersOf(ix, x)].map((r) => r.id);
+  // everyone reachable from the start ids, never using the link between c and its parents
+  const reach = (start, c) => {
+    const seen = new Set(), stack = [...start];
+    while (stack.length) {
+      const x = stack.pop();
+      if (seen.has(x) || x === c) continue;
+      seen.add(x);
+      for (const y of near(x)) stack.push(y);
+    }
+    return seen;
+  };
+  for (const c of collapsedUp) {
+    if (!ix.tree.people[c] || hidden.has(c)) continue;
+    const parents = parentsOf(ix, c).map((p) => p.id);
+    if (!parents.length) continue;
+    const own = reach([...childrenOf(ix, c), ...partnersOf(ix, c)].map((r) => r.id), c);
+    const before = hidden.size;
+    const above = [...reach(parents, c)].filter((x) => !own.has(x));
+    const keep = above.includes(keepId) ? homeLine : new Set();
+    for (const x of above) if (!keep.has(x)) hidden.add(x);
+    count.set(c, hidden.size - before);
+  }
+  return { hidden, count };
+}
+
 /** Direct blood line of a person: the person, all ancestors and all descendants by birth
  *  (biological parent links only; no siblings, partners, step, adoptive or foster lines). */
 export function bloodLine(ix, id) {

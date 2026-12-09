@@ -6,7 +6,7 @@
 import { h, icon, iconButton, clear, isPhone } from "../ui/dom.js";
 import { layoutTree, NODE_W, NODE_H, ROW_H } from "./layout.js";
 import { Viewport } from "./viewport.js";
-import { focusSet, collapsedHidden, genderedLabel, bloodLine } from "../model/focus.js";
+import { focusSet, collapsedHidden, ancestryHidden, genderedLabel, bloodLine } from "../model/focus.js";
 import { personTip, relationTag } from "../model/kinship.js";
 import { displayName, firstName, isDeceased, parentsOf, childrenOf } from "../model/model.js";
 import { sortKey, yearOf } from "../model/dates.js";
@@ -60,7 +60,7 @@ export function mountTree(app, root) {
   const vp = new Viewport(vpEl);
   let L = null, focus = null, lod = null, firstFit = true;
   let line = null; // direct blood line of the focus person, when highlighted
-  let fold = { hidden: new Set(), count: new Map() };
+  let fold = { hidden: new Set(), count: new Map(), countUp: new Map() };
   const foldEls = new Map();
   const nodeEls = new Map(), edgeEls = new Map(), unionEls = new Map(), hitEls = new Map();
   let roving = null;
@@ -75,7 +75,9 @@ export function mountTree(app, root) {
     line = s.scope === "family" && s.bloodLine ? bloodLine(app.ctl.ix, centerId) : null;
     const keep = s.selected && L?.nodes.get(s.selected);
     const before = keep ? { x: keep.x, y: keep.y } : null;
-    fold = collapsedHidden(app.ctl.ix, s.collapsed, tree.meta.homeId);
+    const down = collapsedHidden(app.ctl.ix, s.collapsed, tree.meta.homeId);
+    const upF = ancestryHidden(app.ctl.ix, s.collapsedUp, tree.meta.homeId);
+    fold = { hidden: new Set([...down.hidden, ...upF.hidden]), count: down.count, countUp: upF.count };
     let visible = s.others === "hide" ? focus : null;
     if (fold.hidden.size) visible = new Set([...(visible || Object.keys(tree.people))].filter((id) => !fold.hidden.has(id)));
     L = layoutTree(tree, { visible, homeId: tree.meta.homeId });
@@ -244,35 +246,45 @@ export function mountTree(app, root) {
     else { const f = 1 / s; el.style.transform = `translate(${n.x - 40}px, ${n.y - 11}px) scale(${f})`; }
   }
 
-  // fold / unfold a branch: a small pill at the lower right of a person with children,
-  // always shown while folded, otherwise only for the selected person
+  // fold / unfold a branch: a small pill at the lower right of a person with children (branch
+  // below) and one at the upper left of a person with parents (branches above), always shown
+  // while folded, otherwise only for the selected person
   function drawFold(r, s) {
-    const sel = store.get().selected;
-    const collapsed = new Set(store.get().collapsed);
+    const st = store.get();
+    const sel = st.selected;
+    const sets = { down: new Set(st.collapsed), up: new Set(st.collapsedUp) };
     const want = new Set();
     if (lod !== "far") {
       for (const n of L.nodes.values()) {
-        const folded = collapsed.has(n.id);
-        if (!folded && n.id !== sel) continue;
         if (n.x + NODE_W < r.minX || n.x - NODE_W > r.maxX || n.y + ROW_H / 2 < r.minY || n.y - ROW_H / 2 > r.maxY) continue;
-        if (!childrenOf(app.ctl.ix, n.id).length) continue;
-        const key = `${n.id}:${folded ? fold.count.get(n.id) || 0 : "open"}`;
-        want.add(n.id);
-        let el = foldEls.get(n.id);
-        if (!el || el.dataset.key !== key) {
-          el?.remove();
-          const name = firstName(app.ctl?.tree.people[n.id]);
-          const hiddenN = fold.count.get(n.id) || 0;
-          const label = folded ? t("Show the Branch below {name} ({n} Hidden)", { name, n: hiddenN }) : t("Fold Away the Branch below {name}", { name });
-          el = h("button", { type: "button", class: "m-pill fam-fold", "data-folded": folded || null, "aria-label": label, title: label, "aria-expanded": String(!folded),
-            onclick: (e) => { e.stopPropagation(); app.toggleFold(n.id); } },
-            icon(folded ? "chevronDown" : "chevronUp", { cls: "" }), folded ? h("span", {}, `+${hiddenN}`) : null);
-          el.dataset.key = key;
-          foldEls.set(n.id, el); foldLayer.append(el);
+        for (const dir of ["down", "up"]) {
+          const folded = sets[dir].has(n.id);
+          if (!folded && n.id !== sel) continue;
+          if (!(dir === "down" ? childrenOf : parentsOf)(app.ctl.ix, n.id).length) continue;
+          const counts = dir === "down" ? fold.count : fold.countUp;
+          const hiddenN = counts.get(n.id) || 0;
+          const id = `${dir}:${n.id}`;
+          const key = `${id}:${folded ? hiddenN : "open"}`;
+          want.add(id);
+          let el = foldEls.get(id);
+          if (!el || el.dataset.key !== key) {
+            el?.remove();
+            const name = firstName(app.ctl?.tree.people[n.id]);
+            const label = dir === "down"
+              ? (folded ? t("Show the Branch below {name} ({n} Hidden)", { name, n: hiddenN }) : t("Fold Away the Branch below {name}", { name }))
+              : (folded ? t("Show the Branches above {name} ({n} Hidden)", { name, n: hiddenN }) : t("Fold Away the Branches above {name}", { name }));
+            // the arrow points where the branch goes: away from the card to show it, toward the card to fold it
+            const ic = dir === "down" ? (folded ? "chevronDown" : "chevronUp") : (folded ? "chevronUp" : "chevronDown");
+            el = h("button", { type: "button", class: "m-pill fam-fold", "data-dir": dir, "data-folded": folded || null, "aria-label": label, title: label, "aria-expanded": String(!folded),
+              onclick: (e) => { e.stopPropagation(); app.toggleFold(n.id, dir === "down" ? "collapsed" : "collapsedUp"); } },
+              icon(ic, { cls: "" }), folded ? h("span", {}, `+${hiddenN}`) : null);
+            el.dataset.key = key;
+            foldEls.set(id, el); foldLayer.append(el);
+          }
+          const half = lod === "near" ? { w: NODE_W / 2, h: NODE_H / 2 } : { w: 52 * 0.85 / s, h: 46 * 0.85 / s };
+          const f = Math.min(1.6, 1 / s);
+          el.style.transform = `translate(${n.x + (dir === "down" ? half.w - 22 * f : -half.w + 22 * f)}px, ${n.y + (dir === "down" ? half.h : -half.h)}px) translate(-50%, -50%) scale(${f})`;
         }
-        const half = lod === "near" ? { w: NODE_W / 2, h: NODE_H / 2 } : { w: 52 * 0.85 / s, h: 46 * 0.85 / s };
-        const f = Math.min(1.6, 1 / s);
-        el.style.transform = `translate(${n.x + half.w - 22 * f}px, ${n.y + half.h}px) translate(-50%, -50%) scale(${f})`;
       }
     }
     for (const [id, el] of foldEls) if (!want.has(id)) { if (el.contains(document.activeElement)) continue; el.remove(); foldEls.delete(id); }
@@ -371,7 +383,7 @@ export function mountTree(app, root) {
     const folded = fold.hidden.size;
     clear(count, h("span", {}, text),
       folded ? h("span", {}, ` · ${tn(folded, "{n} Folded Away", "{n} Folded Away")} `) : null,
-      folded ? h("button", { type: "button", class: "fam-linkbtn", onclick: () => store.set({ collapsed: [] }) }, t("Unfold All")) : null);
+      folded ? h("button", { type: "button", class: "fam-linkbtn", onclick: () => store.set({ collapsed: [], collapsedUp: [] }) }, t("Unfold All")) : null);
     count.hidden = !total;
   }
 
@@ -504,7 +516,7 @@ export function mountTree(app, root) {
   ro.observe(vpEl);
 
   const unsub = store.subscribe((changed) => {
-    if (["rev", "scope", "family", "ext", "others", "focusId", "collapsed", "bloodLine"].some((k) => changed.has(k))) {
+    if (["rev", "scope", "family", "ext", "others", "focusId", "collapsed", "collapsedUp", "bloodLine"].some((k) => changed.has(k))) {
       // the node labels depend on names and relations, so rebuild nodes too
       relayout();
     } else if (changed.has("selected")) { addLayer.dataset.key = ""; draw(); }

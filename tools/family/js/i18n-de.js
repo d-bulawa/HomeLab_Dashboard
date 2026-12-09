@@ -431,6 +431,8 @@ export const DE = {
   "Optional. Used for words like aunt or uncle.": "Optional. Bestimmt Bezeichnungen wie Tante oder Onkel.",
   "Show the Branch below {name} ({n} Hidden)": "Zweig unter {name} aufklappen ({n} ausgeblendet)",
   "Fold Away the Branch below {name}": "Zweig unter {name} einklappen",
+  "Show the Branches above {name} ({n} Hidden)": "Zweige über {name} aufklappen ({n} ausgeblendet)",
+  "Fold Away the Branches above {name}": "Zweige über {name} einklappen",
   "Unfold All": "Alle aufklappen",
   "{n} Folded Away": "{n} eingeklappt",
   "{label}: Day": "{label}: Tag",

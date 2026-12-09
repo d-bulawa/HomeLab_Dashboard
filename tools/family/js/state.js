@@ -9,6 +9,7 @@ const PERSIST = {
   others: "fam-others",      // dim | hide
   focusId: "fam-focus",
   collapsed: "fam-collapsed", // people whose descendants are folded away in the tree
+  collapsedUp: "fam-collapsed-up", // people whose ancestors (branches above) are folded away
   listGroup: "fam-listgroup", // gen | surname | family | born
   listLayout: "fam-listlayout", // cards | table
   bloodLine: "fam-bloodline",  // highlight the direct blood line in "My Family"
@@ -41,6 +42,7 @@ export function createStore(initial = {}) {
     others: load(PERSIST.others, "dim"),
     focusId: load(PERSIST.focusId, null),
     collapsed: load(PERSIST.collapsed, []),
+    collapsedUp: load(PERSIST.collapsedUp, []),
     listGroup: load(PERSIST.listGroup, "gen"),
     listLayout: load(PERSIST.listLayout, "cards"),
     bloodLine: load(PERSIST.bloodLine, false),
