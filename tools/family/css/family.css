@@ -88,6 +88,12 @@ body { margin: 0; overflow: hidden; }
 .fam-zoom { right: 16px; top: 16px; z-index: 4; }
 .fam-minimap { right: 16px; bottom: 16px; z-index: 4; cursor: pointer; touch-action: none; }
 .fam-minimap canvas { position: absolute; inset: 0; }
+.fam-unfoldall { position: absolute; left: 16px; top: 16px; z-index: 4; gap: 6px; box-shadow: var(--shadow-soft); }
+.fam-unfoldall svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.fam-unfoldall[hidden] { display: none; }
+/* the fold pill for the branches above sits at the upper right: the Home/Focus badge steps left of it */
+.fam-world .m-person[data-foldup="open"] .m-person-badge { right: 40px; }
+.fam-world .m-person[data-foldup="folded"] .m-person-badge { right: 58px; }
 .fam-count { position: absolute; left: 16px; bottom: 16px; z-index: 4; padding: 8px 14px; border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--shadow-soft); border: 1px solid var(--line); font: 600 12px/1 var(--font-sans); color: var(--text-2); }
 /* era rail: in the background, behind the people */
 .fam-viewport .m-era { z-index: 0; right: 0; width: 260px; background: none; }
@@ -312,6 +318,7 @@ body { margin: 0; overflow: hidden; }
   .fam-others { margin-left: 0; }
   .fam-main { padding: 0 10px 10px; }
   .fam-zoom, .fam-minimap { display: none; }
+  .fam-unfoldall { left: 10px; top: 10px; }
   .fam-count { left: 10px; bottom: 10px; padding: 6px 10px; font-size: 11px; }
   .fam-panelwrap { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; width: auto; height: 56dvh; }
   .fam-panelwrap.is-full { height: 92dvh; }

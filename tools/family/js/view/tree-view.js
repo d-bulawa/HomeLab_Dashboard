@@ -51,10 +51,13 @@ export function mountTree(app, root) {
   const mmView = h("div", { class: "m-minimap-view" });
   const minimap = h("div", { class: "m-minimap fam-minimap", role: "img", "aria-label": t("Overview of the Whole Tree") }, mmCanvas, mmView);
   const count = h("div", { class: "fam-count", "aria-live": "polite" });
+  // shown while any branch is folded: unfolds everything (below and above)
+  const unfoldAll = h("button", { type: "button", class: "m-pill fam-unfoldall", hidden: true, onclick: () => store.set({ collapsed: [], collapsedUp: [] }) },
+    icon("refresh", { cls: "" }), h("span", {}, t("Unfold All")));
   const help = h("p", { id: "fam-tree-help", class: "fam-sr" }, t("Arrow keys move between people, Enter opens details, plus and minus zoom. The list view shows the same people as a list."));
   const vpEl = h("div", { class: "m-viewport fam-viewport", tabindex: "-1", "aria-describedby": "fam-tree-help" }, era, world);
   const tip = h("div", { class: "fam-tip", role: "tooltip", hidden: true });
-  const wrap = h("section", { class: "fam-treewrap", "aria-label": t("Family Tree") }, vpEl, zoom, minimap, count, help, tip);
+  const wrap = h("section", { class: "fam-treewrap", "aria-label": t("Family Tree") }, vpEl, zoom, minimap, count, unfoldAll, help, tip);
   clear(root, wrap);
 
   const vp = new Viewport(vpEl);
@@ -247,13 +250,15 @@ export function mountTree(app, root) {
   }
 
   // fold / unfold a branch: a small pill at the lower right of a person with children (branch
-  // below) and one at the upper left of a person with parents (branches above), always shown
-  // while folded, otherwise only for the selected person
+  // below) and one at the upper right of a person with parents (branches above), always shown
+  // while folded, otherwise only for the selected person; the card's Home/Focus badge moves
+  // left of the upper pill (data-foldup)
   function drawFold(r, s) {
     const st = store.get();
     const sel = st.selected;
     const sets = { down: new Set(st.collapsed), up: new Set(st.collapsedUp) };
     const want = new Set();
+    const marked = new Map();
     if (lod !== "far") {
       for (const n of L.nodes.values()) {
         if (n.x + NODE_W < r.minX || n.x - NODE_W > r.maxX || n.y + ROW_H / 2 < r.minY || n.y - ROW_H / 2 > r.maxY) continue;
@@ -264,6 +269,7 @@ export function mountTree(app, root) {
           const counts = dir === "down" ? fold.count : fold.countUp;
           const hiddenN = counts.get(n.id) || 0;
           const id = `${dir}:${n.id}`;
+          if (dir === "up") marked.set(n.id, folded ? "folded" : "open");
           const key = `${id}:${folded ? hiddenN : "open"}`;
           want.add(id);
           let el = foldEls.get(id);
@@ -283,11 +289,15 @@ export function mountTree(app, root) {
           }
           const half = lod === "near" ? { w: NODE_W / 2, h: NODE_H / 2 } : { w: 52 * 0.85 / s, h: 46 * 0.85 / s };
           const f = Math.min(1.6, 1 / s);
-          el.style.transform = `translate(${n.x + (dir === "down" ? half.w - 22 * f : -half.w + 22 * f)}px, ${n.y + (dir === "down" ? half.h : -half.h)}px) translate(-50%, -50%) scale(${f})`;
+          el.style.transform = `translate(${n.x + half.w - 22 * f}px, ${n.y + (dir === "down" ? half.h : -half.h)}px) translate(-50%, -50%) scale(${f})`;
         }
       }
     }
     for (const [id, el] of foldEls) if (!want.has(id)) { if (el.contains(document.activeElement)) continue; el.remove(); foldEls.delete(id); }
+    for (const [id, el] of nodeEls) {
+      const v = marked.get(id) || null;
+      if ((el.dataset.foldup || null) !== v) { if (v) el.dataset.foldup = v; else delete el.dataset.foldup; }
+    }
   }
 
   // quick add around the selected person
@@ -382,8 +392,8 @@ export function mountTree(app, root) {
     const text = !focus ? tn(total, "{n} Person", "{n} People") : t("{n} of {total} People in Focus", { n: focus.size, total });
     const folded = fold.hidden.size;
     clear(count, h("span", {}, text),
-      folded ? h("span", {}, ` · ${tn(folded, "{n} Folded Away", "{n} Folded Away")} `) : null,
-      folded ? h("button", { type: "button", class: "fam-linkbtn", onclick: () => store.set({ collapsed: [], collapsedUp: [] }) }, t("Unfold All")) : null);
+      folded ? h("span", {}, ` · ${tn(folded, "{n} Folded Away", "{n} Folded Away")}`) : null);
+    unfoldAll.hidden = !folded;
     count.hidden = !total;
   }
 

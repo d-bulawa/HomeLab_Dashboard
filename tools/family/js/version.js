@@ -41,4 +41,5 @@
 // 0.17.1  Tool overview links always open in the same window
 // 0.18.0 profile photo opens as the first picture of a gallery with the image attachments
 // 0.19.0 arrow at the top of a card folds away the branches above (ancestors and their families)
-export const VERSION = "0.19.0";
+// 0.19.1 upper fold arrow on the right as well (badge steps aside), "Unfold All" button at the top left while anything is folded
+export const VERSION = "0.19.1";
