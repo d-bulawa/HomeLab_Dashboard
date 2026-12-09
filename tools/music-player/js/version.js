@@ -21,4 +21,5 @@
 // 0.5.1  Fullscreen playlist is an overlay (player keeps its width); karaoke and lyrics
 //        keep clear of it and wrap; karaoke fills word by word across wrapped lines.
 // 0.6.0  Header logo opens the tool overview (shared launcher); Home button removed
-export const VERSION = "0.6.0";
+// 0.6.1  Tool overview links always open in the same window
+export const VERSION = "0.6.1";

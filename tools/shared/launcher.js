@@ -31,7 +31,7 @@ function readApps() {
   return {
     dashboard: null,
     items: OWN.map(([name, de, dir, slug]) => ({
-      name, de, href: here(`../${dir}/index.html`), target: "_self", img: here(`../../images/tiles/${slug}.webp`), titled: true,
+      name, de, href: here(`../${dir}/index.html`), img: here(`../../images/tiles/${slug}.webp`), titled: true,
     })),
   };
 }
@@ -46,7 +46,7 @@ function ensureCss() {
   document.head.append(h("link", { rel: "stylesheet", href: here("./launcher.css") }));
 }
 
-function tile({ name, label, href, target, img, titled, colors, current, logo }) {
+function tile({ name, label, href, img, titled, colors, current, logo }) {
   const icon = h("span", { class: "lx-icon", "aria-hidden": "true" });
   if (colors) { icon.style.setProperty("--lx-g1", colors[0]); icon.style.setProperty("--lx-g2", colors[1]); }
   if (logo) { icon.classList.add("lx-logo"); icon.append(h("img", { src: logo, alt: "" })); }
@@ -57,7 +57,7 @@ function tile({ name, label, href, target, img, titled, colors, current, logo })
     probe.src = img;
     if (titled) icon.classList.add("lx-titled");
   }
-  return h("a", { class: "lx-app", href, target: target === "_blank" ? "_blank" : null, rel: target === "_blank" ? "noreferrer" : null,
+  return h("a", { class: "lx-app", href,
     title: label, "aria-current": current ? "page" : null, onclick: () => closePopover({ restoreFocus: false }) },
   icon, h("span", { class: "lx-name", text: label }));
 }
@@ -89,7 +89,7 @@ function content(current, dashboardUrl) {
   const rest = data.items.filter((it) => !favs.includes(it.name));
   const dash = data.dashboard || dashboardUrl || here("../../");
   const root = h("div", { class: "lx-root" },
-    h("div", { class: "lx-grid lx-top" }, tile({ label: tx("dashboard"), href: dash, target: "_self", logo: here("../../images/logo.png") })));
+    h("div", { class: "lx-grid lx-top" }, tile({ label: tx("dashboard"), href: dash, logo: here("../../images/logo.png") })));
   [[tx("favorites"), favItems], [tx("all"), rest]].forEach(([title, list]) => {
     if (!list.length) return;
     root.append(h("div", { class: "lx-title", text: title }), h("div", { class: "lx-grid" }, list.map(mk)));
