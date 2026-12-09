@@ -583,7 +583,20 @@ export class MusicAssistantClient extends DataClient {
       genres: Array.isArray(md.genres) ? md.genres : md.genres ? [...md.genres] : [], lyrics: md.lyrics || "", lrc: md.lrc_lyrics || "",
       hasAlbum: !!album, albumName: album?.name || full.album?.name || "",
       covers: { track: this._covers(md.images, "track"), album: album ? this._covers(album.metadata?.images, "album") : [] },
+      file: this._fileRef(full),
     };
+  }
+
+  /** The MP3 behind a library track (filesystem provider, local or SMB) for the file backend, else null. */
+  _fileRef(full) {
+    const m = (full.provider_mappings || []).find((x) => /^filesystem/.test(x.provider_domain || "") && /\.mp3$/i.test(x.item_id || ""));
+    return m ? { provider: m.provider_instance, path: m.item_id } : null;
+  }
+
+  /** Let Music Assistant re-read the track from its provider (after the file changed). */
+  async refreshItem(track) {
+    await this.call("music/refresh_item", { media_item: track.uri });
+    this.waveCache?.delete(track.key);
   }
 
   /** Cover list → server image objects (new ones as remotely accessible URLs / data URLs). */

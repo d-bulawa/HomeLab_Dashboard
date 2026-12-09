@@ -7,6 +7,7 @@ import { LocalRatingStore, HaRatingStore, BPM_STORE } from "./data/ratings.js";
 import { HomeAssistant } from "./data/ha.js";
 import { MusicAssistantClient } from "./data/ma-client.js";
 import { MockClient } from "./data/mock-client.js";
+import { FilesApi, MockFiles } from "./data/files.js";
 import { h, icon, clear, isPhone } from "./ui/dom.js";
 import { toast, closePopover } from "./ui/popover.js";
 import { mountHeader } from "./ui/header.js";
@@ -47,6 +48,9 @@ async function start() {
   let bpms = new LocalRatingStore(BPM_STORE.key, BPM_STORE);   // tempo per track (user-set or measured)
   let ha = null;
   let client = null;
+  // File backend (music-api): writes edits into the MP3 files; probed once, optional.
+  const files = MOCK ? new MockFiles() : new FilesApi({ url: ls.get("mp-files-url") || config.musicApiUrl || "/music-api", tokens: () => ({ ma: conn.token, ha: conn.haToken }) });
+  const filesReady = files.probe();
   let views = [];
 
   const app = {
@@ -63,6 +67,23 @@ async function start() {
       if (d && store.get().queue?.current?.track.key === c.track.key) store.set({ detail: d });
     },
     get client() { return client; },
+    /** The file backend when it answers, else null. */
+    async files() { return (await filesReady) ? files : null; },
+    /**
+     * Save an edit: into the MP3 file (when the backend answers and the track has one), and into
+     * the Music Assistant library as before; then let Music Assistant re-read the file.
+     * → { file: true|false, dbError: Error|null }
+     */
+    async saveTrack(track, info, edit, fileEdit) {
+      const f = info.file && fileEdit && Object.keys(fileEdit).length ? await app.files() : null;
+      if (f) await f.save(info.file, fileEdit);
+      let dbError = null;
+      if (Object.keys(edit).length) {
+        try { await client.saveEdit(track, edit); } catch (err) { if (!f) throw err; dbError = err; }
+      }
+      if (f) await client.refreshItem(track).catch(() => {});
+      return { file: !!f, dbError };
+    },
     queueId: () => store.get().queue?.id || store.get().playerId,
     queueName: () => store.get().queueTitle || t("Playlist"),
     /** Run a client call; on failure show a toast and resolve undefined. */

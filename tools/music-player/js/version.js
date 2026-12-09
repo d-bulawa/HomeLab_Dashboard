@@ -26,4 +26,7 @@
 //        main, photo/file, iTunes search); lyrics editor (lrclib import, paste, tap sync,
 //        timeline, shift, two-point rescale, undo, LRC export) from the lyrics panel and
 //        karaoke; waveform style for the visualizer; simulated beat uses the known tempo.
-export const VERSION = "0.7.0";
+// 0.8.0  File backend (music-api on the NAS): edits, covers and lyrics are written into the
+//        MP3 files themselves, "Analyze" measures BPM over the whole file, AI Sync (Whisper)
+//        times the lyrics; without the backend everything works as in 0.7.0.
+export const VERSION = "0.8.0";

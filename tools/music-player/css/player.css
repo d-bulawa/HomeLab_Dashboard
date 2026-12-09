@@ -532,7 +532,7 @@ body.mp-fs .mp-fshint { display: block; position: relative; z-index: 2; margin: 
 .mp-editgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .mp-span2 { grid-column: span 2; }
 .mp-edit .m-input { height: 36px; }
-.mp-bpmrow { display: flex; gap: 6px; align-items: center; }
+.mp-bpmrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .mp-bpmrow .mp-bpmin { flex: 1 1 70px; min-width: 70px; }
 .mp-bpmrow .m-pill { flex: none; }
 .mp-bpmrow .m-pill[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
@@ -612,6 +612,15 @@ body.mp-fs .mp-fshint { display: block; position: relative; z-index: 2; margin: 
 .mp-lrow[data-sel] { background: var(--accent-soft); }
 .mp-lrow[data-now] .mp-ltext { box-shadow: inset 3px 0 0 var(--accent); }
 .mp-lrow[data-now] .mp-lno { color: var(--accent-text); }
+/* AI Sync result per line: heard (green), estimated between heard lines (amber), not found (grey, dashed) */
+.mp-lrow[data-ai] .mp-ledtime { box-shadow: inset 4px 0 0 var(--online); }
+.mp-lrow[data-ai="interpolated"] .mp-ledtime { box-shadow: inset 4px 0 0 var(--warn); }
+.mp-lrow[data-ai="unmatched"] .mp-ledtime { box-shadow: none; border-style: dashed; color: var(--muted); }
+.mp-ledtools .mp-ledai[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
+.mp-ledaipanel { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface-2); }
+.mp-ledaipanel .m-hint { margin: 0; }
+.mp-ledailang { width: auto; height: 36px; padding: 0 10px; }
+.mp-ledaiprog:empty { display: none; }
 .mp-lno { font: 600 11px/1 var(--font-sans); color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; cursor: pointer; }
 .mp-lnudge { display: flex; gap: 2px; }
 .mp-lnudge .m-circle.mp-xs { width: 30px; height: 30px; font: 700 16px/1 var(--font-sans); }

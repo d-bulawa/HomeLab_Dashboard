@@ -7,8 +7,11 @@
 //            ±0.1 s, text, add/delete; tap sync (Space or the Tap button stamps the
 //            current playback position on the selected line and moves on); a timeline
 //            with draggable markers; shift all; two-point rescale; undo (Ctrl+Z).
-// Saving writes plain and synced lyrics to the library item (client.saveEdit).
-// AI Sync (local Whisper) is not ported: the browser never has the audio.
+//   AI Sync – with the file backend (music-api) and an MP3 behind the track: Whisper hears the
+//            file on the server, the lines are aligned to the words (MMM align.js) and get
+//            their times; rows show matched / estimated / not found.
+// Saving writes plain and synced lyrics to the library item (client.saveEdit) and, with the
+// file backend, into the MP3 (USLT + SYLT, a sidecar .lrc is kept in step) via app.saveTrack.
 
 import { h, icon, iconButton, clear, isPhone } from "./dom.js";
 import { toast as baseToast } from "./popover.js";
@@ -17,6 +20,7 @@ import { fmtTime } from "../data/client.js";
 import { toEditLines, toLrc, toPlain, fmtStamp, parseStamp, shiftLines, rescaleLines, durationGroups } from "../model/lrc.js";
 
 const UNDO_MAX = 30;
+const AI_LABEL = { matched: "AI Sync: heard", interpolated: "AI Sync: estimated between heard lines", unmatched: "AI Sync: not found" };
 
 // The modal dialog sits in the top layer, so the toast moves into it while it is open.
 function toast(text, opts) {
@@ -38,6 +42,7 @@ export async function openLyricsEditor(app, { track, position }) {
   try { info = await client.editInfo(track); }
   catch (err) { toast(t("Something went wrong: {msg}", { msg: err?.message || String(err) }), { error: true }); return; }
   if (!info.ok) { toast(t(info.reason || "Editing is not available."), { error: true }); return; }
+  const files = info.file ? await app.files() : null;
 
   const duration = track.duration || 0;
   let lines = toEditLines(info.lrc || info.lyrics || "");
@@ -49,6 +54,7 @@ export async function openLyricsEditor(app, { track, position }) {
   let search = null, searching = false;
   let confirmClose = false;
   let raf = 0;
+  let aiOpen = false, aiModel = "base", aiLang = "", aiRun = null;
 
   const dirty = () => JSON.stringify(lines) !== saved;
   const pushUndo = () => { undo.push(JSON.stringify(lines)); if (undo.length > UNDO_MAX) undo.shift(); };
@@ -80,6 +86,7 @@ export async function openLyricsEditor(app, { track, position }) {
   dlg.showModal();
 
   function tryClose() {
+    if (aiRun) { aiRun.abort(); aiRun = null; }
     if (dirty() && !confirmClose) { confirmClose = true; renderFoot(); foot.querySelector(".mp-leddiscard")?.focus(); return; }
     tapping = false;
     dlg.close();
@@ -181,7 +188,9 @@ export async function openLyricsEditor(app, { track, position }) {
         icon("note", { size: 16 }), h("span", { text: tapping ? t("Stop Tap Sync") : t("Tap Sync") })),
       tapping ? h("button", { type: "button", class: "m-btn mp-ledtapbig", onclick: doTap }, h("span", { text: t("Tap") }), h("kbd", { text: t("Space") })) : null,
       h("button", { type: "button", class: "m-pill", disabled: !undo.length || null, onclick: doUndo, title: "Ctrl+Z" }, icon("undo", { size: 16 }), h("span", { text: t("Undo") })),
-      h("button", { type: "button", class: "m-pill", onclick: () => { pushUndo(); lines.push({ time: null, text: "" }); sel = lines.length - 1; renderSync(); listEl.querySelector(`[data-i="${sel}"] .mp-ltext`)?.focus(); } }, icon("plus", { size: 16 }), h("span", { text: t("Line") })));
+      h("button", { type: "button", class: "m-pill", onclick: () => { pushUndo(); lines.push({ time: null, text: "" }); sel = lines.length - 1; renderSync(); listEl.querySelector(`[data-i="${sel}"] .mp-ltext`)?.focus(); } }, icon("plus", { size: 16 }), h("span", { text: t("Line") })),
+      files?.whisper ? h("button", { type: "button", class: "m-pill mp-ledai", "aria-pressed": String(aiOpen), "aria-expanded": String(aiOpen), onclick: () => { aiOpen = !aiOpen; renderSync(); } }, icon("spark", { size: 16 }), h("span", { text: t("AI Sync") })) : null);
+    if (aiOpen && files?.whisper) headEl.append(aiPanel());
     if (tapping) headEl.append(h("p", { class: "m-hint mp-ledtaphint", text: live() ? t("Play the track and tap when the selected line starts. Click a line to start there.") : t("This track is not playing, so taps have no position. Play it first.") }));
     tlEl = h("div", { class: "mp-ledtl", role: "group", "aria-label": t("Timeline") });
     listEl = h("ol", { class: "mp-ledlines" });
@@ -208,13 +217,13 @@ export async function openLyricsEditor(app, { track, position }) {
 
   function lineRow(l, i) {
     const time = h("input", { class: "m-input mp-ledtime", value: l.time != null ? fmtStamp(l.time) : "", placeholder: "--:--.--", "aria-label": t("Time of line {n}", { n: i + 1 }),
-      onchange: (e) => { const v = parseStamp(e.target.value); pushUndo(); lines[i].time = v; e.target.value = v != null ? fmtStamp(v) : ""; renderTimeline(); renderFoot(); } });
+      onchange: (e) => { const v = parseStamp(e.target.value); pushUndo(); lines[i].time = v; delete lines[i].ai; e.target.value = v != null ? fmtStamp(v) : ""; renderTimeline(); renderFoot(); } });
     const text = h("input", { class: "m-input mp-ltext", value: l.text, "aria-label": t("Text of line {n}", { n: i + 1 }),
       onfocus: () => { if (!text.dataset.u) { pushUndo(); text.dataset.u = "1"; } },
       oninput: (e) => { lines[i].text = e.target.value; },
       onblur: () => { delete text.dataset.u; } });
-    const nudge = (d) => { if (lines[i].time == null) return; pushUndo(); lines[i].time = Math.max(0, Math.round((lines[i].time + d) * 100) / 100); time.value = fmtStamp(lines[i].time); renderTimeline(); };
-    return h("li", { class: "mp-lrow", "data-i": String(i), "data-sel": i === sel ? "true" : null, onclick: (e) => { if (e.target === e.currentTarget || e.target.classList.contains("mp-lno")) select(i); } },
+    const nudge = (d) => { if (lines[i].time == null) return; pushUndo(); lines[i].time = Math.max(0, Math.round((lines[i].time + d) * 100) / 100); delete lines[i].ai; time.value = fmtStamp(lines[i].time); renderTimeline(); };
+    return h("li", { class: "mp-lrow", "data-i": String(i), "data-sel": i === sel ? "true" : null, "data-ai": l.ai || null, title: l.ai ? t(AI_LABEL[l.ai]) : null, onclick: (e) => { if (e.target === e.currentTarget || e.target.classList.contains("mp-lno")) select(i); } },
       h("span", { class: "mp-lno", text: String(i + 1) }),
       iconButton("play", t("Play from line {n}", { n: i + 1 }), () => { select(i); playFrom(lines[i].time); }, { cls: "mp-xs mp-lplay" }),
       time,
@@ -225,6 +234,58 @@ export async function openLyricsEditor(app, { track, position }) {
       iconButton("plus", t("Add line below"), () => { pushUndo(); lines.splice(i + 1, 0, { time: null, text: "" }); sel = i + 1; renderSync(); listEl.querySelector(`[data-i="${i + 1}"] .mp-ltext`)?.focus(); }, { cls: "mp-xs" }),
       iconButton("trash", t("Delete line {n}", { n: i + 1 }), () => { pushUndo(); lines.splice(i, 1); sel = Math.min(sel, lines.length - 1); renderSync(); }, { cls: "mp-xs" }));
   }
+  // ── AI Sync (server: Whisper + alignment) ──
+  function aiPanel() {
+    const seg = (items, value, set) => h("div", { class: "m-seg", role: "group" }, items.map(([id, label]) => h("button", {
+      type: "button", "aria-pressed": String(value === id), text: label, disabled: aiRun ? true : null,
+      onclick: (e) => { set(id); e.currentTarget.parentElement.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget))); },
+    })));
+    const lang = h("select", { class: "m-input mp-ledailang", "aria-label": t("Language"), disabled: aiRun ? true : null, onchange: (e) => { aiLang = e.target.value; } },
+      [["", t("Detect")], ["de", "Deutsch"], ["en", "English"], ["es", "Español"], ["fr", "Français"], ["it", "Italiano"]].map(([v, label]) => h("option", { value: v, selected: v === aiLang || null, text: label })));
+    return h("div", { class: "mp-ledaipanel" },
+      h("p", { class: "m-hint", text: t("The server listens to the file and places each line where it hears it. Fast is quick but misses more; Accurate takes several minutes on the NAS. Check the result: estimated lines are tinted.") }),
+      h("div", { class: "mp-ledrow" },
+        h("span", { class: "m-label", text: t("Model") }), seg([["tiny", t("Fast")], ["base", t("Balanced")], ["small", t("Accurate")]], aiModel, (v) => { aiModel = v; }),
+        lang,
+        h("span", { class: "mp-flex" }),
+        aiRun ? h("button", { type: "button", class: "m-btn", "data-variant": "ghost", text: t("Cancel"), onclick: () => { aiRun?.abort(); } })
+          : h("button", { type: "button", class: "m-btn mp-ledaigo", disabled: !lines.some((l) => l.text.trim()) || null, onclick: runAi }, icon("spark", { size: 16 }), h("span", { text: t("Start") }))),
+      h("p", { class: "m-hint mp-ledaiprog", "aria-live": "polite", text: aiRun ? t("Starting…") : "" }));
+  }
+  function aiProgress(job) {
+    const el = body.querySelector(".mp-ledaiprog");
+    if (!el) return;
+    const secs = Math.round(job.elapsed || 0);
+    el.textContent = job.state === "queued" ? t("Waiting for the server…")
+      : job.stage === "decode" ? t("Reading the file…")
+      : job.stage === "model" ? (job.pct != null ? t("Loading the speech model… {p} %", { p: job.pct }) : t("Loading the speech model…"))
+      : job.stage === "transcribe" ? t("Listening… {s} s", { s: secs }) : t("Working… {s} s", { s: secs });
+  }
+  async function runAi() {
+    aiRun = new AbortController();
+    const run = aiRun;
+    renderSync();
+    try {
+      const res = await files.aiSync(info.file, lines.map((l) => l.text), { model: aiModel, language: aiLang, signal: run.signal, onProgress: aiProgress });
+      if (run !== aiRun) return;
+      aiRun = null;
+      pushUndo();
+      let n = 0;
+      res.lines.forEach((r, i) => {
+        if (!lines[i]) return;
+        if (r.ms != null) { lines[i].time = Math.round(r.ms / 10) / 100; n += 1; }
+        lines[i].ai = r.status;
+      });
+      renderSync(); renderFoot();
+      toast(n ? t("AI Sync placed {n} of {m} lines. Check the tinted ones.", { n, m: lines.length }) : t("AI Sync found no matching words. Try another model or the language."));
+    } catch (err) {
+      if (run === aiRun) aiRun = null;
+      if (!dlg.open) return;
+      renderSync();
+      if (err?.name !== "AbortError") toast(err?.code === "model-download" ? t("The server could not download the speech model.") : t("AI Sync failed: {msg}", { msg: err?.message || String(err) }), { error: true });
+    }
+  }
+
   function select(i) {
     sel = i;
     listEl.querySelectorAll(".mp-lrow").forEach((r) => r.toggleAttribute("data-sel", Number(r.dataset.i) === i));
@@ -240,6 +301,7 @@ export async function openLyricsEditor(app, { track, position }) {
     if (!live()) { toast(t("This track is not playing, so taps have no position. Play it first.")); return; }
     pushUndo();
     lines[sel].time = Math.round(position() * 100) / 100;
+    delete lines[sel].ai;
     const row = listEl.querySelector(`[data-i="${sel}"]`);
     if (row) row.querySelector(".mp-ledtime").value = fmtStamp(lines[sel].time);
     select(Math.min(lines.length - 1, sel + 1));
@@ -273,6 +335,7 @@ export async function openLyricsEditor(app, { track, position }) {
       moved = true;
       const v = Math.max(0, Math.min(total, ((ev.clientX - r.left) / r.width) * total));
       lines[i].time = Math.round(v * 100) / 100;
+      delete lines[i].ai;
       m.style.left = `${(v / total) * 100}%`;
       const row = listEl.querySelector(`[data-i="${i}"] .mp-ledtime`);
       if (row) row.value = fmtStamp(lines[i].time);
@@ -324,8 +387,8 @@ export async function openLyricsEditor(app, { track, position }) {
     const btn = foot.querySelector(".mp-ledsave");
     if (btn) btn.disabled = true;
     try {
-      await client.saveEdit(track, { lyrics: plain, lrc });
-      toast(t("Lyrics saved"));
+      const res = await app.saveTrack(track, info, { lyrics: plain, lrc }, files ? { lyrics: plain, lrc } : null);
+      toast(res.dbError ? t("Saved in the file. Music Assistant shows it after the next scan.") : res.file ? t("Lyrics saved in the file") : t("Lyrics saved"));
       lines = JSON.parse(saved);   // nothing left to discard
       tapping = false;
       dlg.close();

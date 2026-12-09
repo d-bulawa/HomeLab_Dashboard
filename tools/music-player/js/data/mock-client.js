@@ -290,8 +290,11 @@ export class MockClient extends DataClient {
       ok: true, title: e.title ?? t.title, version: e.version ?? "", trackNumber: e.trackNumber ?? (t.no || 1), discNumber: e.discNumber ?? 1,
       genres: e.genres ?? [t.album.genre], lyrics: d.lyrics || "", lrc: d.lrc || "", hasAlbum: true, albumName: t.album.name,
       covers: e.covers ? { track: e.covers.track || [], album: e.covers.album || [] } : { track: [], album: cov(imgs, "album") },
+      file: hash(t.uri) % 5 === 4 ? null : { provider: "filesystem_local--mock", path: `${t.album.artist || "Artist"}/${t.album.name}/${String(t.no || 1).padStart(2, "0")} ${t.title}.mp3` },
     };
   }
+
+  async refreshItem() { await this._delay(); }
 
   async saveEdit(track, edit) {
     await this._delay();

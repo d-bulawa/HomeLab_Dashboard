@@ -1,0 +1,8 @@
+{
+  "name": "mace-music-api",
+  "private": true,
+  "type": "module",
+  "description": "Mace Music file backend: ID3 tags, covers and lyrics into the MP3 files, BPM, AI Sync",
+  "scripts": { "start": "node server.mjs", "test": "node --test tests/*.test.mjs" },
+  "optionalDependencies": { "@huggingface/transformers": "^3.7.0" }
+}

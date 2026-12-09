@@ -4,6 +4,9 @@
 // the library item (client.saveEdit), the tempo to the per-user BPM store (Music
 // Assistant has no API to write it). Artist, album and year belong to other library
 // items and stay read-only here.
+// With the file backend (music-api, js/data/files.js) and an MP3 behind the track, the
+// edit is also written into the file itself (ID3, the covers of "This track" are then the
+// pictures in the file), and "Analyze" measures the tempo over the whole file on the server.
 
 import { h, icon, iconButton, clear } from "./dom.js";
 import { toast } from "./popover.js";
@@ -11,6 +14,7 @@ import { measureBpm } from "./bpm-measure.js";
 import { micSupported } from "./visualizer.js";
 import { tapBpm } from "../model/bpm.js";
 import { imageFileToDataUrl } from "../data/lookup.js";
+import { fileCovers, toFileImages } from "../data/files.js";
 import { t } from "../i18n.js";
 import { fmtTime } from "../data/client.js";
 
@@ -32,11 +36,20 @@ export function trackEditForm(app, { track, onClose }) {
   let covers = null;          // { track: Cover[], album: Cover[] } being edited
   const changedCovers = new Set();
   let results = null, shown = 0, searching = false;
+  let files = null, fileInfo = null;   // file mode: backend + the tag as it is in the file
+  let analyzing = null;                // AbortController while the server analyses the tempo
+  const blobs = [];
 
-  client.editInfo(track).then((res) => {
+  client.editInfo(track).then(async (res) => {
     info = res;
     if (!res.ok) { clear(root, h("p", { class: "mp-lyrnone", text: t(res.reason || "Editing is not available.") })); return; }
     covers = { track: [...res.covers.track], album: [...res.covers.album] };
+    files = res.file ? await app.files() : null;
+    if (files) {
+      fileInfo = await files.info(res.file).catch(() => null);
+      if (fileInfo?.writable) { covers.track = await fileCovers(files, res.file, fileInfo); blobs.push(...covers.track.map((c) => c.url)); }
+      else { files = null; fileInfo = null; }
+    }
     scope = covers.track.length || !res.hasAlbum ? "track" : "album";
     render();
   }).catch((err) => clear(root, h("p", { class: "mp-lyrnone", text: t("Something went wrong: {msg}", { msg: err?.message || String(err) }) })));
@@ -53,7 +66,7 @@ export function trackEditForm(app, { track, onClose }) {
       trackNo: h("input", { class: "m-input", type: "number", min: "0", inputmode: "numeric", value: info.trackNumber ? String(info.trackNumber) : "" }),
       discNo: h("input", { class: "m-input", type: "number", min: "0", inputmode: "numeric", value: info.discNumber ? String(info.discNumber) : "" }),
       genres: h("input", { class: "m-input", value: info.genres.join(", "), autocomplete: "off", placeholder: t("Comma separated") }),
-      bpm: h("input", { class: "m-input mp-bpmin", type: "number", min: "20", max: "300", inputmode: "numeric", value: app.bpms.get(track.uri) || d.bpm || "", placeholder: t("unset") }),
+      bpm: h("input", { class: "m-input mp-bpmin", type: "number", min: "20", max: "300", inputmode: "numeric", value: app.bpms.get(track.uri) || fileInfo?.bpm || d.bpm || "", placeholder: t("unset") }),
       bpmNote: h("p", { class: "m-hint mp-bpmnote", "aria-live": "polite" }),
       gallery: h("div", { class: "mp-covergrid" }),
       search: h("div", { class: "mp-coversearch" }),
@@ -77,6 +90,7 @@ export function trackEditForm(app, { track, onClose }) {
           h("span", { class: "m-label", text: t("Tempo (BPM)") }),
           h("div", { class: "mp-bpmrow" }, els.bpm,
             els.measure = h("button", { type: "button", class: "m-pill mp-bpmmeasure", disabled: !micSupported() || null, onclick: measure }, icon("mic", { size: 16 }), h("span", { text: t("Measure") })),
+            files ? els.analyze = h("button", { type: "button", class: "m-pill mp-bpmanalyze", onclick: analyze, title: t("Analyze the whole file on the server") }, icon("eq", { size: 16 }), h("span", { text: t("Analyze") })) : null,
             h("button", { type: "button", class: "m-pill mp-bpmtap", onclick: tap, title: t("Tap along to the beat") }, icon("note", { size: 16 }), h("span", { text: t("Tap") }))),
           els.bpmNote)),
       h("div", { class: "mp-editsec" },
@@ -87,7 +101,9 @@ export function trackEditForm(app, { track, onClose }) {
           h("button", { type: "button", class: "m-pill", onclick: () => runSearch() }, icon("search", { size: 16 }), h("span", { text: t("Search Covers") }))),
         els.search),
       h("dl", { class: "mp-info mp-editro" }, ro.flatMap(([k, v]) => [h("dt", { text: t(k) }), h("dd", { text: v != null && v !== "" ? String(v) : "–" })])),
-      h("p", { class: "mp-note", text: t("Saved in the Music Assistant library, not in the music files. A rescan of a changed file can overwrite it. The tempo is kept with your profile.") }),
+      h("p", { class: "mp-note", "data-file": files ? "true" : null, text: files
+        ? t("Saved into the MP3 file and the Music Assistant library. The covers of this track are the pictures in the file. The server keeps a copy of the original.")
+        : t("Saved in the Music Assistant library, not in the music files. A rescan of a changed file can overwrite it. The tempo is kept with your profile.") }),
       h("div", { class: "mp-editfoot" },
         h("button", { type: "button", class: "m-btn", "data-variant": "ghost", text: t("Cancel"), onclick: cancel }),
         h("button", { type: "button", class: "m-btn mp-editsave", onclick: save }, icon("save", { size: 16 }), h("span", { text: t("Save") }))));
@@ -101,6 +117,8 @@ export function trackEditForm(app, { track, onClose }) {
     const parts = [];
     if (extra) parts.push(extra);
     else if (measuring) parts.push(h("span", { class: "mp-bpmprog", text: t("Listening…") }));
+    else if (analyzing) parts.push(h("span", { class: "mp-bpmprog", text: t("Analyzing the file…") }));
+    else if (fileInfo?.bpm) parts.push(h("span", { text: t("In the file: {n} BPM", { n: fileInfo.bpm }) + (d.bpm ? ` · ${t("Music Assistant analysis: {n} BPM", { n: d.bpm })}` : "") }));
     else if (d.bpm) parts.push(h("span", { text: t("Music Assistant analysis: {n} BPM", { n: d.bpm }) }));
     else parts.push(h("span", { text: micSupported() ? t("Measure listens to the speakers for 20 seconds. Or tap along.") : t("Measuring needs the microphone, so HTTPS or localhost. Tap along instead.") }));
     clear(els.bpmNote, ...parts);
@@ -127,6 +145,23 @@ export function trackEditForm(app, { track, onClose }) {
       if (err?.name === "AbortError") return;
       bpmNote(h("span", { text: err?.message === "quiet" ? t("The microphone heard almost nothing. Turn the music up and try again.")
         : err?.message === "insecure" ? t("Measuring needs the microphone, so HTTPS or localhost. Tap along instead.") : t("No microphone access.") }));
+    }
+  }
+  async function analyze() {
+    if (analyzing) { analyzing.abort(); return; }
+    analyzing = new AbortController();
+    const set = () => { els.analyze.querySelector("span").textContent = analyzing ? t("Stop") : t("Analyze"); els.analyze.setAttribute("aria-pressed", String(!!analyzing)); };
+    set(); bpmNote();
+    try {
+      const res = await files.bpm(info.file, { signal: analyzing.signal });
+      analyzing = null; set();
+      if (!res?.bpm) { bpmNote(h("span", { text: t("No clear beat found in the file.") })); return; }
+      els.bpm.value = String(res.bpm);
+      bpmNote(h("span", { text: t("Analyzed: {n} BPM ({p} % sure).", { n: res.bpm, p: Math.round(res.confidence * 100) }) }));
+    } catch (err) {
+      analyzing = null; set();
+      if (err?.name === "AbortError") { bpmNote(); return; }
+      bpmNote(h("span", { text: t("The analysis failed: {msg}", { msg: err?.message || String(err) }) }));
     }
   }
   function tap() {
@@ -187,7 +222,8 @@ export function trackEditForm(app, { track, onClose }) {
   }
 
   // ── save ──
-  function cancel() { measuring?.abort(); onClose(); }
+  function done() { measuring?.abort(); analyzing?.abort(); blobs.forEach((u) => URL.revokeObjectURL(u)); }
+  function cancel() { done(); onClose(); }
   async function save() {
     const edit = {};
     const title = els.title.value.trim();
@@ -198,16 +234,24 @@ export function trackEditForm(app, { track, onClose }) {
     if (dn !== (info.discNumber || 0)) edit.discNumber = dn;
     const genres = els.genres.value.split(",").map((s) => s.trim()).filter(Boolean);
     if (genres.join("|") !== info.genres.join("|")) edit.genres = genres;
-    if (changedCovers.size) edit.covers = Object.fromEntries([...changedCovers].map((k) => [k, covers[k]]));
     const bpm = Math.round(Number(els.bpm.value) || 0);
+    // the file gets the same changes (version is part of the title there, as Music Assistant reads it)
+    const fileEdit = {};
+    if (files) {
+      if ("title" in edit || "version" in edit) { const v = els.version.value.trim(); fileEdit.title = (title || info.title) + (v ? ` (${v})` : ""); }
+      for (const k of ["trackNumber", "discNumber", "genres"]) if (k in edit) fileEdit[k] = edit[k];
+      if (bpm !== (fileInfo.bpm || 0)) fileEdit.bpm = bpm >= 20 ? bpm : 0;
+      if (changedCovers.has("track")) { fileEdit.images = toFileImages(covers.track); changedCovers.delete("track"); }
+    }
+    if (changedCovers.size) edit.covers = Object.fromEntries([...changedCovers].map((k) => [k, covers[k]]));
     const btn = root.querySelector(".mp-editsave");
     btn.disabled = true;
     try {
       if (bpm !== (app.bpms.get(track.uri) || 0) && bpm !== (det().bpm || 0)) app.bpms.set(track.uri, bpm >= 20 ? bpm : 0);
       else if (!els.bpm.value) app.bpms.set(track.uri, 0);
-      if (Object.keys(edit).length) await client.saveEdit(track, edit);
-      measuring?.abort();
-      toast(t("Saved"));
+      const res = await app.saveTrack(track, info, edit, fileEdit);
+      done();
+      toast(res.dbError ? t("Saved in the file. Music Assistant shows it after the next scan.") : res.file ? t("Saved in the file") : t("Saved"));
       onClose();
       await app.reloadDetail();
     } catch (err) {

@@ -45,7 +45,8 @@ services:
 
   # Gateway (Caddy): ein Port für Dashboard und Music Assistant. /ma/… geht an
   # MA_UPSTREAM (Music Assistant, auch WebSocket), /pdf/… an STIRLING_UPSTREAM (PDF-Backend
-  # des PDF Editors, nur wenn das Profil "pdf" läuft), alles andere an Homepage. Damit reicht
+  # des PDF Editors, nur wenn das Profil "pdf" läuft), /music-api/… an das Datei-Backend von Mace
+  # Music (Profil "music"), alles andere an Homepage. Damit reicht
   # für HTTPS ein einziges `tailscale serve` auf GATEWAY_PORT, und der Music Player nimmt
   # als Adresse einfach "/ma", der PDF Editor "/pdf". Nur im LAN/VPN; Music Assistant verlangt weiter sein Token.
   gateway:
@@ -56,6 +57,7 @@ services:
     environment:
       - MA_UPSTREAM=${MA_UPSTREAM:-192.168.178.100:8095}
       - STIRLING_UPSTREAM=${STIRLING_UPSTREAM:-stirling-pdf:8080}
+      - MUSIC_API_UPSTREAM=${MUSIC_API_UPSTREAM:-music-api:8790}
     ports:
       - "${GATEWAY_PORT:-3080}:80"
     volumes:
@@ -176,6 +178,51 @@ services:
       - ./money-api:/app:ro
       - ./money-data:/data
     read_only: true
+    cap_drop:
+      - ALL
+    cap_add:          # nur für den Start: Datenordner übernehmen, dann Rechte abgeben
+      - CHOWN
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  # Mace Music: Datei-Backend (music-api/). Schreibt, was in Mace Music bearbeitet wird (Titel, Nummern,
+  # Genres, BPM, Cover, Lyrics, synchronisierte Lyrics), in die MP3-Dateien selbst (ID3), misst BPM über die
+  # ganze Datei und macht AI Sync (Whisper). Läuft neben der Musikfreigabe auf dem NAS; Music Assistant liest
+  # die geänderte Datei danach neu ein. Vor der ersten Änderung eines Tages wird die Datei nach
+  # ./music-data/backups/<Tag>/ kopiert (MUSIC_BACKUP_DAYS Tage). Standardmäßig aus; starten mit:
+  #   docker compose --profile music up -d --build music-api
+  # Erreichbar über das Gateway unter /music-api (Mace Music nimmt das ohne Einstellung).
+  music-api:
+    build: ./music-api
+    image: mace-music-api:local
+    container_name: music-api
+    profiles: ["music"]
+    environment:
+      - TZ=${TZ:-Europe/Berlin}
+      - MUSIC_UID=${PUID:-1000}
+      - MUSIC_GID=${PGID:-1000}
+      - MUSIC_PORT=8790
+      - MUSIC_DIR=/music
+      - MUSIC_ROOTS=${MUSIC_ROOTS:-}
+      - MUSIC_DATA_DIR=/data
+      - MUSIC_MODEL_DIR=/data/models
+      - MUSIC_ALLOWED_ORIGINS=${MUSIC_ALLOWED_ORIGINS:-http://localhost:3000}
+      - MUSIC_AUTH=${MUSIC_AUTH:-musicassistant}
+      - MUSIC_MA_URL=${MUSIC_MA_URL:-}
+      - MUSIC_HA_URL=${MUSIC_HA_URL:-}
+      - MUSIC_USERS=${MUSIC_USERS:-}
+      - MUSIC_BACKUP_DAYS=${MUSIC_BACKUP_DAYS:-30}
+    volumes:
+      - ./music-api:/srv/music-api:ro
+      - ./tools/music-player/js/model:/srv/tools/music-player/js/model:ro   # BPM-Schätzer und LRC-Parser des Players
+      - ${MUSIC_SHARE:-./music-sample}:/music   # die Musikfreigabe (wird beschrieben)
+      - ./music-data:/data                       # Backups und Whisper-Modelle
+    read_only: true
+    tmpfs:
+      - /tmp
     cap_drop:
       - ALL
     cap_add:          # nur für den Start: Datenordner übernehmen, dann Rechte abgeben
