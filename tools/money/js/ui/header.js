@@ -2,6 +2,7 @@
 // own row on phones) and the actions: back to the dashboard and the profile.
 
 import { h, icon, clear } from "./dom.js";
+import { launcherLogo } from "../../../shared/launcher.js";
 import { openProfile } from "./profile.js";
 import { computeAlerts } from "./alerts.js";
 import { t, tn } from "../i18n.js";
@@ -21,12 +22,11 @@ export function mountHeader(app, root, tabRow) {
   const centerTabs = tabs(), rowTabs = tabs();
   clear(root,
     h("div", { class: "m-brand mn-brand" },
-      h("div", { class: "m-logo" }, logo),
+      launcherLogo(logo, { current: "Money", dashboardUrl: app.config.dashboardUrl }),
       h("div", { class: "mn-brandtext" }, h("h1", { class: "m-title" }, h("b", { text: "Mace" }), " Money"), subtitle)),
     h("div", { class: "m-center mn-center" }, centerTabs),
     h("div", { class: "m-actions" },
       bell,
-      h("a", { class: "m-circle", href: app.config.dashboardUrl || "../../", "aria-label": t("Back to Dashboard"), title: t("Back to Dashboard") }, icon("home", { cls: "" })),
       avatar));
   clear(tabRow, rowTabs);
 

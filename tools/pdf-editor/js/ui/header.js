@@ -3,6 +3,7 @@
 // download, back to the dashboard, profile.
 
 import { h, icon, iconButton, btn, clear } from "./dom.js";
+import { launcherLogo } from "../../../shared/launcher.js";
 import { openProfile } from "./profile.js";
 import { t, tn } from "../i18n.js";
 
@@ -32,11 +33,10 @@ export function mountHeader(app, root, tabRow) {
 
   clear(root,
     h("div", { class: "m-brand pe-brand" },
-      h("div", { class: "m-logo" }, logo),
+      launcherLogo(logo, { current: "PDF Editor", dashboardUrl: app.config.dashboardUrl }),
       h("div", { class: "pe-brandtext" }, h("h1", { class: "m-title" }, h("b", { text: "Mace" }), " PDF"), subtitle)),
     h("div", { class: "m-center pe-center" }, centerTabs),
     h("div", { class: "m-actions" }, undo, redo, download,
-      h("a", { class: "m-circle", href: app.config.dashboardUrl || "../../", "aria-label": t("Back to Dashboard"), title: t("Back to Dashboard") }, icon("home", { cls: "" })),
       avatar));
   clear(tabRow, rowTabs);
 

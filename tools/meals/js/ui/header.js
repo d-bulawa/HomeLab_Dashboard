@@ -7,6 +7,7 @@
 // bottom tab bar (viewTabs) instead.
 
 import { h, icon, iconButton, clear, nextId } from "./dom.js";
+import { launcherLogo } from "../../../shared/launcher.js";
 import { openPopover, closePopover, menuKeys } from "./popover.js";
 import { confirmInline } from "./dialogs.js";
 import { profileRows } from "../../../shared/profile.js";
@@ -90,14 +91,13 @@ export function mountHeader(app, root) {
 
   clear(root,
     h("div", { class: "m-brand" },
-      h("a", { class: "m-logo", href: "#/", "aria-label": t("All Recipes") }, logo),
+      launcherLogo(logo, { current: "Meals", dashboardUrl: app.config.dashboardUrl }),
       h("div", { class: "ml-brandtext" }, h("h1", { class: "m-title" }, h("b", {}, "Mace"), " Meals"), subtitle)),
     center,
     h("div", { class: "m-actions" },
       search,
       h("div", { class: "ml-editgroup" }, undoBtn, redoBtn, save),
       addBtn, planBtn, shopBtn, moreBtn,
-      app.local && !app.config.dashboardUrl ? null : h("a", { class: "m-circle ml-home", "data-size": "sm", href: app.config.dashboardUrl || "/", "aria-label": t("Back to Dashboard"), title: t("Back to Dashboard") }, icon("home", { cls: "" })),
       avatar));
 
   function renderSubtitle() {

@@ -56,3 +56,7 @@ Search on 2026-12-07; mostly secondary sources, so everything marked (?) must be
 - **Sparkasse:** no personal API found. Options are FinTS (product registration, see above) or an aggregator.
 - **Aggregators (PSD2 AIS providers such as GoCardless Bank Account Data, Tink, finAPI, YAXI, Salt Edge):** conditions and free tiers are unclear and contradict each other in the sources; the GoCardless free tier is reported as gone or restricted (?). They also hand your bank data to a third party, which conflicts with the privacy rules unless the user accepts that. Not recommended as a first step.
 - **Recommendation:** keep file import (CAMT.053/CSV) as the reliable path; if live access is wanted, start with the comdirect REST API in `money-api` (server-side, token in `./money-data` outside the repo, mock behind an interface like Paperless) and ask the Sparkasse about FinTS access for private software. Both need the user's decision first.
+
+## Header logo
+
+The header logo is `launcherLogo()` from `tools/shared/launcher.js`: it opens the tool overview (Dashboard tile, favorites, all tools, list from the dashboard's `np-apps`). There is no separate Home/Back-to-Dashboard button; do not add one.

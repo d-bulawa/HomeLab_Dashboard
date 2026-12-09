@@ -4,6 +4,7 @@
 // (dark mode, EN/DE, connection).
 
 import { h, icon, iconButton, clear, nextId } from "./dom.js";
+import { launcherLogo } from "../../../shared/launcher.js";
 import { relationTag } from "../model/kinship.js";
 import { confirmInline } from "./dialogs.js";
 import { openPopover, closePopover, menuKeys } from "./popover.js";
@@ -104,14 +105,13 @@ export function mountHeader(app, root) {
 
   clear(root,
     h("div", { class: "m-brand" },
-      h("div", { class: "m-logo" }, logo),
+      launcherLogo(logo, { current: "Family Tree", dashboardUrl: app.config.dashboardUrl }),
       h("div", { class: "fam-brandtext" }, h("h1", { class: "m-title" }, h("b", {}, "Mace"), " Family"), subtitle)),
     h("div", { class: "m-center" }, tabs),
     h("div", { class: "m-actions" },
       search,
       h("div", { class: "fam-editgroup" }, undoBtn, redoBtn, save),
       addBtn, moreBtn,
-      app.local && !app.config.dashboardUrl ? null : h("a", { class: "m-circle fam-home", "data-size": "sm", href: app.config.dashboardUrl || "/", "aria-label": t("Back to Dashboard"), title: t("Back to Dashboard") }, icon("home", { cls: "" })),
       avatar));
 
   function renderSubtitle() {

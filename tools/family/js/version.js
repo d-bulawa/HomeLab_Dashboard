@@ -37,4 +37,5 @@
 // 0.16.3 hovering a child's line also lights up the parents' line and dot; highlighted lines on top; solid grey lines
 // 0.16.4 backdrop colour from the new --scrim design token (no visible change)
 // 0.16.5 brand title is never translated
-export const VERSION = "0.16.5";
+// 0.17.0 Header logo opens the tool overview (shared launcher); Home button removed
+export const VERSION = "0.17.0";

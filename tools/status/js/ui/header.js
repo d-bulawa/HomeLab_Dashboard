@@ -2,6 +2,7 @@
 // refresh, link back to the dashboard, avatar with the profile popover.
 
 import { h, icon, iconButton, clear } from "./dom.js";
+import { launcherLogo } from "../../../shared/launcher.js";
 import { openProfile } from "./profile.js";
 import { t, fmtTime } from "../i18n.js";
 
@@ -15,12 +16,11 @@ export function mountHeader(app, root) {
 
   clear(root,
     h("div", { class: "m-brand st-brand" },
-      h("div", { class: "m-logo" }, logo),
+      launcherLogo(logo, { current: "Status", dashboardUrl: app.config.dashboardUrl }),
       h("div", { class: "st-brandtext" }, h("h1", { class: "m-title" }, h("b", { text: "Mace" }), " Status"), subtitle)),
     h("div", { class: "m-center st-center" }),
     h("div", { class: "m-actions" },
       refresh,
-      h("a", { class: "m-circle", href: app.config.dashboardUrl || "/", "aria-label": t("Back to Dashboard"), title: t("Back to Dashboard") }, icon("home", { cls: "" })),
       avatar));
 
   function render() {

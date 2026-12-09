@@ -25,4 +25,5 @@
 
 // 0.4.2  Backdrop colour from the new --scrim design token (no visible change)
 // 0.4.3  Brand title is never translated
-export const VERSION = "0.4.3";
+// 0.5.0  Header logo opens the tool overview (shared launcher); Home button removed
+export const VERSION = "0.5.0";

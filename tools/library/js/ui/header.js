@@ -2,6 +2,7 @@
 // the link back to the dashboard and the avatar with the profile popover.
 
 import { h, icon, clear } from "./dom.js";
+import { launcherLogo } from "../../../shared/launcher.js";
 import { openProfile } from "./profile.js";
 import { t, tn, num } from "../i18n.js";
 
@@ -17,11 +18,10 @@ export function mountHeader(app, root) {
 
   clear(root,
     h("div", { class: "m-brand lb-brand" },
-      h("div", { class: "m-logo" }, logo),
+      launcherLogo(logo, { current: "Library", dashboardUrl: app.config.dashboardUrl }),
       h("div", { class: "lb-brandtext" }, h("h1", { class: "m-title" }, h("b", { text: "Mace" }), " Library"), subtitle)),
     h("div", { class: "m-center lb-center" }, tabs),
     h("div", { class: "m-actions" },
-      h("a", { class: "m-circle", href: app.config.dashboardUrl || "/", "aria-label": t("Back to Dashboard"), title: t("Back to Dashboard") }, icon("home", { cls: "" })),
       avatar));
 
   function renderTabs() {

@@ -78,3 +78,7 @@ Test PDFs and images are generated in the tests (`sample.js`, a zlib PNG in `e2e
 ## Version
 
 `js/version.js` (`VERSION`, pre-launch 0.MINOR.PATCH, history in its comment), shown bottom right (`.pe-verbadge`, hidden on phones). Bump it with every change to the tool and keep the `?v=` in `index.html` in step.
+
+## Header logo
+
+The header logo is `launcherLogo()` from `tools/shared/launcher.js`: it opens the tool overview (Dashboard tile, favorites, all tools, list from the dashboard's `np-apps`). There is no separate Home/Back-to-Dashboard button; do not add one.

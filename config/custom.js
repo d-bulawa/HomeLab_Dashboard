@@ -16,6 +16,7 @@
   // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
   // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
   //
+  // 0.16.1 Dashboard veröffentlicht die Tool-Liste (np-apps) für die Logo-Übersicht in allen Tools
   // 0.16.0 Tool-Übersicht: Klick aufs Logo öffnet alle Tools als Kachel-Raster (Favoriten oben)
   // 0.15.2 Remote Access: neues Bild mit eingebautem Titel; Karte Music Assistant entfernt (Startfavorit jetzt Music Player)
   // 0.15.1 Internet und Smart Home Code: neue Bilder mit eingebautem Titel; Favoriten-Ausschnitt etwas größer, damit zweizeilige Titel passen
@@ -41,7 +42,7 @@
   // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
   // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
   // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
-  const VERSION = "0.16.0";
+  const VERSION = "0.16.1";
 
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
@@ -1047,6 +1048,27 @@
       icon, el("span", { class: "np-app-name", text: tr(it.name) }),
     ]);
   }
+  // Gleiche Liste für die Tool-Übersicht der eigenen Tools (tools/shared/launcher.js): gleiche Origin, also
+  // per localStorage "np-apps" (absolute Adressen, Bild schon aufgelöst, deutscher Name). Favoriten-Reihenfolge
+  // liest das Tool selbst aus "np-favorites".
+  let appsJson = "";
+  function publishApps() {
+    const usable = collectItems().filter((it) => it.href && !isGone(it.li) && !isPlaceholder(it.li));
+    const abs = (u) => new URL(u, location.href).href;
+    Promise.all(usable.map((it) => heroUrl(it.name))).then((urls) => {
+      const json = JSON.stringify({
+        v: 1, dashboard: abs(location.pathname + location.search),
+        items: usable.map((it, i) => ({
+          name: it.name, de: I18N.de[it.name] || it.name, href: abs(it.href), target: it.target,
+          img: urls[i] ? abs(urls[i]) : null, titled: CONFIG.titledImages.includes(it.name), colors: gradientFor(it.name),
+        })),
+      });
+      if (json === appsJson) return;
+      appsJson = json;
+      try { localStorage.setItem("np-apps", json); } catch { /* privater Modus */ }
+    });
+  }
+
   function renderAppsPop() {
     const pop = $("#np-apps-pop");
     if (!pop) return;
@@ -1464,6 +1486,7 @@
     lastSignature = sig;
     renderFavorites(items);
     alignFavorites();
+    publishApps();
     if (force) POPS.forEach(([, pop]) => { if (!$(`#${pop}`)?.hasAttribute("hidden")) renderPop(pop); });
   }
 

@@ -55,3 +55,7 @@ NODE_PATH=$(npm root -g) node scripts/check-tools.mjs library --shots /tmp/shots
 ```
 
 `i18n.test.mjs` fails when a `t()`/`tn()` string has no entry in `js/i18n-de.js` or an entry is unused. Real Komga: `python3 scripts/make-library-sample.py`, `docker compose --profile komga up -d komga`, create the admin, two libraries (`/data/comics`, `/data/ebooks`), an API key, add the page's origin to `KOMGA_CORS_ORIGINS`.
+
+## Header logo
+
+The header logo is `launcherLogo()` from `tools/shared/launcher.js`: it opens the tool overview (Dashboard tile, favorites, all tools, list from the dashboard's `np-apps`). There is no separate Home/Back-to-Dashboard button; do not add one.

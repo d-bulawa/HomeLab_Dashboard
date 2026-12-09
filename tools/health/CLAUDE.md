@@ -62,3 +62,7 @@ No Garmin account was reachable when this was written; shapes come from the libr
 ## Tests
 
 `node --test "tools/health/tests/*.test.mjs"` (normalizers, heatmap, mock through the real client, plan generator, ics, German dictionary) and `NODE_PATH=$(npm root -g) node scripts/check-tools.mjs health [--shots DIR]`.
+
+## Header logo
+
+The header logo is `launcherLogo()` from `tools/shared/launcher.js`: it opens the tool overview (Dashboard tile, favorites, all tools, list from the dashboard's `np-apps`). There is no separate Home/Back-to-Dashboard button; do not add one.

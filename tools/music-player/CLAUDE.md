@@ -19,3 +19,7 @@ Gateway: `docker-compose.yml` service `gateway` (Caddy, `gateway/Caddyfile`) on 
 ## Version
 
 `js/version.js` (`VERSION`, pre-launch 0.MINOR.PATCH, history in its comment), shown bottom right (`.mp-verbadge`, hidden on phones and in fullscreen) and at the bottom of the profile popover. Bump MINOR for a feature round, PATCH for fixes and small additions, **with every change to the tool**, and update the matching `?v=` on the stylesheets and `main.js` in `index.html` (cache busting).
+
+## Header logo
+
+The header logo is `launcherLogo()` from `tools/shared/launcher.js`: it opens the tool overview (Dashboard tile, favorites, all tools, list from the dashboard's `np-apps`). There is no separate Home/Back-to-Dashboard button; do not add one.

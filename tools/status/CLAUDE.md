@@ -30,3 +30,7 @@ No Kuma/Speedtest/WUD/AdGuard instance existed when this was written (NAS not bu
 ## Tests
 
 `node --test "tools/status/tests/*.test.mjs"` (normalizers, mock through the real sources, German dictionary: every `t()`/`tn()` string needs an entry, no unused ones) and `NODE_PATH=$(npm root -g) node scripts/check-tools.mjs status [--shots DIR]`.
+
+## Header logo
+
+The header logo is `launcherLogo()` from `tools/shared/launcher.js`: it opens the tool overview (Dashboard tile, favorites, all tools, list from the dashboard's `np-apps`). There is no separate Home/Back-to-Dashboard button; do not add one.

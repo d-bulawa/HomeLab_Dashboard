@@ -29,4 +29,6 @@
 //        category jump filter only the view they open (filters are undone when you leave it).
 //
 // 0.6.2  The "Income and Expenses by Month" card keeps its full width when switched Table → Chart.
-export const VERSION = "0.6.2";
+//
+// 0.7.0  Header logo opens the tool overview (shared launcher); Home button removed
+export const VERSION = "0.7.0";

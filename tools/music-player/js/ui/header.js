@@ -2,6 +2,7 @@
 // the avatar with the profile popover (dark mode, EN/DE, Music Assistant connection).
 
 import { h, icon, clear } from "./dom.js";
+import { launcherLogo } from "../../../shared/launcher.js";
 import { openPopover, closePopover } from "./popover.js";
 import { profileRows } from "../../../shared/profile.js";
 import { VERSION } from "../version.js";
@@ -32,11 +33,10 @@ export function mountHeader(app, root) {
   }
   clear(root,
     h("div", { class: "m-brand" },
-      h("div", { class: "m-logo" }, logo),
+      launcherLogo(logo, { current: "Music Player", dashboardUrl: app.config.dashboardUrl }),
       h("div", { class: "mp-brandtext" }, h("h1", { class: "m-title" }, h("b", { text: "Mace" }), " Music"), subtitle)),
     h("div", { class: "m-center" }),
     h("div", { class: "m-actions" },
-      h("a", { class: "m-circle", href: app.config.dashboardUrl || "/", "aria-label": t("Back to dashboard"), title: t("Back to dashboard") }, icon("home", { cls: "" })),
       avatar));
 
   function renderSubtitle() {

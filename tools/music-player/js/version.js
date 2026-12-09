@@ -20,4 +20,5 @@
 //        this browser with the Home Assistant first name prefilled; /ma gateway in compose.
 // 0.5.1  Fullscreen playlist is an overlay (player keeps its width); karaoke and lyrics
 //        keep clear of it and wrap; karaoke fills word by word across wrapped lines.
-export const VERSION = "0.5.1";
+// 0.6.0  Header logo opens the tool overview (shared launcher); Home button removed
+export const VERSION = "0.6.0";
