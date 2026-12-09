@@ -2,6 +2,7 @@
 // Colours come from the --chart-* tokens through CSS classes (mn-c1 … mn-c7, mn-cother), never literals.
 // Every chart has a table twin (see overview.js); values are never only in the picture.
 import { h } from "./dom.js";
+import { areaPath } from "../../../shared/chart.js";
 import { locale, getLang } from "../i18n.js";
 import { monthLabel } from "../model/dates.js";
 import { niceTicks } from "../model/stats.js";
@@ -64,7 +65,7 @@ export function barChart(box, months, { labelIncome, labelExpenses, describe }) 
   });
 }
 
-/** Line with a light area for the balance: points [{ date, balance }]. */
+/** Line with a gradient area (shared areaPath) for the balance: points [{ date, balance }]. */
 export function lineChart(box, points, { describe }) {
   return responsive(box, (w) => {
     const H = 230, plotW = w - AXIS.left - AXIS.right, plotH = H - AXIS.top - AXIS.bottom;
@@ -78,7 +79,7 @@ export function lineChart(box, points, { describe }) {
     yAxis(svg, ticks, y, w);
     const line = points.map((p, i) => `${i ? "L" : "M"}${x(p.date).toFixed(1)} ${y(p.balance).toFixed(1)}`).join("");
     if (points.length > 1) {
-      svg.append(s("path", { d: `${line}L${x(points[points.length - 1].date).toFixed(1)} ${y(Math.max(lo, 0)).toFixed(1)}L${x(points[0].date).toFixed(1)} ${y(Math.max(lo, 0)).toFixed(1)}Z`, class: "mn-area" }));
+      svg.append(areaPath(svg, `${line}L${x(points[points.length - 1].date).toFixed(1)} ${y(Math.max(lo, 0)).toFixed(1)}L${x(points[0].date).toFixed(1)} ${y(Math.max(lo, 0)).toFixed(1)}Z`, "mn-area"));
       svg.append(s("path", { d: line, class: "mn-line", fill: "none" }));
     }
     const last = points[points.length - 1];

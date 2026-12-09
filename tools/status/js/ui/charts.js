@@ -1,5 +1,6 @@
 // Two small charts drawn with tokens only: the heartbeat strip (Uptime Kuma) and a sparkline (speed).
 import { h } from "./dom.js";
+import { areaPath } from "../../../shared/chart.js";
 
 const NS = "http://www.w3.org/2000/svg";
 export const BEAT_COUNT = 40;
@@ -13,7 +14,7 @@ export function beatStrip(beats) {
   return h("span", { class: "st-beats", "aria-hidden": "true" }, bars);
 }
 
-/** Line + soft area under it; the last point gets a dot. values: numbers, oldest first. */
+/** Line + gradient area under it (shared areaPath); the last point gets a dot. values: numbers, oldest first. */
 export function sparkline(values, label) {
   const W = 320, H = 64, PAD = 6;
   const svg = document.createElementNS(NS, "svg");
@@ -28,6 +29,6 @@ export function sparkline(values, label) {
   const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
   const area = `${line}L${pts[pts.length - 1][0].toFixed(1)} ${H}L${pts[0][0].toFixed(1)} ${H}Z`;
   const mk = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
-  svg.append(mk("path", { d: area, class: "st-area" }), mk("path", { d: line, class: "st-line", "vector-effect": "non-scaling-stroke" }));
+  svg.append(areaPath(svg, area, "st-area"), mk("path", { d: line, class: "st-line", "vector-effect": "non-scaling-stroke" }));
   return svg;
 }

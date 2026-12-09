@@ -32,4 +32,6 @@
 //
 // 0.7.0  Header logo opens the tool overview (shared launcher); Home button removed
 // 0.7.1  Tool overview links always open in the same window
-export const VERSION = "0.7.1";
+//
+// 0.7.2  Area under the balance line is a gradient (opaque top, transparent bottom).
+export const VERSION = "0.7.2";
