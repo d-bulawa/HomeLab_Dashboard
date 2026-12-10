@@ -47,10 +47,12 @@ def card(name, c):
     # Karte ohne href in services.yaml: kein Link (wie in Homepage) → custom.js setzt den Platzhalter-Marker
     tag, attr = ('a', f' href="{href_of(c.get("href"))}"') if c.get('href') else ('div', '')
     return f'''<li class="service" data-name="{e(name)}"><div class="service-card"><div class="service-title"><{tag} class="service-title-link"{attr}><div class="service-icon"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div><div class="service-title-text"><div class="service-name">{e(name)}</div><div class="service-description">{e(c.get("description",""))}</div></div></{tag}>{tags}</div>{cont}</div></li>'''
+# Karten, die nie in der öffentlichen Demo stehen dürfen (sensible eigene Tools: Mace Guns)
+SKIP = {'Guns'}
 groups = ''
 for g in services:
     gname = list(g)[0]
-    lis = ''.join(card(list(c)[0], list(c.values())[0]) for c in g[gname])
+    lis = ''.join(card(list(c)[0], list(c.values())[0]) for c in g[gname] if list(c)[0] not in SKIP)
     groups += f'<div class="services-group"><div class="service-group-head"><h2 class="service-group-name">{e(gname)}</h2></div><ul class="services-list">{lis}</ul></div>'
 bm = ''
 for g in bookmarks:

@@ -133,7 +133,7 @@ Container starten, Homepage neu laden, und die Karte erscheint. Das Bild dazu le
 
   | Gruppe | Karten | Notion-Kategorien |
   |---|---|---|
-  | Lifestyle | Family Tree, Health, Meals, Money, Paperless-ngx | Haushalt, Dokumente |
+  | Lifestyle | Family Tree, Guns, Health, Meals, Money, Paperless-ngx | Haushalt, Dokumente |
   | Media | Audiobookshelf, Games, Immich, Jellyfin, Library, Music Player, PDF Editor, Plex | Medien, Dokumente |
   | Network & Security | AdGuard Home, Dozzle, Grafana, Internet (FRITZ!Box), Nginx Proxy Manager, Remote Access (Tailscale), Smart Home, Smart Home Code, Speedtest Tracker, Status, TAK / Meshtastic Node, Uptime Kuma, Vaultwarden, What's Up Docker (FRITZ!Repeater nur als Überwachung) | Netzwerk & Sicherheit, Kommunikation, Monitoring, Automation (HA) |
   | Automation & Dev | Forgejo, n8n, Node-RED | Automation, Entwicklung |
@@ -396,6 +396,20 @@ Kontoauszüge mehrerer Konten einlesen, prüfen und speichern. **Alle sechs Stuf
 - **Verschlüsselung im Ruhezustand (Empfehlung, nicht stillschweigend entschieden):** `./money-data` auf einen **verschlüsselten Synology-Freigabeordner** legen (DSM › Systemsteuerung › Freigegebener Ordner › Verschlüsselung). Den Schlüssel nicht auf dem NAS speichern (Schlüsselverwaltung: manuell beim Start einhängen oder auf einem USB-Stick). Backups liegen im selben Ordner und sind damit mit verschlüsselt; eine zusätzliche Kopie nur auf ebenfalls verschlüsselte Ziele (Hyper Backup mit Verschlüsselung). Ohne Schlüssel sind die Daten nicht lesbar, ein verlorener Schlüssel heißt: Daten weg. Der Schlüssel gehört deshalb zusätzlich in den Passwortmanager.
 - **Einrichtung:** Block „Mace Money“ in `.env` ausfüllen (`MONEY_*`, siehe `.env.example`), `docker compose up -d money-api`. Im Tool unter Profil › Verbindung die Backend-Adresse (Standard `http://<Host>:8789`) und den HA-Zugriffstoken eintragen; beides nur im `localStorage` (`mn-*`), nie in `config.json`.
 - **Tests:** `node --test tools/money/tests/import.test.mjs` (und `plan.test.mjs`, `enrich.test.mjs`, `i18n.test.mjs`), `node --test money-api/tests/rights.test.mjs`, `NODE_PATH=$(npm root -g) node tools/money/tests/e2e.mjs`, `NODE_PATH=$(npm root -g) node scripts/check-tools.mjs money`. Alle Testdaten und Test-PDFs sind selbst erzeugt, keine echten Kontodaten.
+
+## Mace Guns (`tools/guns/` + `guns-api/`, Sportschießen)
+
+Verwaltung und Auswertung fürs Sportschießen (BDS, derzeit 9 mm Pistole und .223 Büchse). **Stand: Stufe 1 (Bestand) fertig**; Termine, Auswertung und Zielscheiben folgen (Stand: `tools/guns/CLAUDE.md`).
+
+- **Aufruf:** Karte „Guns“ (deutsch „Waffen“) in der Gruppe Lifestyle, Adresse `/tools/guns/index.html`. Die Karte ist **standardmäßig ausgeblendet** (auch in Browsern, die schon eine eigene Auswahl haben, einmalig) und lässt sich im Bearbeiten-Modus über das Auge einblenden. Sie steht **nie** in der öffentlichen Demo auf GitHub Pages.
+- **Bestand:** Waffen (Hersteller, Modell, Kaliber, Art, Seriennummer, Erwerb, Erlaubnis-/WBK-Eintrag, Disziplinen, Notizen, Fotos), Zubehör je Waffe (Visier, Optik, Magazine, Schalldämpfer nur als Statusnotiz, Reinigungsset …), Munition (Kaliber, Hersteller, Geschoss, Gewicht, Los). Der Munitionsbestand ist **nie eine getippte Zahl**, sondern die Summe der Buchungen (Kauf, Verbrauch, Korrektur) mit Verlauf; „Zählen“ bucht die Differenz als Korrektur. Kosten je Schuss = gewichteter Durchschnitt der Käufe mit Preis.
+- **Datenschutz:** Lagerort, Tresorcode oder -standort und Schlüsselverstecke werden nicht gespeichert (es gibt kein Feld dafür, unbekannte Felder verwirft das Backend; Notizen, die danach klingen, fragt das Tool vor dem Speichern noch einmal ab). Seriennummern sind in der Ansicht maskiert („Zeigen“ für 30 Sekunden). Waffenfotos werden im Browser auf 1600 px verkleinert und verlieren dabei EXIF/GPS; das Backend entfernt Metadaten noch einmal. **Zielscheibenfotos werden nie gespeichert oder hochgeladen**, nur die Trefferkoordinaten.
+- **Benutzer:** feste Liste `GUNS_USERS` (z. B. `dennis:write,anna:read`). Leser sehen alles außer Seriennummern und Erlaubnis-Einträgen und können nichts ändern. Wer nicht auf der Liste steht, kommt nicht hinein; es gibt kein Notfall-Passwort.
+- **Ohne Backend testen:** `/tools/guns/index.html?mock=1` (erfundene Beispieldaten; `&state=empty|loading|offline`, `&role=read` für die Leseansicht).
+- **Backend `guns-api`:** eigener Container (Port 8791, über das Gateway auch unter `/guns-api`), Daten in `./guns-data` (gitignored: `book.json`, `files/` Waffenfotos unter ihrem Inhalts-Hash, `backups/` 7 Tage alle, dann täglich bis 90 Tage, danach monatlich, `changes.jsonl` ohne Inhalte). Konflikte beim gleichzeitigen Bearbeiten erkennt das Backend (Version). Eigener Container statt Collection in family-api: getrennte Rechte, Daten und Backups.
+- **Verschlüsselung im Ruhezustand (entschieden 2026-12-10: nur Volume-Ebene):** `./guns-data` auf einen **verschlüsselten Synology-Freigabeordner** legen (DSM › Systemsteuerung › Freigegebener Ordner › Verschlüsselung), Schlüssel nicht auf dem NAS speichern, zusätzlich im Passwortmanager. Backups liegen im selben Ordner; weitere Kopien nur auf verschlüsselte Ziele (Hyper Backup mit Verschlüsselung).
+- **Einrichtung:** Block „Mace Guns“ in `.env` ausfüllen (`GUNS_*`, siehe `.env.example`), `docker compose up -d guns-api gateway`. Im Tool unter Profil › Verbindung den eigenen HA-Zugriffstoken eintragen (die Adresse stimmt ohne Einstellung: per HTTPS `/guns-api`, sonst `http://<Host>:8791`); beides nur im `localStorage` (`gn-*`).
+- **Tests:** `node --test tools/guns/tests/model.test.mjs tools/guns/tests/i18n.test.mjs`, `node --test guns-api/tests/server.test.mjs`, `node tools/guns/tests/e2e.mjs`, `NODE_PATH=$(npm root -g) node scripts/check-tools.mjs guns`. Alle Testdaten sind erfunden.
 
 ## Entwicklung mit Claude Code (kleiner Kontext, einheitlicher Stil)
 

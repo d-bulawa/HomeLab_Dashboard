@@ -43,6 +43,15 @@
               label: Files
               format: number
 
+    # Eigenes Tool Mace Guns (tools/guns + Container guns-api): Sportschießen. Sensibel (verrät, was wo
+    # liegt): Daten nur im Backend (./guns-data), feste Benutzerliste; Karte standardmäßig ausgeblendet
+    # (custom.js CONFIG.defaultHidden), nicht in der öffentlichen Demo (build-demo.py SKIP). Bewusst ohne
+    # KPI-Widget: schon Anzahlen sollen nicht auf dem Dashboard stehen.
+    - Guns:
+        icon: mdi-target
+        href: /tools/guns/index.html
+        description: "Sport shooting: inventory, ammunition, sessions and targets."
+
     # Fitness und Gesundheit (tools/health): Garmin-Connect-Daten über ein eigenes Backend (geplant),
     # bis dahin nur ?mock=1. Backend-Adresse nur im Browser (Profil), siehe README „Mace Health“.
     - Health:

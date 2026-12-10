@@ -25,3 +25,6 @@ money-data/
 music-data/
 music-sample/
 tools/money/config.json
+# Mace Guns: Bestand, Termine, Fotos (sensibel, verrät was wo liegt) und lokale Tool-Konfiguration, nie einchecken
+guns-data/
+tools/guns/config.json

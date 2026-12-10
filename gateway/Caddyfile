@@ -7,6 +7,8 @@
 #   /music-api/… → Datei-Backend von Mace Music (MUSIC_API_UPSTREAM, Standard music-api:8790;
 #            Compose-Profil "music"); läuft es nicht, antwortet der Pfad mit 502 und Mace Music
 #            speichert wie bisher nur in Music Assistant
+#   /guns-api/… → Backend von Mace Guns (GUNS_API_UPSTREAM, Standard guns-api:8791); Anmeldung macht
+#            guns-api selbst (HA-Token + feste Benutzerliste), der Proxy fügt nichts hinzu
 #   sonst  → Homepage (homepage:3000)
 # Music Assistant verlangt weiterhin sein Token; der Proxy fügt keine Zugangsdaten hinzu.
 {
@@ -29,6 +31,10 @@
 	handle_path /music-api/* {
 		# Host bleibt der des Browsers: music-api erkennt daran Anfragen vom selben Ursprung
 		reverse_proxy {$MUSIC_API_UPSTREAM}
+	}
+	handle_path /guns-api/* {
+		# Host bleibt der des Browsers: guns-api erkennt daran Anfragen vom selben Ursprung
+		reverse_proxy {$GUNS_API_UPSTREAM}
 	}
 	handle {
 		reverse_proxy homepage:3000

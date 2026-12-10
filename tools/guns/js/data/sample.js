@@ -1,0 +1,30 @@
+// Invented sample data for ?mock=1. Makers and models are made up; serial numbers and permit entries are fake.
+import { todayIso, addDays } from "../model/dates.js";
+
+export function sampleBook() {
+  const t = todayIso();
+  const d = (n) => addDays(t, -n);
+  const guns = {
+    g_sample0001: { id: "g_sample0001", maker: "Nordwerk", model: "NP 9 Sport", caliber: "9 mm Luger", kind: "pistol", serial: "NW-000000-X", acquired: d(800), permit: "WBK 0000/00, Pos. 1", disciplines: ["BDS 25 m Precision", "BDS Pistol 1"], notes: "Trigger tuned by the club armourer.", photos: [], roundsBefore: 3400, serviceInterval: 1500, services: [{ id: "v_sample0001", date: d(120), rounds: 3200, note: "Full clean, recoil spring replaced" }], archived: false },
+    g_sample0002: { id: "g_sample0002", maker: "Falkner", model: "AR Match 18", caliber: ".223 Remington", kind: "rifle", serial: "FA-111111-Y", acquired: d(400), permit: "WBK 0000/00, Pos. 2", disciplines: ["BDS 100 m Rifle"], notes: "", photos: [], roundsBefore: 300, serviceInterval: 1000, services: [], archived: false },
+  };
+  const accessories = {
+    a_sample0001: { id: "a_sample0001", gunId: "g_sample0001", kind: "magazine", name: "Magazine 17 rds (×3)", notes: "" },
+    a_sample0002: { id: "a_sample0002", gunId: "g_sample0001", kind: "sight", name: "Adjustable rear sight", notes: "Notch 3.6 mm" },
+    a_sample0003: { id: "a_sample0003", gunId: "g_sample0002", kind: "optic", name: "Scope 4–16×44", notes: "Zeroed at 100 m" },
+    a_sample0004: { id: "a_sample0004", gunId: "g_sample0002", kind: "suppressor", name: "Suppressor", notes: "Status note only" },
+    a_sample0005: { id: "a_sample0005", gunId: "", kind: "cleaning", name: "Cleaning kit 9 mm / .223", notes: "" },
+  };
+  const ammo = {
+    m_sample0001: { id: "m_sample0001", caliber: "9 mm Luger", maker: "Kestrel", bullet: "FMJ", weight: 124, lot: "K-24-118", notes: "", archived: false },
+    m_sample0002: { id: "m_sample0002", caliber: ".223 Remington", maker: "Brennhof", bullet: "HPBT Match", weight: 69, lot: "B-25-07", notes: "", archived: false },
+  };
+  const bookings = {
+    b_sample0001: { id: "b_sample0001", ammoId: "m_sample0001", date: d(200), kind: "purchase", qty: 1000, cents: 31000, sessionId: "", note: "" },
+    b_sample0002: { id: "b_sample0002", ammoId: "m_sample0001", date: d(60), kind: "purchase", qty: 500, cents: 16500, sessionId: "", note: "" },
+    b_sample0003: { id: "b_sample0003", ammoId: "m_sample0001", date: d(30), kind: "correction", qty: -4, cents: 0, sessionId: "", note: "Counted" },
+    b_sample0004: { id: "b_sample0004", ammoId: "m_sample0002", date: d(150), kind: "purchase", qty: 200, cents: 21000, sessionId: "", note: "" },
+    b_sample0005: { id: "b_sample0005", ammoId: "m_sample0001", date: d(100), kind: "use", qty: 150, cents: 0, sessionId: "", note: "" },
+  };
+  return { guns, accessories, ammo, bookings, sessions: {}, targets: {} };
+}

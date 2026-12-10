@@ -46,7 +46,7 @@ services:
   # Gateway (Caddy): ein Port für Dashboard und Music Assistant. /ma/… geht an
   # MA_UPSTREAM (Music Assistant, auch WebSocket), /pdf/… an STIRLING_UPSTREAM (PDF-Backend
   # des PDF Editors, nur wenn das Profil "pdf" läuft), /music-api/… an das Datei-Backend von Mace
-  # Music (Profil "music"), alles andere an Homepage. Damit reicht
+  # Music (Profil "music"), /guns-api/… an das Backend von Mace Guns, alles andere an Homepage. Damit reicht
   # für HTTPS ein einziges `tailscale serve` auf GATEWAY_PORT, und der Music Player nimmt
   # als Adresse einfach "/ma", der PDF Editor "/pdf". Nur im LAN/VPN; Music Assistant verlangt weiter sein Token.
   gateway:
@@ -58,6 +58,7 @@ services:
       - MA_UPSTREAM=${MA_UPSTREAM:-192.168.178.100:8095}
       - STIRLING_UPSTREAM=${STIRLING_UPSTREAM:-stirling-pdf:8080}
       - MUSIC_API_UPSTREAM=${MUSIC_API_UPSTREAM:-music-api:8790}
+      - GUNS_API_UPSTREAM=${GUNS_API_UPSTREAM:-guns-api:8791}
     ports:
       - "${GATEWAY_PORT:-3080}:80"
     volumes:
@@ -177,6 +178,45 @@ services:
     volumes:
       - ./money-api:/app:ro
       - ./money-data:/data
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:          # nur für den Start: Datenordner übernehmen, dann Rechte abgeben
+      - CHOWN
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  # Mace Guns: Backend für Sportschießen (tools/guns/). Eigenes Node-Skript (guns-api/server.mjs, nur
+  # eingebaute Module), eigener Datenordner ./guns-data (Bestand, Buchungen, Termine, Waffenfotos ohne
+  # EXIF/GPS, Backups, Änderungsprotokoll ohne Inhalte), gitignored. Anmeldung über Home Assistant, nur die
+  # Benutzer aus GUNS_USERS (Rollen write/read), kein Notfall-Passwort. Zielscheibenfotos werden nie
+  # hochgeladen (Auswertung im Browser). Ruhende Daten: ./guns-data auf einem verschlüsselten
+  # Synology-Freigabeordner ablegen (siehe README).
+  guns-api:
+    image: node:22-alpine
+    container_name: guns-api
+    working_dir: /app
+    command: ["node", "server.mjs"]
+    environment:
+      - TZ=${TZ:-Europe/Berlin}
+      - GUNS_UID=${PUID:-1000}
+      - GUNS_GID=${PGID:-1000}
+      - GUNS_PORT=8791
+      - GUNS_DATA_DIR=/data
+      - GUNS_ALLOWED_ORIGINS=${GUNS_ALLOWED_ORIGINS:-http://localhost:3000}
+      - GUNS_AUTH=${GUNS_AUTH:-homeassistant}
+      - GUNS_HA_URL=${GUNS_HA_URL:-}
+      - GUNS_USERS=${GUNS_USERS:-}
+      - GUNS_MAX_MB=${GUNS_MAX_MB:-16}
+      - GUNS_MAX_FILE_MB=${GUNS_MAX_FILE_MB:-8}
+    ports:
+      - "${GUNS_API_PORT:-8791}:8791"
+    volumes:
+      - ./guns-api:/app:ro
+      - ./guns-data:/data
     read_only: true
     cap_drop:
       - ALL

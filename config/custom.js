@@ -16,6 +16,7 @@
   // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
   // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
   //
+  // 0.17.0 New tool Mace Guns (stage 1: inventory, ammunition bookings; card hidden by default, not in the demo)
   // 0.16.2 Links zu Tools und Diensten öffnen im selben Fenster
   // 0.16.1 Dashboard veröffentlicht die Tool-Liste (np-apps) für die Logo-Übersicht in allen Tools
   // 0.16.0 Tool-Übersicht: Klick aufs Logo öffnet alle Tools als Kachel-Raster (Favoriten oben)
@@ -43,7 +44,7 @@
   // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
   // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
   // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
-  const VERSION = "0.16.2";
+  const VERSION = "0.17.0";
 
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
@@ -65,10 +66,13 @@
     defaultFavorites: ["Smart Home", "Internet", "Music Player", "Games"],
     storageKey: "np-favorites",
     // Ausgeblendete Karten (pro Browser, exakte Namen wie bei den Favoriten) und Schalter "Platzhalter anzeigen".
-    // defaultHidden = Startauswahl, solange im Browser noch nichts gespeichert ist.
+    // defaultHidden = Startauswahl, solange im Browser noch nichts gespeichert ist. Ein Name, der neu in
+    // defaultHidden kommt, wird in jedem Browser einmal nachträglich ausgeblendet (gemerkt in hiddenSeenKey);
+    // blendet der Nutzer die Karte danach wieder ein, bleibt sie sichtbar.
     hiddenKey: "np-hidden",
+    hiddenSeenKey: "np-hidden-seen",
     placeholdersKey: "np-hide-placeholders",
-    defaultHidden: [],
+    defaultHidden: ["Guns"],
     // Karten nur zur Überwachung: nie sichtbar (nicht in Gruppen, Tabs, Favoriten, Suche), ihr Status-Punkt
     // meldet sie aber weiter einzeln in der Glocke. Name exakt wie in services.yaml.
     monitorOnly: ["FRITZ!Repeater 3000 AX"],
@@ -104,6 +108,7 @@
       "Paperless-ngx":         ["#3FA34D", "#1B5E2B"],
       "Status":                ["#2FB8A8", "#0B5C54"],
       "Health":                ["#FF8A3D", "#9C3B12"],
+      "Guns":                  ["#7C8A6A", "#2F3A2A"],
       "Money":                 ["#4FB58B", "#175B43"],
     },
 
@@ -122,7 +127,7 @@
       // "Smart Home Code": "vscode",
     },
     // Cards, deren Bild den Namen schon enthält: Hero ohne Titel-Overlay und ohne dunklen Verlauf
-    titledImages: ["Family Tree", "Games", "Health", "Internet", "Library", "Meals", "Money", "Music Player", "PDF Editor", "Remote Access", "Smart Home", "Smart Home Code", "Status"],
+    titledImages: ["Family Tree", "Games", "Guns", "Health", "Internet", "Library", "Meals", "Money", "Music Player", "PDF Editor", "Remote Access", "Smart Home", "Smart Home Code", "Status"],
   };
   // ═══ SPRACHE ═══════════════════════════════════════════════════════════════
   // Quelle der Wahrheit ist Englisch: services.yaml / bookmarks.yaml / settings.yaml sind englisch.
@@ -153,8 +158,9 @@
       "Central control for lights, scenes and automations": "Zentrale Steuerung für Licht, Szenen und Automationen.",
             "Browse the library, build playlists and control playback.": "Bibliothek durchsuchen, Playlists bauen und Wiedergabe steuern.",
       "Family tree with photos, documents and dates.": "Stammbaum mit Fotos, Dokumenten und Daten.",
-      "Family Tree": "Stammbaum", "Meals": "Rezepte", "Health": "Gesundheit", "Money": "Finanzen",
+      "Family Tree": "Stammbaum", "Meals": "Rezepte", "Health": "Gesundheit", "Money": "Finanzen", "Guns": "Waffen",
       "Workouts, trained muscle zones and a training coach.": "Trainings, trainierte Muskelzonen und ein Trainingscoach.",
+      "Sport shooting: inventory, ammunition, sessions and targets.": "Sportschießen: Bestand, Munition, Termine und Scheiben.",
       "Family recipes with scaling, search and photos.": "Familienrezepte mit Umrechnen, Suche und Fotos.",
       "Statements, spending and recurring costs at a glance.": "Kontoauszüge, Ausgaben und laufende Kosten im Blick.",
       "Edit your HA configuration and dashboards right in the browser.": "HA-Konfiguration und Dashboards direkt im Browser bearbeiten.",
@@ -358,11 +364,23 @@
   // Favoriten, Suche und Hinweisen; im Bearbeiten-Modus bleiben sie abgeblendet sichtbar (Auge = wieder einblenden).
   // Der Schalter "Platzhalter anzeigen" im Profil-Menü blendet alle Platzhalter-Karten auf einmal aus.
   const loadHidden = () => {
+    let list = null;
     try {
       const parsed = JSON.parse(localStorage.getItem(CONFIG.hiddenKey) || "null");
-      if (Array.isArray(parsed)) return parsed.map((n) => CONFIG.renamedServices[n] || n);
+      if (Array.isArray(parsed)) list = parsed.map((n) => CONFIG.renamedServices[n] || n);
     } catch { /* leer */ }
-    return [...CONFIG.defaultHidden];
+    if (!list) list = [...CONFIG.defaultHidden];
+    // neu hinzugekommene Standard-Ausblendungen einmal nachholen (z. B. "Guns"), danach entscheidet der Nutzer
+    try {
+      const seen = JSON.parse(localStorage.getItem(CONFIG.hiddenSeenKey) || "[]");
+      const fresh = CONFIG.defaultHidden.filter((n) => !seen.includes(n));
+      if (fresh.length) {
+        list = [...new Set([...list, ...fresh])];
+        localStorage.setItem(CONFIG.hiddenKey, JSON.stringify(list));
+        localStorage.setItem(CONFIG.hiddenSeenKey, JSON.stringify([...seen, ...fresh]));
+      }
+    } catch { /* privater Modus */ }
+    return list;
   };
   let hidden = loadHidden();
   let hidePlaceholders = false;
