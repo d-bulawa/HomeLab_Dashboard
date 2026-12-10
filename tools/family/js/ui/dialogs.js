@@ -116,7 +116,7 @@ export function openLightbox(items, index = 0, { title = t("Preview") } = {}) {
   return close;
 }
 
-/** Crop a square profile photo. Resolves a 512 px JPEG Blob, or null when cancelled. */
+/** Crop a square profile photo. Resolves a 640 px JPEG Blob, or null when cancelled. */
 export function openCrop(file) {
   return new Promise(async (resolve) => {
     let loaded;
@@ -158,12 +158,12 @@ export function openCrop(file) {
       onClose: () => { URL.revokeObjectURL(url); resolve(result); },
       content: (close) => [
         h("div", { class: "fam-dialogbody" }, area, h("label", { class: "fam-rangerow" }, icon("zoomOut"), range, icon("zoomIn")),
-          h("p", { class: "m-hint" }, t("Saved as a 512 × 512 px copy. The original is not kept."))),
+          h("p", { class: "m-hint" }, t("Saved as a 640 × 640 px copy. The original is not kept."))),
         h("div", { class: "fam-dialogbar" },
           h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => close() }, t("Cancel")),
           h("button", { type: "button", class: "m-btn", onclick: async () => {
             const side = side0 / zoom;
-            result = await cropSquare(img, { sx: cx - side / 2, sy: cy - side / 2, ss: side }, 512);
+            result = await cropSquare(img, { sx: cx - side / 2, sy: cy - side / 2, ss: side }, 640);
             close();
           } }, t("Use Photo"))),
       ],

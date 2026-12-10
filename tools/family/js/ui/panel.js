@@ -57,12 +57,20 @@ export function mountPanel(app, root) {
 
   function toggleSheet() { root.classList.toggle("is-full"); }
 
-  // The profile photo; with a photo it opens the picture in full (the uncropped upload if kept),
+  // An uncropped original kept by 0.16-0.19 goes with the next photo change (file entry dropped if nobody else uses it).
+  function dropOriginal(d, pid) {
+    const o = d.people[pid]?.photoOriginal;
+    if (!o) return;
+    const used = Object.values(d.people).some((q) => q.id !== pid && (q.photo === o || q.photoOriginal === o || q.attachments?.includes(o) || q.photos?.includes(o)));
+    if (!used) delete d.files[o];
+  }
+
+  // The profile photo; with a photo it opens the 640 px crop (an uncropped original from 0.16-0.19 is no longer shown),
   // as the first picture of a gallery that continues with the person's image attachments.
   function photoButton(p) {
     const img = photo(app.ctl, p, { cls: "m-panel-photo" });
     if (!p.photo) return img;
-    const id = p.photoOriginal && app.ctl.tree.files[p.photoOriginal] ? p.photoOriginal : p.photo;
+    const id = p.photo;
     return h("button", { type: "button", class: "fam-photobtn", "aria-label": t("Show the Photo of {name}", { name: fullName(p) }), title: t("Show Full Size"),
       onclick: () => {
         const more = attachmentImages(app, p);
@@ -220,18 +228,15 @@ export function mountPanel(app, root) {
       if (!blob) return;
       try {
         const meta = await app.data.uploadFile(blob, `${firstName(p)}.jpg`);
-        // the uncropped picture too, for the full view (the profile photo itself is a 512 px square)
-        const orig = await app.data.uploadFile(f, f.name || `${firstName(p)}-original.jpg`).catch(() => null);
         app.ctl.edit({ code: "Changed the photo of {name}", vars: { name } }, (d) => {
           d.files[meta.id] = { id: meta.id, name: meta.name, type: meta.type, size: meta.size, title: t("Profile Photo"), date: today(), tag: "Photo", uploadedAt: new Date().toISOString() };
-          if (orig) d.files[orig.id] = { id: orig.id, name: orig.name, type: orig.type, size: orig.size, title: t("Profile Photo"), date: today(), tag: "Photo", uploadedAt: new Date().toISOString() };
-          updatePerson(d, p.id, { photo: meta.id, photoOriginal: orig?.id || null, updatedBy: app.userName });
+          dropOriginal(d, p.id); updatePerson(d, p.id, { photo: meta.id, photoOriginal: null, updatedBy: app.userName }); // only the crop is kept
         });
       } catch (err) { clear(photoErr, h("div", { class: "m-notice", "data-level": "error", role: "alert" }, t("Photo Not Saved: {msg}", { msg: err?.message || "" }))); }
     });
     out.push(section(t("Profile Photo"), h("div", { class: "fam-photorow" }, photoButton(p),
       h("button", { type: "button", class: "m-pill", "data-k": "photo", onclick: () => fileIn.click() }, icon("crop"), p.photo ? t("Change Photo") : t("Add Photo")),
-      p.photo ? h("button", { type: "button", class: "m-pill", "data-k": "photo-rm", onclick: () => app.ctl.edit({ code: "Removed the photo of {name}", vars: { name } }, (d) => updatePerson(d, p.id, { photo: null, photoOriginal: null })) }, t("Remove")) : null,
+      p.photo ? h("button", { type: "button", class: "m-pill", "data-k": "photo-rm", onclick: () => app.ctl.edit({ code: "Removed the photo of {name}", vars: { name } }, (d) => { dropOriginal(d, p.id); updatePerson(d, p.id, { photo: null, photoOriginal: null }); }) }, t("Remove")) : null,
       fileIn), photoErr));
 
     // names

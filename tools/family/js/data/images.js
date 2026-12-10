@@ -1,4 +1,4 @@
-// Image helpers in the browser: square crop of a profile photo to 512 px, and loading
+// Image helpers in the browser: square crop of a profile photo to 640 px, and loading
 // a Blob as an <img>.
 
 export function loadImage(blob) {
@@ -15,7 +15,7 @@ export function loadImage(blob) {
  * Crop a square from an image and scale it to `size` px. crop = { x, y, s } as fractions of
  * the image's shorter side ... in source pixels: { sx, sy, ss }.
  */
-export async function cropSquare(img, { sx, sy, ss }, size = 512) {
+export async function cropSquare(img, { sx, sy, ss }, size = 640) {
   const c = document.createElement("canvas");
   c.width = c.height = size;
   const g = c.getContext("2d");

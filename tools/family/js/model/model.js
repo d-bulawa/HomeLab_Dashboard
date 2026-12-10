@@ -11,7 +11,7 @@
 // Person: { id, given, middle, surname, birthName, nickname, gender ("female" | "male" | "diverse" | ""),
 //           birth: { date, place }, death: { date, place } | null, deceased,
 //           occupation, residence, notes,
-//           photo (file id, square crop), photoOriginal (file id, the uncropped upload),
+//           photo (file id, square crop), photoOriginal (file id, uncropped upload; only written by 0.16-0.19, cleared on a new photo),
 //           photos: [file id], attachments: [file id],
 //           tags: [], immichId, private, createdAt, updatedAt, updatedBy }
 // Union:  { id, partners: [personId, personId | null], kind: "married" | "partner" | "divorced" | "separated" | "unknown",

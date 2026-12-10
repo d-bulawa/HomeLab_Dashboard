@@ -42,4 +42,5 @@
 // 0.18.0 profile photo opens as the first picture of a gallery with the image attachments
 // 0.19.0 arrow at the top of a card folds away the branches above (ancestors and their families)
 // 0.19.1 upper fold arrow on the right as well (badge steps aside), "Unfold All" button at the top left while anything is folded
-export const VERSION = "0.19.1";
+// 0.19.2 profile photo: only the crop is kept again (now 640 × 640 px), the lightbox shows the crop
+export const VERSION = "0.19.2";

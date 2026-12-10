@@ -266,7 +266,7 @@ export const DE = {
   "Sample data: nothing is saved and nothing leaves this page.": "Beispieldaten: Nichts wird gespeichert und nichts verlässt diese Seite.",
   "Save": "Speichern",
   "Save and Connect": "Speichern und verbinden",
-  "Saved as a 512 × 512 px copy. The original is not kept.": "Wird als Kopie mit 512 × 512 px gespeichert. Das Original wird nicht behalten.",
+  "Saved as a 640 × 640 px copy. The original is not kept.": "Wird als Kopie mit 640 × 640 px gespeichert. Das Original wird nicht behalten.",
   "Saving…": "Speichert …",
   "Search People": "Personen suchen",
   "Search Results": "Suchergebnisse",
