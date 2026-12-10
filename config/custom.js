@@ -16,6 +16,7 @@
   // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
   // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
   //
+  // 0.17.1 Neues Kartenbild für Guns
   // 0.17.0 New tool Mace Guns (stage 1: inventory, ammunition bookings; card hidden by default, not in the demo)
   // 0.16.2 Links zu Tools und Diensten öffnen im selben Fenster
   // 0.16.1 Dashboard veröffentlicht die Tool-Liste (np-apps) für die Logo-Übersicht in allen Tools
@@ -44,7 +45,7 @@
   // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
   // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
   // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
-  const VERSION = "0.17.0";
+  const VERSION = "0.17.1";
 
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
