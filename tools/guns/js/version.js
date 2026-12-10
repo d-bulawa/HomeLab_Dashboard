@@ -28,4 +28,7 @@
 //        (white or dark backing), printed ring numbers masked, mean without the holes (no halo), ring-line
 //        arcs and the photo edge ignored, round torn holes no longer split. New type BDS precision target
 //        (black ring with paper inside; unverified).
-export const VERSION = "0.4.1";
+//
+// 0.4.2  Pages demo with sample data (config.json { "demo": true } = mock); sample guns CZ Shadow 2 OR and
+//        Schmeisser AR15 M5FL.
+export const VERSION = "0.4.2";

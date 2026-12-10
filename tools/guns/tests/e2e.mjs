@@ -47,11 +47,11 @@ try {
   const stockOf = async (name) => Number((await page.getByRole("button", { name }).locator(".gn-stock b").textContent()).replace(/\D/g, ""));
   const stock0 = await stockOf(/Kestrel/);
   await page.locator(".gn-tabbar").getByRole("button", { name: "Guns" }).click();
-  const rounds0 = Number((await page.getByRole("button", { name: /Nordwerk/ }).locator(".gn-rounds").textContent()).replace(/\D/g, ""));
+  const rounds0 = Number((await page.getByRole("button", { name: /CZ Shadow/ }).locator(".gn-rounds").textContent()).replace(/\D/g, ""));
   await page.locator(".gn-tabbar").getByRole("button", { name: "Sessions" }).click();
   await page.locator(".gn-fab").click();
   const ss = page.getByRole("dialog", { name: "Add Session" });
-  await ss.getByLabel("Gun").selectOption({ label: "Nordwerk NP 9 Sport · 9 mm Luger" });
+  await ss.getByLabel("Gun").selectOption({ label: "CZ Shadow 2 OR · 9 mm Luger" });
   await ss.getByRole("button", { name: "30", exact: true }).click();
   await ss.getByLabel("Series 1").fill("91");
   await ss.getByRole("button", { name: "Add Series" }).click();
@@ -64,12 +64,12 @@ try {
   await page.locator(".gn-tabbar").getByRole("button", { name: "Ammo" }).click();
   assert.equal(await stockOf(/Kestrel/), stock0 - 30, "session books the ammunition out");
   await page.locator(".gn-tabbar").getByRole("button", { name: "Guns" }).click();
-  assert.equal(Number((await page.getByRole("button", { name: /Nordwerk/ }).locator(".gn-rounds").textContent()).replace(/\D/g, "")), rounds0 + 30, "rounds counted");
-  await page.getByRole("button", { name: /Nordwerk NP 9 Sport/ }).click();
+  assert.equal(Number((await page.getByRole("button", { name: /CZ Shadow/ }).locator(".gn-rounds").textContent()).replace(/\D/g, "")), rounds0 + 30, "rounds counted");
+  await page.getByRole("button", { name: /CZ Shadow 2 OR/ }).click();
   await page.getByText("••••••••").waitFor();
-  assert.equal(await page.getByText("NW-000000-X").count(), 0, "serial hidden by default");
+  assert.equal(await page.getByText("XX000000").count(), 0, "serial hidden by default");
   await page.getByRole("button", { name: "Show Serial Number" }).click();
-  await page.getByText("NW-000000-X").waitFor();
+  await page.getByText("XX000000").waitFor();
   await shot(page, "phone-gun-detail");
   await page.getByRole("button", { name: "All Guns" }).click();
   await page.getByRole("button", { name: "Add Gun" }).last().click();
@@ -119,7 +119,7 @@ try {
   await page.locator(".gn-twin[open] table").waitFor();
   // log a service on the rifle (interval 1000): meter text changes
   await page.locator(".gn-tabbar").getByRole("button", { name: "Guns" }).click();
-  await page.getByRole("button", { name: /Falkner/ }).click();
+  await page.getByRole("button", { name: /Schmeisser/ }).click();
   await page.getByRole("button", { name: "Log Service" }).click();
   await page.getByRole("dialog", { name: "Log Service" }).getByRole("button", { name: "Log Service" }).click();
   await page.getByText(/^0 of 1,000 rounds/).waitFor();
@@ -192,7 +192,7 @@ try {
   assert.equal(await page.getByRole("button", { name: "Waffe hinzufügen" }).count(), 0, "no add button for readers");
   await shot(page, "desktop-de-sessions");
   await page.locator(".gn-tabs").getByRole("button", { name: "Waffen" }).click();
-  await page.getByRole("button", { name: /Falkner/ }).click();
+  await page.getByRole("button", { name: /Schmeisser/ }).click();
   assert.equal(await page.getByRole("button", { name: "Bearbeiten", exact: true }).count(), 0, "no edit for readers");
   await shot(page, "desktop-de-readonly");
   await ctx.close();
@@ -202,7 +202,7 @@ try {
   await page.evaluate(() => { localStorage.setItem("theme-mode", "dark"); localStorage.setItem("np-lang", "en"); });
   await page.reload();
   await page.locator(".gn-tabs").getByRole("button", { name: "Guns" }).click();
-  await page.getByRole("button", { name: /Nordwerk/ }).click();
+  await page.getByRole("button", { name: /CZ Shadow/ }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await shot(page, "desktop-dark-edit");
   await page.keyboard.press("Escape");

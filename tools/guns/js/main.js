@@ -21,7 +21,7 @@ import { mountStats } from "./ui/stats.js";
 import { mountTargets } from "./ui/targets.js";
 
 const params = new URLSearchParams(location.search);
-const MOCK = params.get("mock") === "1";
+let MOCK = params.get("mock") === "1";     // also true with config.json { "demo": true } (Pages demo)
 const MOCK_STATE = params.get("state") || "";
 const SECTIONS = ["guns", "accessories", "ammo", "bookings", "sessions", "targets"];
 
@@ -38,6 +38,7 @@ async function start() {
   initTheme();
   document.body.append(h("div", { class: "gn-verbadge", "aria-hidden": "true", title: `Mace Guns ${VERSION}` }, `v${VERSION}`));
   const config = await loadConfig();
+  if (config.demo === true) MOCK = true;
   const root = document.getElementById("app");
   const startTab = TABS.some(([id]) => id === params.get("tab")) ? params.get("tab") : "sessions";
   const store = createStore({ tab: startTab, view: {}, status: "loading", error: "", user: null, role: "read", book: null, version: "0" });

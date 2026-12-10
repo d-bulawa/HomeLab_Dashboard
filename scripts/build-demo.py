@@ -31,7 +31,7 @@ e = html.escape
 def href_of(h):
     # Demo ohne echte Adressen: nur die eigenen Tools (relativ) und öffentliche Doku-Links bleiben Links
     h = h or ''
-    if h.startswith(('/tools/family/', '/tools/meals/', '/tools/music-player/', '/tools/library/', '/tools/status/', '/tools/health/', '/tools/pdf-editor/', '/tools/money/')): return h[1:]   # diese Tools stehen auf der Seite (Music Player, Library, Status und Health mit Beispieldaten; PDF Editor im Browser-Modus ohne Backend; Money nur mit selbst erzeugten Beispieldaten)
+    if h.startswith(('/tools/family/', '/tools/meals/', '/tools/music-player/', '/tools/library/', '/tools/status/', '/tools/health/', '/tools/pdf-editor/', '/tools/money/', '/tools/guns/')): return h[1:]   # diese Tools stehen auf der Seite (Music Player, Library, Status, Health und Guns mit Beispieldaten; PDF Editor im Browser-Modus ohne Backend; Money nur mit selbst erzeugten Beispieldaten)
     if h.startswith('https://gethomepage.dev'): return h
     return '#'
 def card(name, c):
@@ -48,7 +48,7 @@ def card(name, c):
     tag, attr = ('a', f' href="{href_of(c.get("href"))}"') if c.get('href') else ('div', '')
     return f'''<li class="service" data-name="{e(name)}"><div class="service-card"><div class="service-title"><{tag} class="service-title-link"{attr}><div class="service-icon"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div><div class="service-title-text"><div class="service-name">{e(name)}</div><div class="service-description">{e(c.get("description",""))}</div></div></{tag}>{tags}</div>{cont}</div></li>'''
 # Karten, die nie in der öffentlichen Demo stehen dürfen (sensible eigene Tools: Mace Guns)
-SKIP = {'Guns'}
+SKIP = set()   # Guns steht seit 2026-12-10 auf Dennis' Wunsch mit erfundenen Beispieldaten in der Demo
 groups = ''
 for g in services:
     gname = list(g)[0]
@@ -70,6 +70,9 @@ css = (R/'config/custom.css').read_text() + '''
 js = (R/'config/custom.js').read_text()
 js, n = re.subn(r'greetingName: "[^"]*"', 'greetingName: "Guest"', js)
 assert n == 1, 'greetingName nicht gefunden'   # kein echter Name auf der öffentlichen Seite
+# in der Demo ist Guns sichtbar (im echten Dashboard standardmäßig ausgeblendet)
+js, n = re.subn(r'defaultHidden: \[[^\]]*\]', 'defaultHidden: []', js)
+assert n == 1, 'defaultHidden nicht gefunden'
 base_css = '''
   /* ── Nachbau der Homepage-Grundlayouts (Tailwind), damit custom.css wie im echten Dashboard greift ── */
   *, ::before, ::after { box-sizing: border-box; }   /* Tailwind-Preflight wie in Homepage */
