@@ -108,26 +108,35 @@ function detail(app, g, photoUrls) {
     row(t("Rounds"), h("span", {}, F.int(m.rounds), g.roundsBefore ? h("small", {}, ` · ${t("{n} before tracking", { n: F.int(g.roundsBefore) })}`) : null)),
     g.notes ? row(t("Notes"), h("span", { class: "gn-notes" }, g.notes)) : null);
 
-  // picture of the gun left of the facts: the first photo, else a quiet placeholder (tap = add a photo for editors)
-  const hero = h("figure", { class: "gn-gunhero" }, icon("gun", { cls: "gn-gunheroico" }));
-  if (g.photos[0]) photo(app, g.photos[0], photoUrls).then((url) => { if (url) hero.replaceChildren(h("img", { src: url, alt: t("Photo of {name}", { name: gunName(g) }) })); });
-  else hero.append(h("figcaption", {}, t("No photos")));
+  // Profile picture left of the facts = the first photo (scaled to fit, never cropped). Without a photo a
+  // placeholder; for editors it opens the upload dialog. Any other photo can be made the profile picture.
+  const canAdd = app.writable && g.photos.length < 8;
+  const fileIn = canAdd ? h("input", { type: "file", accept: "image/jpeg,image/png,image/webp,image/heic", hidden: true, onchange: () => { const f = fileIn.files?.[0]; fileIn.value = ""; if (f) addPhoto(app, g.id, f); } }) : null;
+  let hero;
+  if (g.photos[0]) {
+    hero = h("figure", { class: "gn-gunhero" }, icon("gun", { cls: "gn-gunheroico" }));
+    photo(app, g.photos[0], photoUrls).then((url) => { if (url) hero.replaceChildren(h("img", { src: url, alt: t("Profile picture of {name}", { name: gunName(g) }) })); });
+  } else if (canAdd) {
+    hero = h("button", { type: "button", class: "gn-gunhero gn-gunheroadd", onclick: () => fileIn.click() }, icon("camera", { cls: "gn-gunheroico" }), h("span", {}, t("Add Photo")));
+  } else hero = h("figure", { class: "gn-gunhero" }, icon("gun", { cls: "gn-gunheroico" }), h("figcaption", {}, t("No photos")));
 
   const accs = Object.values(book.accessories).filter((a) => a.gunId === g.id).sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name));
   const photos = h("div", { class: "gn-photos" });
-  for (const hash of g.photos) {
+  g.photos.forEach((hash, i) => {
     const cell = h("div", { class: "gn-photo" });
     photo(app, hash, photoUrls).then((url) => { if (url) cell.prepend(h("img", { src: url, alt: t("Photo of {name}", { name: gunName(g) }) })); });
+    if (i === 0 && g.photos.length > 1) cell.append(h("span", { class: "m-tag gn-profiletag" }, icon("star", { cls: "" }), t("Profile Picture")));
+    if (app.writable && i > 0) cell.append(iconButton("star", t("Use as Profile Picture"), () => app.act(async () => {
+      await app.update((d) => { const p = d.guns[g.id].photos; if (p.includes(hash)) d.guns[g.id].photos = [hash, ...p.filter((x) => x !== hash)]; }, "Gun profile picture changed");
+      app.toast(t("Profile picture changed"));
+    }), { cls: "gn-photostar" }));
     if (app.writable) cell.append(iconButton("trash", t("Remove Photo"), () => app.act(async () => {
       await app.update((d) => { d.guns[g.id].photos = d.guns[g.id].photos.filter((x) => x !== hash); }, "Gun photo removed");
       app.toast(t("Photo removed"));
     }), { cls: "gn-photodel" }));
     photos.append(cell);
-  }
-  if (app.writable && g.photos.length < 8) {
-    const fileIn = h("input", { type: "file", accept: "image/jpeg,image/png,image/webp,image/heic", hidden: true, onchange: () => { const f = fileIn.files?.[0]; fileIn.value = ""; if (f) addPhoto(app, g.id, f); } });
-    photos.append(h("button", { type: "button", class: "gn-photo gn-photoadd", onclick: () => fileIn.click() }, icon("camera", { cls: "" }), h("span", {}, t("Add Photo"))), fileIn);
-  }
+  });
+  if (canAdd) photos.append(h("button", { type: "button", class: "gn-photo gn-photoadd", onclick: () => fileIn.click() }, icon("camera", { cls: "" }), h("span", {}, t("Add Photo"))), fileIn);
 
   return h("div", { class: "gn-page gn-detail" },
     h("div", { class: "gn-back" }, btn(t("All Guns"), () => app.open("guns", null), { iconName: "left", variant: "ghost", cls: "gn-small" })),

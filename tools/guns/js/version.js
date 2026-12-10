@@ -37,4 +37,7 @@
 //
 // 0.5.0  Disciplines tab (BDS Sporthandbuch Teil Z Anhang 1): filter "With My Guns" / all, gun ↔ discipline fit
 //        read from the names; gun field "action"; gun picture left of the facts.
-export const VERSION = "0.5.0";
+//
+// 0.5.1  Gun page: the placeholder opens the upload dialog, any photo can be made the profile picture (moved to
+//        the front of photos[]), the profile picture is scaled to fit instead of cropped.
+export const VERSION = "0.5.1";

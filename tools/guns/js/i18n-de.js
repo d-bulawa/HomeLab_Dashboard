@@ -34,7 +34,7 @@ export const DE = {
   "Details": "Details", "Caliber": "Kaliber", "Kind": "Art", "Serial Number": "Seriennummer", "Acquired": "Erworben", "Permit Entry": "Erlaubnis-Eintrag",
   "Disciplines": "Disziplinen", "Rounds": "Schuss", "Notes": "Notizen", "{n} before tracking": "{n} vor der Erfassung",
   "Only visible to editors": "Nur für Bearbeiter sichtbar", "Show Serial Number": "Seriennummer zeigen", "Hide Serial Number": "Seriennummer verbergen",
-  "Photos": "Fotos", "No photos": "Keine Fotos", "Add Photo": "Foto hinzufügen", "Remove Photo": "Foto entfernen", "Photo of {name}": "Foto von {name}",
+  "Photos": "Fotos", "No photos": "Keine Fotos", "Add Photo": "Foto hinzufügen", "Remove Photo": "Foto entfernen", "Photo of {name}": "Foto von {name}", "Profile picture of {name}": "Profilbild von {name}", "Profile Picture": "Profilbild", "Use as Profile Picture": "Als Profilbild verwenden", "Profile picture changed": "Profilbild geändert",
   "Photo added": "Foto hinzugefügt", "Photo removed": "Foto entfernt", "Preparing photo…": "Foto wird vorbereitet …",
   "Photos are made small on this device and lose their location and camera data before upload.": "Fotos werden auf diesem Gerät verkleinert und verlieren vor dem Hochladen Standort- und Kameradaten.",
   "Accessories": "Zubehör", "Add": "Hinzufügen", "No accessories yet": "Noch kein Zubehör", "Add Accessory": "Zubehör hinzufügen", "Edit Accessory": "Zubehör bearbeiten",
