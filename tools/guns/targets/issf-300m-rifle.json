@@ -1,0 +1,59 @@
+{
+ "id": "issf-300m-rifle",
+ "name": "ISSF 300 m Rifle",
+ "distance": "300 m",
+ "source": "ISSF General Technical Rules, Edition 2022 (First Print 01/2023), effective 1 January 2022, Rule 6.3.4.1",
+ "verified": true,
+ "rings": [
+  {
+   "value": 10,
+   "d": 100
+  },
+  {
+   "value": 9,
+   "d": 200
+  },
+  {
+   "value": 8,
+   "d": 300
+  },
+  {
+   "value": 7,
+   "d": 400
+  },
+  {
+   "value": 6,
+   "d": 500
+  },
+  {
+   "value": 5,
+   "d": 600
+  },
+  {
+   "value": 4,
+   "d": 700
+  },
+  {
+   "value": 3,
+   "d": 800
+  },
+  {
+   "value": 2,
+   "d": 900
+  },
+  {
+   "value": 1,
+   "d": 1000
+  }
+ ],
+ "innerTen": 50,
+ "black": {
+  "d": 600,
+  "rings": "5–10"
+ },
+ "gauges": {},
+ "gaugeSource": "No gauge taken from the rules for 300 m yet: the tool uses the bullet diameter (unverified)",
+ "scoring": "touch-higher",
+ "scoringSource": "ISSF Annex: Rules for Paper Target Scoring, Edition 2022 (First Print 01/2023), Rule 5.2.1",
+ "sheet": null
+}
