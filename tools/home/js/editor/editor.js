@@ -240,6 +240,7 @@ export function mountEditor(app, host) {
   function floorPanel(f) {
     const up = (patch) => commit(E.updateFloor(hist.current, f.id, patch));
     const planFile = h("input", { type: "file", accept: "image/png,image/jpeg,image/webp,application/pdf,.pdf", hidden: true, onchange: (e) => loadPicture(e.target.files[0], e.target) });
+    const houseFile = h("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: (e) => importHouse(e.target.files[0], e.target) });
     const vecFile = h("input", { type: "file", accept: ".svg,.dxf,image/svg+xml", hidden: true, onchange: (e) => importVector(e.target.files[0], e.target) });
     const p = f.plan;
     return [
@@ -264,9 +265,34 @@ export function mountEditor(app, host) {
       h("p", { class: "m-hint" }, t("An SVG or DXF export of the plan: the walls are offered as a proposal to confirm.")),
       h("div", { class: "hm-edrow" }, btn(t("Import SVG or DXF"), () => vecFile.click()), vecFile),
       h("div", { class: "m-sep" }),
+      h("div", { class: "m-section-title" }, t("House File")),
+      h("p", { class: "m-hint" }, t("The whole house (all floors, rooms and devices) as a file: to keep a copy or to load a prepared plan. Loading replaces the plan; Undo brings it back.")),
+      h("div", { class: "hm-edrow" }, btn(t("Load House File"), () => houseFile.click()), btn(t("Save as File"), exportHouse), houseFile),
+      h("div", { class: "m-sep" }),
       h("p", { class: "m-hint" }, t("{w} walls, {o} doors and windows, {r} rooms", { w: f.walls.length, o: f.openings.length, r: f.rooms.length })),
       cur().floors.length > 1 ? dangerBtn(t("Delete Floor"), t("Delete Floor? Tap Again"), () => { const nh = E.deleteFloor(hist.current, f.id); floorId = nh.floors[0]?.id; fitted = false; commit(nh); }) : null,
     ];
+  }
+
+  /** A house file (JSON in the data model) replaces the plan; it is an undoable edit like any other. */
+  async function importHouse(file, input) {
+    if (!file) return;
+    input.value = "";
+    try {
+      const raw = JSON.parse(await file.text());
+      const next = normalizeHouse(raw);
+      if (!next.floors.length) throw new Error("no floors");
+      floorId = (next.floors.find((x) => !x.shell) || next.floors[0]).id;
+      fitted = false; sel = null;
+      commit(next);
+      toast(t("House file loaded: {n} floors. Save to keep it.", { n: next.floors.length }));
+    } catch { toast(t("This is not a house file."), { error: true }); }
+  }
+  function exportHouse() {
+    const blob = new Blob([JSON.stringify(hist.current, null, 1)], { type: "application/json" });
+    const a = h("a", { href: URL.createObjectURL(blob), download: "mace-home.json" });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
   function pdfPanel(f) {

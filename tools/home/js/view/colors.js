@@ -22,6 +22,8 @@ export function palette() {
     floor,
     wall: css("--plan-wall"),
     wallCut: css("--plan-wall-cut"),
+    // the 3D view shows light wall tops (iso look); the dark cut stays for the 2D plan and the editor
+    wallTop: mix(css("--plan-wall"), css("--plan-wall-cut"), dark ? 0.22 : 0.1),
     roof: css("--plan-roof"),
     shell: mix(css("--plan-wall"), css("--plan-ground"), dark ? 0.35 : 0.45),
     glass: css("--chart-7"),

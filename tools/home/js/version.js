@@ -11,4 +11,7 @@
 //        locks, garage doors and the alarm; rejections inline and as a toast.
 // 0.5.0  Stage 5: rooms: room names as buttons with temperature and a room popover (facts, Lights Off,
 //        devices), light glow, temperature colours, status chips (windows open, lights on), list view.
-export const VERSION = "0.5.0";
+// 0.6.0  Isometric 3/4 view (orthographic, 50° from above) that turns in 90° steps to all four sides
+//        instead of free orbit; light style with thick floor slabs and soft ground shadows; device
+//        buttons that project onto the same spot are pushed apart; house file load/save in the editor.
+export const VERSION = "0.6.0";

@@ -43,6 +43,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-vis
 .hm-toggles .m-chip[aria-pressed="true"] { background: var(--accent-soft); box-shadow: var(--shadow-soft), inset 0 0 0 1.5px var(--accent); }
 .hm-toggles .m-chip:disabled { opacity: .45; cursor: default; }
 .hm-zoom { right: var(--space-5); bottom: var(--space-5); z-index: 3; }
+.hm-turn { right: var(--space-5); bottom: calc(var(--space-5) + 104px); z-index: 3; }
 
 /* ── empty state ── */
 .hm-empty { margin: auto; max-width: 460px; padding: var(--space-8); }
@@ -153,6 +154,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-vis
   .hm-floorpanel .m-floors button { border-radius: var(--radius-pill); }
   .hm-toggles { flex-direction: row; }
   .hm-zoom { right: 10px; bottom: auto; top: 10px; }
+  .hm-turn { right: 10px; bottom: auto; top: 114px; }
   .hm-editor { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 0; }
   .hm-edcanvas { border-radius: 0; border-left: 0; border-right: 0; }
   .hm-edtools { left: 8px; right: 8px; top: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }

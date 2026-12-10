@@ -72,7 +72,7 @@ async function start() {
   };
 
   let view = null, overlay = null, headerRef = null, notice = null, panelHost = null, viewHost = null, layer = null, editor = null;
-  let lastFrame = null, lastFloor = null;
+  let lastFrame = null, lastFloor = null, turnBox = null;
 
   const app = {
     config, mock, state, house: null, version: "0", dirty: false, loadError: null, store: null,
@@ -175,7 +175,10 @@ async function start() {
     lastFloor = state.floor;
   }
 
-  function renderPanel() { if (panelHost && app.house) clear(panelHost, floorPanel(app)); }
+  function renderPanel() {
+    if (panelHost && app.house) clear(panelHost, floorPanel(app));
+    if (turnBox) turnBox.hidden = !view?.canvas || state.mode === "top";
+  }
   function focusFloor(id) { panelHost?.querySelector(`[data-floor="${id}"]`)?.focus(); }
 
   function onFrame(frame) { lastFrame = frame; overlay?.update(frame, shownItem()); }
@@ -317,18 +320,22 @@ async function start() {
     if (state.floor !== "all" && !livingFloors(app.house).some((f) => f.id === state.floor)) state.floor = livingFloors(app.house)[0]?.id || "all";
     viewHost = h("div", { class: "m-viewport hm-view", tabindex: "0", role: "application",
       "aria-roledescription": t("Floor plan"),
-      "aria-label": t("Floor plan of {name}. Arrow keys rotate, Shift and arrow keys move, plus and minus zoom.", { name: t(app.house.name) }) });
+      "aria-label": t("Floor plan of {name}. Left and right arrow keys turn the view, Shift and arrow keys move, plus and minus zoom.", { name: t(app.house.name) }) });
     layer = h("div", { class: "hm-layer" });
     panelHost = h("div", { class: "hm-panelhost" });
     const zoom = h("div", { class: "m-zoom hm-zoom" },
       iconButton("plus", t("Zoom In"), () => view?.zoom(1.25), { size: "sm" }),
       iconButton("minus", t("Zoom Out"), () => view?.zoom(1 / 1.25), { size: "sm" }));
+    // the iso view turns in 90° steps (also with the left/right arrow keys)
+    turnBox = h("div", { class: "m-zoom hm-turn" },
+      iconButton("turnleft", t("Turn Left"), () => view?.turn?.(-1), { size: "sm" }),
+      iconButton("turnright", t("Turn Right"), () => view?.turn?.(1), { size: "sm" }));
     viewHost.addEventListener("keydown", (e) => {
       if (e.target !== viewHost || e.altKey || e.ctrlKey || e.metaKey) return;
       if (view?.key(e)) e.preventDefault();
     });
     statusHost = h("div", { class: "hm-status", role: "status" });
-    clear(main, h("div", { class: "hm-stage" }, viewHost, layer, panelHost, statusHost, zoom));
+    clear(main, h("div", { class: "hm-stage" }, viewHost, layer, panelHost, statusHost, turnBox, zoom));
     overlay = createOverlay(layer, { occluded: (w) => view?.occluded(w) ?? false, isMoving: () => viewHost.hasAttribute("data-moving") });
     overlay.set([...roomLabels(), ...devices.items(app.house, new Map(livingFloors(app.house).map((f) => [f.id, f])))]);
     if (FORCE_FLAT || !hasWebGL()) fallBack("none"); else makeView(false);

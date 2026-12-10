@@ -154,3 +154,11 @@ test("floorVisibility: all, one floor, upper floors as ghost", () => {
   assert.equal(s.floors[0].shell, true);
   assert.deepEqual(Object.fromEntries(floorVisibility(s, "at")), { gf: "solid", uf: "ghost", at: "solid" });
 });
+
+test("wallLoop: outline of a shell floor, null for inner walls", async () => {
+  const { wallLoop } = await import("../js/model/house.js");
+  const sq = [{ a: [0, 0], b: [4, 0] }, { a: [4, 3], b: [4, 0] }, { a: [4, 3], b: [0, 3] }, { a: [0, 3], b: [0, 0] }];
+  assert.deepEqual(wallLoop({ walls: sq }), [[0, 0], [4, 0], [4, 3], [0, 3]]);
+  assert.equal(wallLoop({ walls: [...sq, { a: [2, 0], b: [2, 3] }] }), null);
+  assert.equal(wallLoop({ walls: sq.slice(0, 3) }), null);
+});

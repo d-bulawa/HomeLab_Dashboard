@@ -74,17 +74,22 @@ try {
     check(labels.includes("Kitchen") && !labels.includes("Bedroom"), `ground floor labels only (${labels.length})`);
     const info = await page.evaluate(() => window.__hm.view.info);
     check(info.pixelRatio <= 1.75 && info.calls > 0 && info.calls < 60, `draw calls ${info.calls}, triangles ${info.triangles}, pixel ratio ${info.pixelRatio}`);
-    // keyboard: arrows rotate the camera, the labels move
+    // keyboard: left/right turn the iso view by 90°, the labels move
     const before = await page.$eval(".m-roomlabel", (e) => e.style.transform);
     await page.focus(".hm-view");
-    await page.keyboard.press("ArrowLeft"); await page.keyboard.press("ArrowLeft");
-    await page.waitForTimeout(100);
-    check(before !== await page.$eval(".m-roomlabel", (e) => e.style.transform), "arrow keys rotate (labels move)");
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForTimeout(600);
+    check(before !== await page.$eval(".m-roomlabel", (e) => e.style.transform), "arrow key turns the view (labels move)");
+    check(await page.evaluate(() => window.__hm.view.quarter) === 3, "turned one quarter to the left");
+    await shot(page, "desktop-3d-turned");
+    await page.click(".hm-turn button:last-child");
+    await page.waitForTimeout(600);
+    check(await page.evaluate(() => window.__hm.view.quarter) === 0, "the Turn Right button turns back");
     await page.keyboard.press("+");
     // timing: 30 camera steps, each a render plus overlay update
     const ms = await page.evaluate(async () => {
       const v = window.__hm.view, t0 = performance.now();
-      for (let i = 0; i < 30; i++) { v.key({ key: "ArrowRight", shiftKey: false }); await new Promise((r) => requestAnimationFrame(r)); }
+      for (let i = 0; i < 30; i++) { v.key({ key: i % 2 ? "ArrowLeft" : "ArrowRight", shiftKey: true }); await new Promise((r) => requestAnimationFrame(r)); }
       return (performance.now() - t0) / 30;
     });
     console.log(`     camera step incl. render: ${ms.toFixed(1)} ms (software rendering)`);
@@ -305,7 +310,7 @@ try {
     await page.waitForTimeout(300);
     const r = await page.evaluate(async () => {
       const v = window.__hm.view, t0 = performance.now();
-      for (let i = 0; i < 30; i++) { v.key({ key: "ArrowRight", shiftKey: false }); await new Promise((r) => requestAnimationFrame(r)); }
+      for (let i = 0; i < 30; i++) { v.key({ key: i % 2 ? "ArrowLeft" : "ArrowRight", shiftKey: true }); await new Promise((r) => requestAnimationFrame(r)); }
       const step = (performance.now() - t0) / 30;
       const t1 = performance.now();
       window.__hm.devices.refresh();

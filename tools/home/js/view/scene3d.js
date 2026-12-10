@@ -1,15 +1,20 @@
 // 3D view with three.js (vendor/three, MIT). Renders only on change (camera move, data, resize, theme),
-// never in a loop; pixel ratio capped so phones stay smooth. Device buttons and room names are HTML
+// never in a loop (a 90° turn animates for a moment); pixel ratio capped so phones stay smooth.
+// The 3D mode is an isometric 3/4 view (orthographic, fixed tilt) that turns in 90° steps to all four
+// sides; drag pans, wheel/pinch zooms. Light walls, thick floor slabs and soft shadows (the look of
+// Xiaomi Home 3D, Dennis 2026-12-10). Device buttons and room names are HTML
 // overlays (view/overlay.js) placed with project(); this module only draws the house.
 // World axes: plan x → x, plan y → z, height → y (see toWorld).
 
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { OrbitControls } from "../../vendor/three/OrbitControls.min.js";
 import { wallFrame, cutWall, bounds, project } from "../model/geometry.js";
-import { wallHeightOf, openingsOf, houseBounds } from "../model/house.js";
+import { wallHeightOf, openingsOf, houseBounds, wallLoop } from "../model/house.js";
 import { palette, roomColor } from "./colors.js";
 
 export const MAX_PIXEL_RATIO = 1.75;
+export const ISO_TILT = 50 * Math.PI / 180;            // 3/4 view from above: steeper than true isometric (35.26°), so walls hide less of the rooms
+const TURN_MS = 420, SLAB = 0.18;
 export const toWorld = (floor, [x, y], z = 0) => [x, floor.elevation + z, y];
 
 /** Can this browser make a WebGL context? (no renderer is kept) */
@@ -32,20 +37,31 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
   if (!renderer.getContext()) return null;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
   renderer.setClearColor(0x000000, 0);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const canvas = renderer.domElement;
   canvas.className = "hm-canvas";
   canvas.setAttribute("aria-hidden", "true");
   host.append(canvas);
 
   const scene = new THREE.Scene();
-  const hemi = new THREE.HemisphereLight(0xffffff, 0xb4b4bc, 2.3);
-  const sun = new THREE.DirectionalLight(0xffffff, 1.1);
-  sun.position.set(-8, 14, -6);
+  // soft daylight: sky fill plus one sun that casts soft shadows (follows the house, not the camera)
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xc9c4bd, 2.4);   // lint-ok light colours, not UI colours
+  const sun = new THREE.DirectionalLight(0xfff6ea, 1.25);            // lint-ok
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.radius = 4;
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.02;
   scene.add(hemi, sun, sun.target);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.13 }));
+  ground.rotateX(-Math.PI / 2);
+  ground.receiveShadow = true;
+  scene.add(ground);
 
-  const persp = new THREE.PerspectiveCamera(38, 1, 0.1, 400);
   const ortho = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 400);
-  let camera = persp, mode = "3d";
+  const camera = ortho;
+  let mode = "3d", quarter = 0, turnAnim = 0;   // quarter: which of the four sides faces the viewer
   let controls = null;
 
   const houseGroup = new THREE.Group();
@@ -81,16 +97,11 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     controls.enableDamping = false;           // damping needs a render loop
     controls.screenSpacePanning = true;
     controls.zoomToCursor = true;
-    controls.minDistance = 2; controls.maxDistance = 120;
-    controls.minZoom = 0.3; controls.maxZoom = 12;
-    if (mode === "top") {
-      controls.enableRotate = false;
-      controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
-      controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
-    } else {
-      controls.maxPolarAngle = Math.PI * 0.49;   // never below the ground
-      controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
-    }
+    controls.minZoom = 0.4; controls.maxZoom = 10;
+    // no free orbit: the view turns only in 90° steps (turn()); drag pans in both modes
+    controls.enableRotate = false;
+    controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
+    controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
     controls.addEventListener("change", requestRender);
     controls.addEventListener("start", () => host.toggleAttribute("data-moving", true));
     controls.addEventListener("end", () => { host.toggleAttribute("data-moving", false); requestRender(); });
@@ -106,7 +117,7 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
   function wallMesh(floor, ghost) {
     const pos = [], nor = [], col = [];
     // a shell floor (not lived in) is one neutral colour, without the dark cut on top
-    const side = new THREE.Color(floor.shell ? colors.shell : colors.wall), top = new THREE.Color(floor.shell ? colors.shell : colors.wallCut);
+    const side = new THREE.Color(floor.shell ? colors.shell : colors.wall), top = new THREE.Color(floor.shell ? colors.shell : colors.wallTop);
     const box = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
     const bp = box.getAttribute("position"), bn = box.getAttribute("normal");
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), v = new THREE.Vector3(), n = new THREE.Vector3();
@@ -140,6 +151,7 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: ghost, opacity: ghost ? 0.16 : 1, depthWrite: !ghost });
     const mesh = new THREE.Mesh(g, mat);
     mesh.userData.floor = floor.id;
+    mesh.castShadow = !ghost;   // shadows fall on the ground only: inside, they would grey out the room colours
     return mesh;
   }
 
@@ -162,21 +174,26 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
 
   function floorMeshes(floor, ghost) {
     const out = [];
-    const b = bounds([...floor.walls.flatMap((w) => [w.a, w.b]), ...floor.rooms.flatMap((r) => r.polygon)]);
-    if (b.w && b.h) {
-      // slab under the floor, slightly below its top so room colours never z-fight
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.3, 0.2, b.h + 0.3),
-        new THREE.MeshLambertMaterial({ color: colors.floor, transparent: ghost, opacity: ghost ? 0.12 : 1, depthWrite: !ghost }));
-      slab.position.set(b.cx, floor.elevation - 0.1 - 0.005, b.cy);
-      out.push(slab);
-    }
-    for (const r of floor.shell ? [] : floor.rooms) {
-      const shape = new THREE.Shape(r.polygon.map(([x, y]) => new THREE.Vector2(x, y)));
-      const g = new THREE.ShapeGeometry(shape);
-      g.rotateX(Math.PI / 2);              // shape xy → world xz (plan y → +z)
+    const mat = (color) => new THREE.MeshLambertMaterial({ color, transparent: ghost, opacity: ghost ? 0.12 : 1, depthWrite: !ghost });
+    // a thick slab: the room polygons (they tile the floor) or, without rooms, the outline of the walls
+    const slab = (poly, color) => {
+      const g = new THREE.ExtrudeGeometry(new THREE.Shape(poly.map(([x, y]) => new THREE.Vector2(x, y))), { depth: SLAB, bevelEnabled: false });
+      g.rotateX(Math.PI / 2);              // shape xy → world xz (plan y → +z), extruded downwards
       g.translate(0, floor.elevation + 0.002, 0);
+      const m = new THREE.Mesh(g, mat(color));
+      m.castShadow = !ghost;
+      return m;
+    };
+    const rooms = floor.shell ? [] : floor.rooms;
+    if (!rooms.length) {
+      const loop = wallLoop(floor);
+      const b = bounds([...floor.walls.flatMap((w) => [w.a, w.b])]);
+      if (loop) out.push(slab(loop, floor.shell ? colors.shell : colors.floor));
+      else if (b.w && b.h) out.push(slab([[b.minX, b.minY], [b.maxX, b.minY], [b.maxX, b.maxY], [b.minX, b.maxY]], colors.floor));
+    }
+    for (const r of rooms) {
       const color = roomColor(colors, r, shades.get(`${floor.id}:${r.id}`), tempMode);
-      const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, transparent: ghost, opacity: ghost ? 0.12 : 1, depthWrite: !ghost }));
+      const mesh = slab(r.polygon, color);
       mesh.userData.room = r.id;
       mesh.userData.key = `${floor.id}:${r.id}`;
       mesh.userData.r = r;
@@ -206,7 +223,9 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(tri, 3));
     geo.computeVertexNormals();
-    return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: colors.roof, side: THREE.DoubleSide }));
+    const roof = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: colors.roof, side: THREE.DoubleSide }));
+    roof.castShadow = true;
+    return roof;
   }
 
   function build() {
@@ -232,72 +251,116 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     const lo = shown.length ? Math.min(...shown.map((f) => f.elevation)) : 0;
     const hi = shown.length ? Math.max(...shown.map((f) => f.elevation + f.wallHeight)) : 3;
     fitBox = { ...hb, lo, hi };
+    // ground shadow catcher and the sun's shadow box follow the house
+    const size = Math.max(hb.w, hb.h, 4) * 3;
+    ground.scale.set(size, size, 1);
+    ground.position.set(hb.cx, Math.min(0, house.floors[0]?.elevation ?? 0) - SLAB - 0.01, hb.cy);
+    const r = Math.max(hb.w, hb.h, hi - lo) * 0.9 + 2;
+    sun.position.set(hb.cx - r * 0.6, hi + r * 1.4, hb.cy - r * 0.9);
+    sun.target.position.set(hb.cx, lo, hb.cy);
+    Object.assign(sun.shadow.camera, { left: -r * 1.3, right: r * 1.3, top: r * 1.3, bottom: -r * 1.3, near: 0.5, far: r * 5 });
+    sun.shadow.camera.updateProjectionMatrix();
   }
   const topSolid = () => [...house.floors].reverse().find((f) => (vis.get(f.id) || "solid") === "solid") || null;
 
   // ── camera ──
   function resize() {
-    const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
-    renderer.setSize(w, h, false);
-    persp.aspect = w / h; persp.updateProjectionMatrix();
-    fitOrtho(false);
+    fit(false);
     requestRender();
   }
-  function fitOrtho(resetZoom) {
+
+  const azimuth = (q) => Math.PI / 4 + q * (Math.PI / 2);
+  /** camera direction (from the target) for an azimuth; the top view looks straight down */
+  function dirFor(az) {
+    if (mode === "top") return new THREE.Vector3(0, 1, 0.0001);
+    return new THREE.Vector3(Math.cos(ISO_TILT) * Math.sin(az), Math.sin(ISO_TILT), Math.cos(ISO_TILT) * Math.cos(az));
+  }
+  /** Frustum that fits the shown floors from every one of the four sides (so a turn never clips). */
+  function fit(resetZoom) {
     const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
-    const b = fitBox || { w: 10, h: 10 };
-    const span = Math.max(b.w + 2, (b.h + 2) * (w / h)) / 2;
-    ortho.left = -span; ortho.right = span; ortho.top = span * (h / w); ortho.bottom = -span * (h / w);
+    renderer.setSize(w, h, false);
+    const b = fitBox || { cx: 0, cy: 0, w: 10, h: 10, lo: 0, hi: 3, minX: -5, maxX: 5, minY: -5, maxY: 5 };
+    let ex = 1, ey = 1;
+    const corners = [];
+    for (const x of [b.cx - b.w / 2, b.cx + b.w / 2]) for (const z of [b.cy - b.h / 2, b.cy + b.h / 2]) for (const y of [b.lo - SLAB, b.hi]) corners.push(new THREE.Vector3(x, y, z));
+    const c = new THREE.Vector3(b.cx, (b.lo + b.hi) / 2, b.cy);
+    for (const q of mode === "top" ? [0] : [0, 1, 2, 3]) {
+      const d = dirFor(azimuth(q)).normalize();
+      const right = new THREE.Vector3(0, 1, 0).cross(d).normalize();
+      if (mode === "top") right.set(1, 0, 0);
+      const up = d.clone().cross(right).normalize();
+      for (const p of corners) { const v = p.clone().sub(c); ex = Math.max(ex, Math.abs(v.dot(right))); ey = Math.max(ey, Math.abs(v.dot(up))); }
+    }
+    const margin = w < 760 ? 1.12 : 1.18;
+    const half = Math.max(ex, ey * (w / h)) * margin;
+    ortho.left = -half; ortho.right = half; ortho.top = half * (h / w); ortho.bottom = -half * (h / w);
     if (resetZoom) ortho.zoom = 1;
     ortho.updateProjectionMatrix();
   }
 
+  function placeCamera(target, az) {
+    const d = dirFor(az).normalize().multiplyScalar(80);
+    ortho.position.copy(target).add(d);
+    ortho.up.set(0, 1, 0);
+    ortho.lookAt(target);
+  }
+
   /** Default camera for the current mode and what is shown. */
   function reset() {
-    const b = fitBox || { cx: 0, cy: 0, w: 10, h: 10, lo: 0, hi: 3 };
-    const target = new THREE.Vector3(b.cx, mode === "top" ? b.lo : (b.lo + b.hi) / 2 * 0.6, b.cy);
-    if (mode === "top") {
-      fitOrtho(true);
-      ortho.position.set(b.cx, b.hi + 40, b.cy + 0.0001);
-    } else {
-      // distance that fits the bounding sphere into the narrower field of view (portrait phones)
-      const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
-      const r = Math.max(3, 0.5 * Math.hypot(b.w, b.h, b.hi - b.lo));
-      const vFov = THREE.MathUtils.degToRad(persp.fov), hFov = 2 * Math.atan(Math.tan(vFov / 2) * (w / h));
-      const dist = (r / Math.sin(Math.min(vFov, hFov) / 2)) * (w < h ? 1.12 : 0.92);
-      const az = -0.55, pol = 0.78;
-      persp.position.set(target.x + dist * Math.sin(pol) * Math.sin(az), target.y + dist * Math.cos(pol), target.z + dist * Math.sin(pol) * Math.cos(az));
-    }
+    const b = fitBox || { cx: 0, cy: 0, lo: 0, hi: 3 };
+    const target = new THREE.Vector3(b.cx, mode === "top" ? b.lo : (b.lo + b.hi) / 2, b.cy);
+    fit(true);
+    placeCamera(target, azimuth(quarter));
     controls.target.copy(target);
-    camera.lookAt(target);
     controls.update();
     requestRender();
   }
 
   function setMode(m) {
     mode = m === "top" ? "top" : "3d";
-    camera = mode === "top" ? ortho : persp;
     makeControls();
     reset();
   }
 
-  /** Keyboard: arrows rotate (3D) or pan (top), Shift+arrows pan, +/- zoom. Returns true if handled. */
+  /** Turn the iso view by 90° (dir +1 = clockwise seen from above), animated unless reduced motion. */
+  function turn(dir) {
+    if (mode === "top") return;
+    const from = azimuth(quarter);
+    quarter = (quarter + (dir > 0 ? 1 : 3)) % 4;
+    const to = from + (dir > 0 ? 1 : -1) * (Math.PI / 2);
+    cancelAnimationFrame(turnAnim);
+    const target = controls.target.clone();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { placeCamera(target, to); controls.update(); requestRender(); return; }
+    host.toggleAttribute("data-moving", true);
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / TURN_MS), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      placeCamera(target, from + (to - from) * e);
+      renderNow();
+      if (k < 1) turnAnim = requestAnimationFrame(step);
+      else { host.toggleAttribute("data-moving", false); controls.update(); requestRender(); }
+    };
+    turnAnim = requestAnimationFrame(step);
+  }
+
+  /** Keyboard: left/right turn the iso view by 90° (3D), arrows pan (top view, or with Shift), +/- zoom. */
   function key(e) {
-    const step = Math.PI / 24, panPx = 40;
+    const panPx = 40;
     const pan = mode === "top" || e.shiftKey;
     switch (e.key) {
-      case "ArrowLeft": pan ? controls.pan(panPx, 0) : controls.rotateLeft(step); break;
-      case "ArrowRight": pan ? controls.pan(-panPx, 0) : controls.rotateLeft(-step); break;
-      case "ArrowUp": pan ? controls.pan(0, panPx) : controls.rotateUp(step); break;
-      case "ArrowDown": pan ? controls.pan(0, -panPx) : controls.rotateUp(-step); break;
+      case "ArrowLeft": pan ? controls.pan(panPx, 0) : turn(-1); break;
+      case "ArrowRight": pan ? controls.pan(-panPx, 0) : turn(1); break;
+      case "ArrowUp": controls.pan(0, panPx); break;
+      case "ArrowDown": controls.pan(0, -panPx); break;
       case "+": case "=": zoom(1.2); break;
       case "-": case "_": zoom(1 / 1.2); break;
       default: return false;
     }
+    controls.update();
     requestRender();
     return true;
   }
-  function zoom(f) { f > 1 ? controls.dollyIn(f) : controls.dollyOut(1 / f); requestRender(); }
+  function zoom(f) { ortho.zoom = Math.max(controls.minZoom, Math.min(controls.maxZoom, ortho.zoom * f)); ortho.updateProjectionMatrix(); controls.update(); requestRender(); }
 
   // ── occlusion: is a world point hidden behind a solid wall? ──
   const ray = new THREE.Raycaster();
@@ -326,7 +389,8 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
       build();
       if (!keepCamera) reset(); else requestRender();
     },
-    setMode, reset, key, zoom, occluded, requestRender,
+    setMode, reset, key, zoom, turn, occluded, requestRender,
+    get quarter() { return quarter; },
     /** room floors: lights on glow, temperature bands in the temperature view (recoloured in place) */
     shade(next, temp) {
       shades = next; tempMode = temp;

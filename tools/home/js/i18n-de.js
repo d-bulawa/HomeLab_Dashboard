@@ -15,7 +15,6 @@ export const DE = {
   "Zoom In": "Vergrößern",
   "Zoom Out": "Verkleinern",
   "Floor plan": "Grundriss",
-  "Floor plan of {name}. Arrow keys rotate, Shift and arrow keys move, plus and minus zoom.": "Grundriss von {name}. Pfeiltasten drehen, Umschalt und Pfeiltasten verschieben, Plus und Minus zoomen.",
   "The 3D view stopped (the graphics memory was reclaimed). Showing the plan from above.": "Die 3D-Ansicht wurde beendet (Grafikspeicher freigegeben). Der Plan wird von oben gezeigt.",
   "3D is not available in this browser. Showing the plan from above.": "3D ist in diesem Browser nicht verfügbar. Der Plan wird von oben gezeigt.",
   "Try 3D Again": "3D erneut versuchen",
@@ -292,4 +291,14 @@ export const DE = {
   "{n} windows open": "{n} Fenster offen",
   "{n} door open": "{n} Tür offen",
   "{n} doors open": "{n} Türen offen",
+  // 0.6.0: iso view, house file
+  "House File": "Hausdatei",
+  "The whole house (all floors, rooms and devices) as a file: to keep a copy or to load a prepared plan. Loading replaces the plan; Undo brings it back.": "Das ganze Haus (alle Etagen, Räume und Geräte) als Datei: als Sicherung oder um einen vorbereiteten Plan zu laden. Laden ersetzt den Plan; Rückgängig holt ihn zurück.",
+  "Load House File": "Hausdatei laden",
+  "Save as File": "Als Datei sichern",
+  "House file loaded: {n} floors. Save to keep it.": "Hausdatei geladen: {n} Etagen. Speichern, um sie zu behalten.",
+  "This is not a house file.": "Das ist keine Hausdatei.",
+  "Turn Left": "Nach links drehen",
+  "Turn Right": "Nach rechts drehen",
+  "Floor plan of {name}. Left and right arrow keys turn the view, Shift and arrow keys move, plus and minus zoom.": "Grundriss von {name}. Pfeil links und rechts drehen die Ansicht, Umschalt und Pfeiltasten verschieben, Plus und Minus zoomen.",
 };

@@ -128,3 +128,27 @@ export function floorVisibility(house, sel, { showAbove = false } = {}) {
   }
   return out;
 }
+
+/**
+ * The closed outline of a floor from walls that form one loop (a shell floor: only outer walls), as a
+ * polygon, or null when the walls are not one simple loop. Used for the floor slab in 3D.
+ */
+export function wallLoop(floor) {
+  const walls = floor?.walls || [];
+  if (walls.length < 3) return null;
+  const k = (p) => `${Math.round(p[0] * 100)},${Math.round(p[1] * 100)}`;
+  const at = new Map();
+  for (const w of walls) for (const p of [w.a, w.b]) { const key = k(p); if (!at.has(key)) at.set(key, []); at.get(key).push(w); }
+  if ([...at.values()].some((l) => l.length !== 2)) return null;
+  const poly = [walls[0].a];
+  let cur = walls[0], end = walls[0].b;
+  const used = new Set([cur]);
+  while (k(end) !== k(poly[0])) {
+    poly.push(end);
+    const next = at.get(k(end)).find((w) => w !== cur);
+    if (!next || used.has(next)) return null;
+    used.add(next); cur = next;
+    end = k(next.a) === k(end) ? next.b : next.a;
+  }
+  return used.size === walls.length ? poly : null;
+}
