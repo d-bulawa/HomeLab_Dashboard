@@ -234,6 +234,88 @@ try {
     check(errors.length === 0, `no console errors ${errors.join(" | ")}`);
     await ctx.close();
   }
+  // 7. devices (mock HA): live state, tap, rejection, details for critical ones, problems, failure modes
+  {
+    const { page, ctx, errors } = await open();
+    await page.waitForSelector('.m-device[data-entity="light.living_ceiling"][data-on]', { timeout: 4000 }).catch(() => {});
+    const shown = await page.$$eval(".m-device", (els) => els.filter((e) => !e.hidden).length);
+    check(shown >= 20 && shown <= 26, `ground floor device buttons shown (${shown})`);
+    check(await page.$('.m-device[data-entity="light.living_ceiling"][data-on]') !== null, "light that is on shows data-on");
+    check((await page.$eval('.m-device[data-entity="sensor.living_temperature"]', (e) => e.textContent)).includes("21.4"), "temperature value on the button");
+    await page.click('.m-device[data-entity="light.kitchen_ceiling"]', { force: true });
+    await page.waitForSelector('.m-device[data-entity="light.kitchen_ceiling"][data-on]', { timeout: 3000 }).catch(() => {});
+    check(await page.$('.m-device[data-entity="light.kitchen_ceiling"][data-on]') !== null, "tap toggles the light (state from the mock HA)");
+    await page.click('.m-device[data-entity="switch.broken_plug"]', { force: true });
+    await page.waitForTimeout(300);
+    check((await page.textContent("#hm-toast").catch(() => "")).includes("rejected"), "a rejected call shows a toast");
+    check(await page.$('.m-device[data-entity="switch.broken_plug"][data-on]') === null, "rejected: state stays as HA reports it");
+    await page.click('.m-device[data-entity="lock.front_door"]', { force: true });
+    await page.waitForSelector(".hm-details", { timeout: 2000 }).catch(() => {});
+    check(await page.$(".hm-details") !== null, "a lock opens the details instead of acting on a tap");
+    check(await page.evaluate(() => window.__hm.app.ha.states.get("lock.front_door").state) === "locked", "the lock was not touched");
+    await shot(page, "desktop-devices");
+    await page.keyboard.press("Escape");
+    await page.click('[data-floor="uf"]');
+    await page.waitForTimeout(200);
+    check(await page.$('.m-device[data-entity="light.removed_lamp"][data-problem="missing"]:not([hidden])') !== null, "unknown entity marked missing");
+    await page.click('[data-floor="at"]');
+    await page.waitForTimeout(200);
+    check(await page.$('.m-device[data-entity="sensor.attic_temperature"][data-problem="unavailable"]:not([hidden])') !== null, "unavailable entity marked");
+    check(errors.length === 0, `no console errors ${errors.join(" | ")}`);
+    await ctx.close();
+  }
+  for (const mode of ["auth", "offline"]) {
+    const { page, ctx } = await open(`&ha=${mode}`);
+    await page.waitForSelector(`.m-notice[data-ha="${mode}"]`, { timeout: 3000 }).catch(() => {});
+    check(await page.$(`.m-notice[data-ha="${mode}"]`) !== null, `HA ${mode}: notice shown`);
+    check(await page.$(".m-device[data-on]") === null, `HA ${mode}: no state shown as on`);
+    if (mode === "auth") await shot(page, "desktop-ha-auth");
+    await ctx.close();
+  }
+  // 8. editor: place a device from the entity list
+  {
+    const { page, ctx, errors } = await open();
+    await page.waitForFunction(() => window.__hm.app.ha?.status === "ready");
+    await page.click(".hm-editbtn");
+    await page.waitForSelector(".hm-edsvg");
+    const n0 = await page.evaluate(() => window.__hm.app.house.devices.length);
+    await page.click('.hm-edtools button:has-text("Device")');
+    await page.waitForSelector(".hm-ent");
+    await page.fill('.hm-edside input[type="search"]', "coffee");
+    const items = await page.$$eval(".hm-ent", (e) => e.map((x) => x.dataset.entity));
+    check(items.length === 1 && items[0] === "switch.coffee_machine", `search filters the entity list (${items.join(", ")})`);
+    await shot(page, "editor-devices");
+    await page.click(".hm-ent");
+    const box = await page.$eval(".hm-edsvg", (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width * 0.6, y: r.y + r.height * 0.5 }; });
+    await page.mouse.click(box.x, box.y);
+    await page.waitForTimeout(150);
+    const n1 = await page.evaluate(() => window.__hm.app.house.devices.length);
+    check(n1 === n0 + 1, `device placed (${n0} → ${n1})`);
+    check(await page.$('.hm-edside select') !== null && (await page.textContent(".hm-edside")).includes("switch.coffee_machine"), "device panel with icon choice");
+    await page.keyboard.press("Delete");
+    await page.waitForTimeout(100);
+    check(await page.evaluate(() => window.__hm.app.house.devices.length) === n0, "Delete removes the device");
+    check(errors.length === 0, `no console errors ${errors.join(" | ")}`);
+    await ctx.close();
+  }
+  // 9. performance with about 100 more buttons (desktop and phone size)
+  for (const [vp, name] of [[{ width: 1280, height: 800 }, "desktop"], [{ width: 390, height: 844 }, "phone"]]) {
+    const { page, ctx } = await open("&devices=100", vp);
+    await page.waitForFunction(() => window.__hm.app.ha?.status === "ready");
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(async () => {
+      const v = window.__hm.view, t0 = performance.now();
+      for (let i = 0; i < 30; i++) { v.key({ key: "ArrowRight", shiftKey: false }); await new Promise((r) => requestAnimationFrame(r)); }
+      const step = (performance.now() - t0) / 30;
+      const t1 = performance.now();
+      window.__hm.devices.refresh();
+      return { step, refresh: performance.now() - t1, buttons: [...document.querySelectorAll(".m-device")].filter((e) => !e.hidden).length };
+    });
+    console.log(`     ${name}: ${r.buttons} device buttons in view, camera step ${r.step.toFixed(1)} ms, repaint of all buttons ${r.refresh.toFixed(1)} ms`);
+    check(r.step < 120, `${name}: camera step with ~100 buttons under 120 ms (software rendering)`);
+    if (name === "phone") await shot(page, "phone-100-devices");
+    await ctx.close();
+  }
 } finally {
   await browser.close();
   server.close();

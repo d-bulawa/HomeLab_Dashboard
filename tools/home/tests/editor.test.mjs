@@ -134,3 +134,24 @@ test("proposeWalls: parallel line pairs become one wall with their distance as t
   assert.equal(walls[1].thickness, 0.12);
   assert.deepEqual(placeAt(walls, 1, 1)[0].a, [1, 1.15]);
 });
+
+test("devices: add, update, move, delete, deviceAt", async () => {
+  const E = await import("../js/editor/ops.js");
+  const { normalizeHouse } = await import("../js/model/house.js");
+  const { SAMPLE_HOUSE } = await import("../js/model/sample-house.js");
+  const base = normalizeHouse(SAMPLE_HOUSE);
+  assert.equal(E.addDevice(base, "nope", "light.a", [1, 1]).id, null);
+  assert.equal(E.addDevice(base, "gf", "not an id", [1, 1]).id, null);
+  const r = E.addDevice(base, "gf", "light.a", [1.23456, 2], { z: 2.4, icon: "light" });
+  assert.ok(r.id);
+  assert.equal(base.devices.length, 0);
+  assert.deepEqual(r.house.devices[0].at, [1.235, 2]);
+  const u = E.updateDevice(r.house, r.id, { at: [3, 3], z: -1, label: "Lamp" });
+  assert.deepEqual(u.devices[0].at, [3, 3]);
+  assert.equal(u.devices[0].z, 0);
+  assert.equal(u.devices[0].label, "Lamp");
+  assert.equal(E.deviceAt(u, "gf", [3.1, 3], 0.2).id, r.id);
+  assert.equal(E.deviceAt(u, "uf", [3.1, 3], 0.2), null);
+  assert.equal(E.deleteDevice(u, r.id).devices.length, 0);
+  assert.equal(normalizeHouse(E.deleteFloor(u, "gf")).devices.length, 0);
+});

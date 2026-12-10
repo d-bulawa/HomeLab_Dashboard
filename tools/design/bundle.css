@@ -565,3 +565,27 @@ button.m-qty { border: 0; background: none; padding: 0; font: inherit; font-weig
 .m-roomlabel[data-tint="4"] { --c: var(--chart-4); } .m-roomlabel[data-tint="5"] { --c: var(--chart-5); } .m-roomlabel[data-tint="6"] { --c: var(--chart-6); }
 .m-roomlabel[data-tint="7"] { --c: var(--chart-7); }
 .m-roomlabel[data-behind] { opacity: .4; }
+
+/* Device button on a plan (Mace Home): icon disc + optional value, placed absolutely by the tool.
+   data-on (accent disc), data-problem (missing | unavailable | unknown: dashed, muted, warn dot for missing),
+   data-alert (real alarm: red), data-behind (behind a wall: dimmed), data-busy (waiting for HA),
+   data-compact (value hidden), data-selected (editor). */
+.m-device { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 5px; padding: 3px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); color: var(--text); font: 650 11.5px/1 var(--font-sans); white-space: nowrap; box-shadow: var(--shadow-soft); cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; transition: opacity .15s, box-shadow .15s; }
+.m-device .m-device-ico { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--chip-bg); color: var(--text-2); }
+.m-device .m-device-ico svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.m-device .m-device-val { padding-right: 7px; font-variant-numeric: tabular-nums; }
+.m-device .m-device-val:empty { display: none; }
+.m-device[data-compact] .m-device-val { display: none; }
+.m-device[data-on] .m-device-ico { background: linear-gradient(135deg, var(--accent-from), var(--accent-to)); color: var(--on-ink); }
+.m-device[data-problem] { border-style: dashed; color: var(--text-2); box-shadow: none; }
+.m-device[data-problem] .m-device-ico { background: transparent; }
+.m-device[data-problem="missing"]::after { content: ""; position: absolute; right: -2px; top: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 2px var(--surface); }
+.m-device[data-alert] { border-color: var(--alert); }
+.m-device[data-alert] .m-device-ico { background: var(--alert); color: var(--on-ink); }
+.m-device[data-behind] { opacity: .45; }
+.m-device[data-busy] .m-device-ico { animation: m-device-busy 1s ease-in-out infinite; }
+.m-device[data-selected] { box-shadow: 0 0 0 2px var(--accent); }
+.m-device:hover { box-shadow: var(--shadow-pop); }
+.m-device:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes m-device-busy { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .m-device[data-busy] .m-device-ico { animation: none; opacity: .6; } }

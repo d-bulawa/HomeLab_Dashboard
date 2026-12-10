@@ -2,7 +2,7 @@
 // home-api backend), shows it in the viewer (three.js, or the 2D SVG plan when WebGL is missing, lost or
 // ?gl=0) or in the editor, and keeps the HTML overlays (room names, later the device buttons) in place.
 
-import { initLang, initTheme, applyTheme, t } from "./i18n.js";
+import { initLang, initTheme, applyTheme, t, num } from "./i18n.js";
 import * as S from "./settings.js";
 import { VERSION } from "./version.js";
 import { normalizeHouse, floorVisibility, roomLabelPoint, livingFloors } from "./model/house.js";
@@ -16,10 +16,17 @@ import { mountHeader } from "./ui/header.js";
 import { floorPanel } from "./ui/floors.js";
 import { openProfile } from "./ui/profile.js";
 import { addFloor } from "./editor/ops.js";
+import { SAMPLE_HOUSE } from "./model/sample-house.js";
+import { createHaClient } from "./ha/client.js";
+import { createMockHa, mockDevices, stressDevices } from "./ha/mock.js";
+import { createDeviceLayer } from "./ha/devices.js";
+import { openDetails } from "./ui/details.js";
 
 const params = new URLSearchParams(location.search);
 const MOCK_PARAM = params.get("mock") === "1";
 const FORCE_FLAT = params.get("gl") === "0";
+const HA_MODE = params.get("ha") || "";                       // mock HA: offline | auth | slow
+const STRESS = Math.min(400, Math.max(0, Number(params.get("devices")) || 0));   // performance check
 
 async function loadConfig() {
   if (MOCK_PARAM) return {};
@@ -28,6 +35,13 @@ async function loadConfig() {
     return res.ok ? await res.json() : {};
   } catch { return {}; }
 }
+
+const HA_ERRORS = {
+  unconfigured: "Enter your Home Assistant address and token under Profile › Connection to see your devices.",
+  insecure: "This page is https, the Home Assistant address is http: the browser blocks that. Use Home Assistant's https address.",
+  auth: "Home Assistant did not accept the token. Check it under Profile › Connection.",
+  offline: "Home Assistant cannot be reached. Trying again…",
+};
 
 const LOAD_ERRORS = {
   unconfigured: "Enter the backend address and your Home Assistant token under Profile › Connection.",
@@ -58,6 +72,10 @@ async function start() {
 
   const app = {
     config, mock, state, house: null, version: "0", dirty: false, loadError: null, store: null,
+    ha: null, mockHa: null, haNames: new Map(), haAreas: new Map(), haRegistry: null,
+    fmt: (n, d) => num(n, d),
+    haArea: (id) => app.haAreas.get(app.haRegistry?.entityArea.get(id)) || "",
+    get haUrl() { return mock ? "" : (S.get("ha-url") || config.haUrl || "").trim(); },
     get flat() { return !!view && !view.canvas; },
     remount: () => mount(),
     recolor: () => view?.recolor(),
@@ -65,7 +83,16 @@ async function start() {
     setFloor(id) { state.floor = id; S.set("floor", id); applyHouse(true); renderPanel(); focusFloor(id); },
     setOption(k, v) { state[k] = v; applyHouse(true); renderPanel(); if (lastFrame) onFrame(lastFrame); },
     resetView: () => view?.reset(),
-    connect() { app.store = makeStore(); return load(); },
+    connect() { app.store = makeStore(); connectHa(); return load(); },
+    /** registry (areas, names) for the entity list; cached per connection */
+    async registry() {
+      if (!app.haRegistry && app.ha?.status === "ready") {
+        app.haRegistry = await app.ha.registry();
+        app.haAreas = new Map(app.haRegistry.areas.map((a) => [a.id, a.name]));
+        app.haNames = app.haRegistry.names;
+      }
+      return app.haRegistry;
+    },
     /** from the editor: the edited house (dirty until saved) */
     setHouse(house, { dirty = false } = {}) { app.house = house; if (dirty) app.dirty = true; headerRef?.render(); editor?.refresh(); },
     async saveHouse() {
@@ -84,7 +111,7 @@ async function start() {
   };
 
   function makeStore() {
-    if (mock) return createMockStore();
+    if (mock) return createMockStore({ seed: { ...SAMPLE_HOUSE, devices: [...mockDevices(), ...stressDevices(STRESS)] } });
     return createHttpStore({ base: S.get("api") || config.homeApi || "/home-api", token: S.get("token") || "" });
   }
   async function load() {
@@ -94,6 +121,37 @@ async function start() {
       app.house = r.house; app.version = r.version; app.dirty = false;
     } catch (err) { app.house = null; app.loadError = err.code || "error"; }
     mount();
+  }
+
+  let details = null;
+  const devices = createDeviceLayer({
+    getHa: () => app.ha, getNames: () => app.haNames, fmt: app.fmt,
+    onDetails: (dev, el) => { details = openDetails(app, dev, el, { controls: app.controls }); },
+  });
+
+  function connectHa() {
+    app.ha?.close();
+    app.haRegistry = null;
+    let url = app.haUrl, token = S.get("token") || "", transport;
+    if (mock) {
+      app.mockHa = createMockHa({ mode: HA_MODE, stress: STRESS });
+      url = "/mock-ha"; token = "demo"; transport = app.mockHa.transport;
+    }
+    app.ha = createHaClient({ url, token, transport,
+      onStatus: (s) => { haNotice(); devices.refresh(); details?.update(); if (s === "ready") app.registry().then(() => { devices.refresh(); editor?.refresh(); }).catch(() => {}); editor?.refresh(); },
+      onStates: (ids) => { devices.refresh(ids); details?.update(); app.onStates?.(ids); } });
+    app.ha.connect();
+  }
+
+  let haHost = null;
+  function haNotice() {
+    if (!haHost) return;
+    const s = app.ha?.status;
+    const msg = HA_ERRORS[s];
+    if (!msg || (s === "unconfigured" && !app.house?.devices.length)) return haHost.replaceChildren();
+    haHost.replaceChildren(h("div", { class: "m-notice hm-notice", "data-level": "warn", role: "status", "data-ha": s },
+      h("span", {}, t(msg)),
+      s === "offline" ? null : h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => openProfile(app, document.querySelector(".m-avatar")) }, t("Connection Settings"))));
   }
 
   const vis = () => floorVisibility(app.house, state.floor, { showAbove: state.showAbove });
@@ -117,7 +175,7 @@ async function start() {
     const solid = house.floors.filter((f) => v.get(f.id) === "solid");
     const top = solid[solid.length - 1]?.id;
     const roofOn = !!view?.canvas && state.roof && state.mode !== "top" && solid.some((f) => f.roof);
-    return (it) => v.get(it.floor) === "solid" && (it.kind !== "room" || (it.floor === top && !roofOn));
+    return (it) => v.get(it.floor) === "solid" && (it.kind !== "room" && it.kind !== "device" || (it.floor === top && !roofOn));
   }
 
   function roomLabels() {
@@ -144,7 +202,7 @@ async function start() {
     lastFloor = null;
     view.setMode(state.mode);
     applyHouse(false);
-    window.__hm = { view, overlay, app };    // for tests and the performance check
+    window.__hm = { view, overlay, app, devices };    // for tests and the performance check
   }
 
   function fallBack(reason) {
@@ -170,8 +228,10 @@ async function start() {
     document.body.classList.toggle("hm-editing", state.editing);
     const header = h("header", { class: "m-header hm-header" });
     notice = h("div", { class: "hm-noticehost" });
+    haHost = h("div", { class: "hm-noticehost" });
     const main = h("main", { class: "hm-main" });
-    clear(root, header, notice, main);
+    clear(root, header, notice, haHost, main);
+    haNotice();
     headerRef = mountHeader(app, header);
 
     if (!app.store) return emptyCard(main, t("Loading…"), "", null);
@@ -205,7 +265,7 @@ async function start() {
     });
     clear(main, h("div", { class: "hm-stage" }, viewHost, layer, panelHost, zoom));
     overlay = createOverlay(layer, { occluded: (w) => view?.occluded(w) ?? false, isMoving: () => viewHost.hasAttribute("data-moving") });
-    overlay.set(roomLabels());
+    overlay.set([...roomLabels(), ...devices.items(app.house, new Map(livingFloors(app.house).map((f) => [f.id, f])))]);
     if (FORCE_FLAT || !hasWebGL()) fallBack("none"); else makeView(false);
     renderPanel();
     headerRef.render();

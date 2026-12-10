@@ -11,12 +11,13 @@ import { normalizeHouse } from "../model/house.js";
 import * as E from "./ops.js";
 import { parseDXF, parseSVG, proposeWalls, placeAt, guessUnits } from "./import.js";
 import { isPdf, openPdf, renderPdfPage, imageSize } from "./picture.js";
+import { ICONS, ICON_NAMES, PLACEABLE, domainOf, kindOf, defaultIcon, entityName, groupByArea, roomForArea } from "../ha/entities.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const s = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v); return e; };
 const TOOLS = [
   ["select", "Select", "cursor"], ["wall", "Wall", "wall"], ["door", "Door", "door"], ["window", "Window", "window"],
-  ["room", "Room", "room"], ["calibrate", "Calibrate", "ruler"], ["move", "Move Plan", "hand"],
+  ["room", "Room", "room"], ["device", "Device", "device"], ["calibrate", "Calibrate", "ruler"], ["move", "Move Plan", "hand"],
 ];
 const HINT = {
   select: "Tap a wall, door, window or room to edit it. Drag a corner or an opening to move it. Drag empty space to pan.",
@@ -24,6 +25,8 @@ const HINT = {
   door: "Tap on a wall to put a door there.",
   window: "Tap on a wall to put a window there.",
   room: "Tap the corners of the room. Tap the first corner or press Enter to finish.",
+  device: "Pick a Home Assistant entity in the list, then tap where the device is.",
+  devicePlace: "Tap on the plan where {name} is.",
   calibrate: "Tap two points on the plan whose real distance you know, then enter it.",
   move: "Drag the plan picture to line it up with the walls or the floor below.",
 };
@@ -37,6 +40,7 @@ export function mountEditor(app, host) {
   let floorId = app.state.floor !== "all" && app.house.floors.some((f) => f.id === app.state.floor) ? app.state.floor : app.house.floors[0]?.id;
   let tool = "select", sel = null, draft = [], cal = [], hover = null, preview = null, proposal = null, pdf = null;
   let grid = 0.05, ortho = true, thickness = 0.24;
+  let pick = null, query = "";             // device tool: the entity to place, the list's search text
   let view = { scale: 40, ox: 0, oy: 0 }, fitted = false;
   const planUrls = new Map();
 
@@ -120,6 +124,19 @@ export function mountEditor(app, host) {
       const b = [w.a[0] + dir[0] * (o.offset + o.width / 2), w.a[1] + dir[1] * (o.offset + o.width / 2)];
       g.append(s("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: `hm-edopen hm-ed${o.kind}`, "data-sel": sel?.type === "opening" && sel.id === o.id ? "" : null, "stroke-width": w.thickness * 1.15 }));
     }
+    // devices: a dot with the icon, the label below while selected
+    for (const d of cur().devices) {
+      if (d.floor !== f.id) continue;
+      const isSel = sel?.type === "device" && sel.id === d.id;
+      const r = 11 / view.scale;
+      const dg = s("g", { class: "hm-eddev", "data-sel": isSel ? "" : null, transform: `translate(${d.at[0]} ${d.at[1]})` });
+      dg.append(s("circle", { r, class: "hm-eddevdot" }));
+      const ic = icon(d.icon || defaultIcon(kindOf(d.entity, app.ha?.states.get(d.entity)?.attributes)), { cls: "hm-eddevico" });
+      ic.setAttribute("x", -r * 0.62); ic.setAttribute("y", -r * 0.62); ic.setAttribute("width", r * 1.24); ic.setAttribute("height", r * 1.24);
+      dg.append(ic);
+      if (isSel) { const tx = s("text", { y: r * 2.2, class: "hm-edroomname", "font-size": 11 / view.scale }); tx.textContent = devName(d); dg.append(tx); }
+      g.append(dg);
+    }
     // handles of the selected wall
     if (sel?.type === "wall") {
       const w = f.walls.find((x) => x.id === sel.id);
@@ -147,7 +164,7 @@ export function mountEditor(app, host) {
       for (const q of cal) g.append(s("circle", { cx: q[0], cy: q[1], r: 5 / view.scale, class: "hm-edcaldot" }));
     }
     // snap indicator
-    if (hover && ["wall", "room", "door", "window"].includes(tool)) g.append(s("circle", { cx: hover.p[0], cy: hover.p[1], r: 5 / view.scale, class: "hm-edsnap", "data-kind": hover.kind }));
+    if (hover && (["wall", "room", "door", "window"].includes(tool) || (tool === "device" && pick))) g.append(s("circle", { cx: hover.p[0], cy: hover.p[1], r: 5 / view.scale, class: "hm-edsnap", "data-kind": hover.kind }));
   }
 
   // ── tools, hint, floors, snapping ──
@@ -159,7 +176,7 @@ export function mountEditor(app, host) {
       h("button", { type: "button", class: "m-circle", "data-size": "xs", "aria-label": t("Redo"), title: t("Redo"), disabled: !hist.canRedo || null, onclick: redo }, icon("redo", { cls: "" })),
       h("button", { type: "button", class: "m-btn hm-edsave", disabled: !app.dirty || null, onclick: () => app.saveHouse() }, app.dirty ? t("Save") : t("Saved")),
       h("button", { type: "button", class: "m-btn", "data-variant": "ghost", onclick: () => app.exitEditor() }, t("Done")));
-    hint.textContent = t(HINT[tool]);
+    hint.textContent = tool === "device" && pick ? t(HINT.devicePlace, { name: pick.name }) : t(HINT[tool]);
     const fl = [...cur().floors].reverse();
     clear(bottom,
       h("div", { class: "m-floors", "data-row": "", role: "radiogroup", "aria-label": t("Floor") },
@@ -172,7 +189,7 @@ export function mountEditor(app, host) {
   }
 
   function setTool(id) {
-    tool = id; draft = []; cal = []; hover = null;
+    tool = id; draft = []; cal = []; hover = null; pick = null;
     if (id !== "select") sel = null;
     tools(); panel(); draw();
     canvas.dataset.tool = id;
@@ -215,6 +232,8 @@ export function mountEditor(app, host) {
     if (sel?.type === "wall") { const w = f.walls.find((x) => x.id === sel.id); if (w) return clear(side, wallPanel(f, w)); }
     if (sel?.type === "opening") { const o = f.openings.find((x) => x.id === sel.id); if (o) return clear(side, openingPanel(f, o)); }
     if (sel?.type === "room") { const r = f.rooms.find((x) => x.id === sel.id); if (r) return clear(side, roomPanel(f, r)); }
+    if (sel?.type === "device") { const d = cur().devices.find((x) => x.id === sel.id); if (d) return clear(side, devicePanel(f, d)); }
+    if (tool === "device") return clear(side, entityPanel(f));
     clear(side, floorPanel(f));
   }
 
@@ -393,6 +412,83 @@ export function mountEditor(app, host) {
     ];
   }
 
+  // ── devices ──
+  const devName = (d) => d.label || entityName(d.entity, app.ha?.states.get(d.entity), app.haNames);
+
+  /** The entity list (grouped by HA area, searchable) for the device tool. */
+  function entityPanel(f) {
+    const ha = app.ha;
+    const ready = ha?.status === "ready";
+    const manual = h("input", { class: "m-input", type: "text", placeholder: "light.kitchen", spellcheck: "false", autocomplete: "off" });
+    const manualRow = h("form", { class: "hm-edrow", onsubmit: (e) => { e.preventDefault(); const id = manual.value.trim(); if (/^[a-z_]+\.[\w-]+$/.test(id)) choose({ id, name: id }); else toast(t("An entity id looks like light.kitchen.")); } },
+      manual, btn(t("Place"), null, "ghost", { type: "submit" }));
+    if (!ready) {
+      return [title(t("Device")),
+        h("p", { class: "m-hint" }, t("Connect Home Assistant (Profile › Connection) to list its entities. You can also type an entity id.")),
+        h("label", { class: "m-field" }, h("span", { class: "m-label" }, t("Entity Id")), manualRow)];
+    }
+    const list = h("div", { class: "hm-entlist", role: "list" });
+    const search = h("input", { class: "m-input", type: "search", value: query, placeholder: t("Search Entities"), "aria-label": t("Search Entities"), "data-autofocus": "" });
+    const reg = app.haRegistry;
+    const placed = new Set(cur().devices.map((d) => d.entity));
+    const ents = [...ha.states.keys()].filter((id) => PLACEABLE.has(domainOf(id)) && !reg?.hidden.has(id))
+      .map((id) => ({ id, name: entityName(id, ha.states.get(id), app.haNames), area: reg?.entityArea.get(id) || null }));
+    const fill = () => {
+      const groups = groupByArea(ents, reg?.areas || [], query);
+      list.replaceChildren(...(groups.length ? groups.map((g) => h("section", { class: "hm-entgroup", role: "listitem" },
+        h("div", { class: "m-section-title" }, g.area ? g.area.name : t("No Area")),
+        g.items.map((e) => h("button", { type: "button", class: "hm-ent", "data-entity": e.id, "aria-pressed": String(pick?.id === e.id), onclick: () => choose(e) },
+          icon(defaultIcon(kindOf(e.id, ha.states.get(e.id)?.attributes)), { cls: "hm-ico hm-ico-sm" }),
+          h("span", { class: "hm-entname" }, e.name),
+          placed.has(e.id) ? h("span", { class: "m-chip hm-entplaced" }, t("Placed")) : null))))
+        : [h("p", { class: "m-hint" }, t("No entity matches."))]));
+    };
+    search.addEventListener("input", () => { query = search.value; fill(); });
+    fill();
+    return [title(t("Device")),
+      h("p", { class: "m-hint" }, t("{n} entities from Home Assistant.", { n: ents.length })),
+      search, list,
+      h("details", { class: "hm-edmanual" }, h("summary", {}, t("Entity Id")), manualRow)];
+  }
+
+  function choose(e) {
+    pick = e;
+    // an HA area with the name of a room on this floor: start in that room's centre (one tap less)
+    const area = app.haAreas?.get(app.haRegistry?.entityArea.get(e.id));
+    const m = area ? roomForArea({ floors: [floor()] }, area) : null;
+    pick.suggest = m ? labelPoint(m.room.polygon) : null;
+    tools(); panel(); draw();
+    if (pick.suggest) { hover = { p: pick.suggest, kind: "free" }; draw(); }
+  }
+
+  function placeDevice(p) {
+    const kind = kindOf(pick.id, app.ha?.states.get(pick.id)?.attributes);
+    const z = { light: 2.3, presence: 2.3, motion: 2.3, door: 2.0, window: 1.6, temperature: 1.5, humidity: 1.5, climate: 0.5 }[kind] ?? 1.2;
+    const r = E.addDevice(hist.current, floorId, pick.id, p, { z });
+    pick = null; hover = null;
+    if (r.id) { commit(r.house); sel = { type: "device", id: r.id }; tool = "select"; canvas.dataset.tool = tool; tools(); panel(); draw(); }
+  }
+
+  function devicePanel(f, d) {
+    const up = (patch) => commit(E.updateDevice(hist.current, d.id, patch), { keepSel: true });
+    const ent = app.ha?.states.get(d.entity);
+    const missing = app.ha?.status === "ready" && !ent;
+    const auto = defaultIcon(kindOf(d.entity, ent?.attributes));
+    return [
+      title(t("Device")),
+      h("p", { class: "hm-mono hm-edentid" }, d.entity),
+      missing ? h("p", { class: "m-notice", "data-level": "warn" }, t("Home Assistant does not know this entity (renamed or removed).")) : null,
+      text(t("Label"), d.label, (v) => up({ label: v }), { placeholder: entityName(d.entity, ent, app.haNames) }),
+      h("label", { class: "m-field" }, h("span", { class: "m-label" }, t("Icon")),
+        h("select", { class: "m-select", onchange: (e) => up({ icon: e.target.value }) },
+          h("option", { value: "", selected: !d.icon || null }, t("Automatic ({name})", { name: t(ICON_NAMES[auto] || auto) })),
+          ICONS.map((i) => h("option", { value: i, selected: d.icon === i || null }, t(ICON_NAMES[i] || i))))),
+      num(t("Height Above Floor"), d.z, (v) => v != null && up({ z: v }), { step: 0.1 }),
+      h("p", { class: "m-hint" }, t("Drag the device on the plan to move it.")),
+      dangerBtn(t("Remove Device"), t("Remove? Tap Again"), () => commit(E.deleteDevice(hist.current, d.id))),
+    ];
+  }
+
   // ── pointer input ──
   const pointers = new Map();
   let press = null, pinch = null;
@@ -410,6 +506,8 @@ export function mountEditor(app, host) {
       const w = f.walls.find((x) => x.id === sel.id);
       if (w) for (const q of [w.a, w.b]) if (dist(q, p) <= tol(12)) return { type: "corner", at: q };
     }
+    const dv = E.deviceAt(cur(), f.id, p, tol(13));
+    if (dv) return { type: "device", id: dv.id };
     for (const o of f.openings) {
       const w = f.walls.find((x) => x.id === o.wall);
       const pr = projectOnWall(w, p);
@@ -434,6 +532,7 @@ export function mountEditor(app, host) {
       const hh = hit(p);
       if (hh?.type === "corner") press.drag = { kind: "corner", from: hh.at };
       else if (hh?.type === "opening" && sel?.type === "opening" && sel.id === hh.id) press.drag = { kind: "opening", id: hh.id };
+      else if (hh?.type === "device") { sel = { type: "device", id: hh.id }; press.drag = { kind: "device", id: hh.id, target: hh }; panel(); draw(); }
       else press.drag = { kind: "pan", target: hh };
     } else if (tool === "move" && floor()?.plan) press.drag = { kind: "plan", origin: [...floor().plan.origin] };
   });
@@ -454,13 +553,15 @@ export function mountEditor(app, host) {
         const f = floor();
         if (press.drag.kind === "pan") { view.ox += e.movementX; view.oy += e.movementY; draw(); return; }
         if (press.drag.kind === "corner") { const q = E.snapPoint(p, { floor: { ...f, walls: f.walls.filter((w) => w.id !== sel.id) }, grid, ortho: false, radius: tol(14) }).p; preview = E.moveCorner(hist.current, f.id, press.drag.from, q); draw(); return; }
+        if (press.drag.kind === "device") { preview = E.updateDevice(hist.current, press.drag.id, { at: grid ? E.snapGrid(p, grid) : p }); draw(); return; }
         if (press.drag.kind === "opening") { const o = f.openings.find((x) => x.id === press.drag.id); const w = f.walls.find((x) => x.id === o.wall); preview = E.updateOpening(hist.current, f.id, o.id, { offset: projectOnWall(w, p).t }); draw(); return; }
         if (press.drag.kind === "plan") { const pl = hist.current.floors.find((x) => x.id === floorId).plan; preview = E.updateFloor(hist.current, floorId, { plan: { ...pl, origin: [press.drag.origin[0] + p[0] - press.p[0], press.drag.origin[1] + p[1] - press.p[1]].map((v) => Math.round(v * 1000) / 1000) } }); draw(); return; }
       }
     }
-    if (["wall", "room", "door", "window", "calibrate"].includes(tool)) {
+    if (["wall", "room", "door", "window", "calibrate", "device"].includes(tool)) {
       if (tool === "door" || tool === "window") { const wh = E.wallAt(floor(), p, tol(14)); hover = wh ? { p: [wh.wall.a[0] + wallFrame(wh.wall).dir[0] * wh.t, wh.wall.a[1] + wallFrame(wh.wall).dir[1] * wh.t], kind: "wall" } : null; }
       else if (tool === "calibrate") hover = { p, kind: "free" };
+      else if (tool === "device") hover = pick ? { p, kind: "free" } : null;
       else hover = snapped(p);
       draw();
     }
@@ -509,6 +610,7 @@ export function mountEditor(app, host) {
       return;
     }
     if (tool === "calibrate") { if (cal.length >= 2) cal = []; cal.push(p); panel(); draw(); }
+    if (tool === "device") { if (pick) placeDevice(p); else toast(t("Pick an entity in the list first.")); }
   }
 
   function finishDraft(closed = false) {
@@ -530,11 +632,12 @@ export function mountEditor(app, host) {
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (mod && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); return; }
-    if (e.key === "Escape") { if (draft.length || cal.length) { draft = []; cal = []; } else sel = null; hover = null; panel(); draw(); return; }
+    if (e.key === "Escape") { if (draft.length || cal.length || pick) { draft = []; cal = []; pick = null; tools(); } else sel = null; hover = null; panel(); draw(); return; }
     if (e.key === "Enter") { finishDraft(); return; }
     if ((e.key === "Delete" || e.key === "Backspace") && sel) {
       e.preventDefault();
       const f = floor();
+      if (sel.type === "device") { commit(E.deleteDevice(hist.current, sel.id)); return; }
       const op = { wall: E.deleteWall, opening: E.deleteOpening, room: E.deleteRoom }[sel.type];
       if (op) commit(op(hist.current, f.id, sel.id));
       return;
@@ -557,7 +660,7 @@ export function mountEditor(app, host) {
   return {
     /** the house changed outside (saved, reloaded after a conflict) */
     reset(house) { hist.reset(house); preview = null; sel = null; tools(); panel(); draw(); },
-    refresh() { tools(); },
+    refresh() { tools(); if (tool === "device" && !sel && !side.contains(document.activeElement)) panel(); draw(); },
     get floorId() { return floorId; },
     destroy() { ro.disconnect(); },
   };

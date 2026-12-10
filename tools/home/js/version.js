@@ -4,4 +4,6 @@
 //        2D fallback without WebGL.
 // 0.2.0  Stage 2: floor plan editor (plan picture or PDF page, calibrate, walls, doors, windows, rooms,
 //        floors, shell floors, undo/redo, SVG/DXF wall proposals), storage in home-api, connection settings.
-export const VERSION = "0.2.0";
+// 0.3.0  Stage 3: Home Assistant connection (WebSocket, mock HA), device buttons with live state on the
+//        plan, tap toggles, details, device placement in the editor, link to Home Assistant.
+export const VERSION = "0.3.0";

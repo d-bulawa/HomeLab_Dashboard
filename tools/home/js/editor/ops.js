@@ -188,6 +188,46 @@ export function deleteRoom(house, floorId, id) {
   return h;
 }
 
+// ── devices (placements of HA entities) ─────────────────────────────────────────────────────────────
+
+/** A device on a floor: entity id, point on the plan, height above the floor (m), icon and label overrides. */
+export function addDevice(house, floorId, entity, at, { z = 1.2, icon = "", label = "" } = {}) {
+  if (!floorOf(house, floorId) || !/^[a-z_]+\.[\w-]+$/.test(String(entity))) return { house, id: null };
+  const h = clone(house);
+  const id = newId("d");
+  h.devices = [...(h.devices || []), { id, entity, floor: floorId, at: [fix(at[0]), fix(at[1])], z: fix(Math.max(0, z)), icon, label }];
+  return { house: h, id };
+}
+
+export function updateDevice(house, id, patch) {
+  const h = clone(house);
+  h.devices = (h.devices || []).map((d) => {
+    if (d.id !== id) return d;
+    const n = { ...d, ...patch };
+    if (patch.at) n.at = [fix(patch.at[0]), fix(patch.at[1])];
+    if (patch.z != null) n.z = fix(Math.max(0, Number(patch.z) || 0));
+    return n;
+  });
+  return h;
+}
+
+export function deleteDevice(house, id) {
+  const h = clone(house);
+  h.devices = (h.devices || []).filter((d) => d.id !== id);
+  return h;
+}
+
+/** The device nearest to p within r on a floor, or null. */
+export function deviceAt(house, floorId, p, r) {
+  let best = null;
+  for (const d of house.devices || []) {
+    if (d.floor !== floorId) continue;
+    const e = dist(d.at, p);
+    if (e <= r && (!best || e < best.e)) best = { d, e };
+  }
+  return best?.d || null;
+}
+
 // ── floors ───────────────────────────────────────────────────────────────────────────────────────────
 
 export function addFloor(house, name) {

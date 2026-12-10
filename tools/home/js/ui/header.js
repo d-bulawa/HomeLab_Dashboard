@@ -1,5 +1,5 @@
 // Page header: brand (logo, "Mace Home", subtitle), the view switch (Top View / 3D) and the actions:
-// reset view, edit plan (editor on/off) and the avatar with the profile popover.
+// reset view, edit plan (editor on/off), a link to Home Assistant and the avatar with the profile popover.
 
 import { h, icon, iconButton, clear, seg } from "./dom.js";
 import { launcherLogo } from "../../../shared/launcher.js";
@@ -15,14 +15,16 @@ export function mountHeader(app, root) {
   viewSeg.classList.add("hm-viewseg");
   const reset = iconButton("reset", t("Reset View"), () => app.resetView(), { cls: "hm-reset" });
   const edit = iconButton("edit", t("Edit Plan"), () => app.toggleEditor(), { cls: "hm-editbtn" });
+  // link to Home Assistant itself (same window, like every link between the tools and services)
+  const haLink = h("a", { class: "m-circle hm-halink", "aria-label": t("Open Home Assistant"), title: t("Open Home Assistant") }, icon("house", { cls: "" }));
 
   clear(root,
     h("div", { class: "m-brand hm-brand" },
-      launcherLogo(logo, { current: "Home Plan", dashboardUrl: app.config.dashboardUrl }),
+      launcherLogo(logo, { current: "Smart Home", dashboardUrl: app.config.dashboardUrl }),
       h("div", { class: "hm-brandtext" }, h("h1", { class: "m-title" }, h("b", { text: "Mace" }), " Home"), subtitle)),
     h("div", { class: "m-center hm-center" }, viewSeg),
     h("div", { class: "m-actions" },
-      reset, edit,
+      reset, edit, haLink,
       avatar));
 
   function render() {
@@ -31,6 +33,9 @@ export function mountHeader(app, root) {
     viewSeg.hidden = ed || !app.house?.floors.length;
     reset.hidden = ed || !app.house?.floors.length;
     edit.hidden = !app.house;
+    const ha = app.haUrl;
+    haLink.hidden = !/^https?:\/\//.test(ha);
+    if (!haLink.hidden) haLink.href = ha;
     edit.setAttribute("aria-pressed", String(ed));
     viewSeg.querySelectorAll("button").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.dataset.v === (app.flat ? "top" : app.state.mode)));
