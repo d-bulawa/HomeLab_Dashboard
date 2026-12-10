@@ -1,0 +1,43 @@
+{
+ "id": "bds-z19-300m-pg",
+ "name": "BDS Z 19 · 300 m PG",
+ "distance": "300 m",
+ "source": "BDS Sporthandbuch Teil Z (Zielscheiben), version of the BVA approval of 27.06.2025, ed. 30.06.2025, page Z-19",
+ "verified": true,
+ "rings": [
+  {
+   "value": 10,
+   "d": 34
+  },
+  {
+   "value": 9,
+   "d": 68
+  },
+  {
+   "value": 8,
+   "d": 102
+  },
+  {
+   "value": 7,
+   "d": 136
+  },
+  {
+   "value": 6,
+   "d": 170
+  }
+ ],
+ "innerTen": 17,
+ "black": {
+  "d": 170,
+  "inner": 68,
+  "rings": "6–8 (9 and 10 on paper)"
+ },
+ "scoring": "touch-higher",
+ "scoringSource": "Assumed like ISSF Annex Rule 5.2.1 (Teil Z gives no rule for line touches)",
+ "gauges": {},
+ "gaugeSource": "Teil Z names no gauge: the tool uses the bullet diameter (unverified)",
+ "sheet": null,
+ "symbols": 5,
+ "shotsPerSymbol": 2,
+ "sheetNote": "Sheet 550 × 520 mm with five target symbols, at most 2 shots each: mark one symbol by its rings"
+}

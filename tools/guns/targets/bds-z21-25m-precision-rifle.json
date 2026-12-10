@@ -1,0 +1,46 @@
+{
+ "id": "bds-z21-25m-precision-rifle",
+ "name": "BDS Z 21 · 25 m Precision / Rifle",
+ "distance": "25 m",
+ "source": "BDS Sporthandbuch Teil Z (Zielscheiben), version of the BVA approval of 27.06.2025, ed. 30.06.2025, page Z-21",
+ "verified": true,
+ "rings": [
+  {
+   "value": 10,
+   "d": 50
+  },
+  {
+   "value": 9,
+   "d": 100
+  },
+  {
+   "value": 8,
+   "d": 150
+  },
+  {
+   "value": 7,
+   "d": 200
+  },
+  {
+   "value": 6,
+   "d": 250
+  }
+ ],
+ "innerTen": 25,
+ "black": {
+  "d": 200,
+  "inner": 100,
+  "rings": "7–8 (9 and 10 on paper)"
+ },
+ "scoring": "touch-higher",
+ "scoringSource": "Assumed like ISSF Annex Rule 5.2.1 (Teil Z gives no rule for line touches)",
+ "gauges": {},
+ "gaugeSource": "Teil Z names no gauge: the tool uses the bullet diameter (unverified)",
+ "sheet": {
+  "w": 520,
+  "h": 550,
+  "cx": 260.0,
+  "cy": 275.0,
+  "note": "Sheet 550 × 520 mm (Teil Z); centre assumed in the middle of the sheet"
+ }
+}

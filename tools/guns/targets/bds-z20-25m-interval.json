@@ -2,8 +2,8 @@
  "id": "bds-z20-25m-interval",
  "name": "BDS Z 20 · 25 m Interval",
  "distance": "25 m",
- "source": "BDS Sporthandbuch Teil Z (Zielscheiben), Z 20 BDS-25m-Intervallscheibe, version of the BVA approval of 14.11.2022, read from a club copy whose text was garbled: only inner ten 50 mm, 10 ring 100 mm, ring width 5–9 40 mm, sheet 550 × 520 mm are legible. Ring list below is derived from these and NOT checked against the original.",
- "verified": false,
+ "source": "BDS Sporthandbuch Teil Z (Zielscheiben), version of the BVA approval of 27.06.2025, ed. 30.06.2025, page Z-20. Note on Z-20: ring 9 ends at the white ring (d 180 mm), ring 8 has a 10 mm black edge",
+ "verified": true,
  "rings": [
   {
    "value": 10,
@@ -33,19 +33,18 @@
  "innerTen": 50,
  "black": {
   "d": 200,
-  "rings": "9–10"
+  "inner": 100,
+  "rings": "9 (10 on paper; the black reaches 10 mm into ring 8)"
  },
- "gauges": {
-  "centrefire": 9.65
- },
- "gaugeSource": "ISSF value used as a stand-in; the BDS rule for touching a ring line (Kalibermaß) is not checked",
  "scoring": "touch-higher",
- "scoringSource": "Assumed like ISSF Annex Rule 5.2.1; BDS rule not checked",
+ "scoringSource": "Assumed like ISSF Annex Rule 5.2.1 (Teil Z gives no rule for line touches)",
+ "gauges": {},
+ "gaugeSource": "Teil Z names no gauge: the tool uses the bullet diameter (unverified)",
  "sheet": {
   "w": 520,
   "h": 550,
-  "cx": 260,
-  "cy": 275,
-  "note": "Sheet 550 × 520 mm from the club copy; position of the centre on the sheet is assumed (middle)"
+  "cx": 260.0,
+  "cy": 275.0,
+  "note": "Sheet 550 × 520 mm (Teil Z); centre assumed in the middle of the sheet"
  }
 }

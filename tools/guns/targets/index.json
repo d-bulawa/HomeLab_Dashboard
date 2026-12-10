@@ -7,7 +7,17 @@
   "issf-300m-rifle",
   "issf-10m-air-rifle",
   "issf-10m-air-pistol",
+  "bds-z1-100m",
+  "bds-z2-50m-scope",
+  "bds-z4-100m-scope",
+  "bds-z5-issf-100m",
+  "bds-z8-300m-scope",
   "bds-25m-precision",
-  "bds-z20-25m-interval"
+  "bds-z16-issf-300m-small",
+  "bds-z17-50m-service-rifle",
+  "bds-z18-pg",
+  "bds-z19-300m-pg",
+  "bds-z20-25m-interval",
+  "bds-z21-25m-precision-rifle"
  ]
 }

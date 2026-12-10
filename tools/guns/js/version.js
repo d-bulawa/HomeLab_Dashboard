@@ -31,4 +31,7 @@
 //
 // 0.4.2  Pages demo with sample data (config.json { "demo": true } = mock); sample guns CZ Shadow 2 OR and
 //        Schmeisser AR15 M5FL.
-export const VERSION = "0.4.2";
+//
+// 0.4.3  BDS targets from Sporthandbuch Teil Z (2025): Z1, Z2, Z4, Z5, Z8, Z9 (verified now), Z16, Z17
+//        (unverified), Z18, Z19, Z20 (corrected black), Z21.
+export const VERSION = "0.4.3";

@@ -1,0 +1,65 @@
+{
+ "id": "bds-z1-100m",
+ "name": "BDS Z 1 · 100 m",
+ "distance": "50 m / 100 m",
+ "source": "BDS Sporthandbuch Teil Z (Zielscheiben), version of the BVA approval of 27.06.2025, ed. 30.06.2025, page Z-1",
+ "verified": true,
+ "rings": [
+  {
+   "value": 10,
+   "d": 34
+  },
+  {
+   "value": 9,
+   "d": 68
+  },
+  {
+   "value": 8,
+   "d": 102
+  },
+  {
+   "value": 7,
+   "d": 136
+  },
+  {
+   "value": 6,
+   "d": 170
+  },
+  {
+   "value": 5,
+   "d": 204
+  },
+  {
+   "value": 4,
+   "d": 238
+  },
+  {
+   "value": 3,
+   "d": 272
+  },
+  {
+   "value": 2,
+   "d": 306
+  },
+  {
+   "value": 1,
+   "d": 340
+  }
+ ],
+ "innerTen": 17,
+ "black": {
+  "d": 204,
+  "rings": "5–10"
+ },
+ "scoring": "touch-higher",
+ "scoringSource": "Assumed like ISSF Annex Rule 5.2.1 (Teil Z gives no rule for line touches)",
+ "gauges": {},
+ "gaugeSource": "Teil Z names no gauge: the tool uses the bullet diameter (unverified)",
+ "sheet": {
+  "w": 395,
+  "h": 395,
+  "cx": 197.5,
+  "cy": 197.5,
+  "note": "Sheet 395 × 395 mm (Teil Z); centre assumed in the middle of the sheet"
+ }
+}

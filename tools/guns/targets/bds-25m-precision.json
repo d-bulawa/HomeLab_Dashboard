@@ -1,18 +1,66 @@
 {
  "id": "bds-25m-precision",
- "name": "BDS Precision Target (Short Guns, 25 m)",
+ "name": "BDS Z 9 · Short Guns 25 m",
  "distance": "25 m",
- "source": "NOT checked against the BDS Sportordnung. Layout (black ring 7–8 with paper inside for 9 and 10, inner ten) and the ring ratios were measured on Dennis' photo of the Krüger print 'Kurzwaffen BDS-Präzisionsscheibe, Spiegel Nr. 9' (Best.-Nr. 4407), 2026-12-10; the absolute size (black 200 mm, rings 25 mm apart) is ASSUMED to equal ISSF GTR 6.3.4.5, because the ratios match it",
- "verified": false,
+ "source": "BDS Sporthandbuch Teil Z (Zielscheiben), version of the BVA approval of 27.06.2025, ed. 30.06.2025, page Z-9",
+ "verified": true,
  "rings": [
-  { "value": 10, "d": 50 }, { "value": 9, "d": 100 }, { "value": 8, "d": 150 }, { "value": 7, "d": 200 }, { "value": 6, "d": 250 },
-  { "value": 5, "d": 300 }, { "value": 4, "d": 350 }, { "value": 3, "d": 400 }, { "value": 2, "d": 450 }, { "value": 1, "d": 500 }
+  {
+   "value": 10,
+   "d": 50
+  },
+  {
+   "value": 9,
+   "d": 100
+  },
+  {
+   "value": 8,
+   "d": 150
+  },
+  {
+   "value": 7,
+   "d": 200
+  },
+  {
+   "value": 6,
+   "d": 250
+  },
+  {
+   "value": 5,
+   "d": 300
+  },
+  {
+   "value": 4,
+   "d": 350
+  },
+  {
+   "value": 3,
+   "d": 400
+  },
+  {
+   "value": 2,
+   "d": 450
+  },
+  {
+   "value": 1,
+   "d": 500
+  }
  ],
  "innerTen": 25,
- "black": { "d": 200, "inner": 100, "rings": "7–8 (9 and 10 on paper)" },
- "gauges": {},
- "gaugeSource": "No gauge from the BDS rules yet: the tool uses the bullet diameter (unverified)",
+ "black": {
+  "d": 200,
+  "inner": 100,
+  "rings": "7–8 (9 and 10 on paper)"
+ },
  "scoring": "touch-higher",
- "scoringSource": "Assumed like ISSF Annex Rule 5.2.1 (unverified for BDS)",
- "sheet": null
+ "scoringSource": "Assumed like ISSF Annex Rule 5.2.1 (Teil Z gives no rule for line touches)",
+ "gauges": {},
+ "gaugeSource": "Teil Z names no gauge: the tool uses the bullet diameter (unverified)",
+ "sheet": {
+  "w": 520,
+  "h": 550,
+  "cx": 260.0,
+  "cy": 275.0,
+  "note": "Sheet 550 × 520 mm (Teil Z); centre assumed in the middle of the sheet"
+ }
 }

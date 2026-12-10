@@ -57,5 +57,6 @@
  "gaugeSource": "ISSF Annex: Rules for Paper Target Scoring, Edition 2022 (First Print 01/2023), Rules 1.4.4 and 1.4.7 (outward gauge 5.50 mm for rings 3–10)",
  "scoring": "touch-higher",
  "scoringSource": "ISSF Annex: Rules for Paper Target Scoring, Edition 2022 (First Print 01/2023), Rule 5.2.1 (inner ten on the air rifle target is the exception: the 10 dot must be shot out completely)",
- "sheet": null
+ "sheet": null,
+ "bds": "BDS Sporthandbuch Teil Z (27.06.2025, ed. 30.06.2025) uses this target as Z 13 ISSF-Luftgewehr-Scheibe 10 m; the dimensions given there match"
 }

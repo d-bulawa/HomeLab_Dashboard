@@ -1,0 +1,66 @@
+{
+ "id": "bds-z4-100m-scope",
+ "name": "BDS Z 4 · 100 m Scope",
+ "distance": "100 m",
+ "source": "BDS Sporthandbuch Teil Z (Zielscheiben), version of the BVA approval of 27.06.2025, ed. 30.06.2025, page Z-4",
+ "verified": true,
+ "rings": [
+  {
+   "value": 10,
+   "d": 27.0
+  },
+  {
+   "value": 9,
+   "d": 44.0
+  },
+  {
+   "value": 8,
+   "d": 61.0
+  },
+  {
+   "value": 7,
+   "d": 78.0
+  },
+  {
+   "value": 6,
+   "d": 95.0
+  },
+  {
+   "value": 5,
+   "d": 112.0
+  },
+  {
+   "value": 4,
+   "d": 129.0
+  },
+  {
+   "value": 3,
+   "d": 146.0
+  },
+  {
+   "value": 2,
+   "d": 163.0
+  },
+  {
+   "value": 1,
+   "d": 180.0
+  }
+ ],
+ "innerTen": 13.5,
+ "black": {
+  "d": 112,
+  "inner": 44,
+  "rings": "5–8 (9 and 10 on paper)"
+ },
+ "scoring": "touch-higher",
+ "scoringSource": "Assumed like ISSF Annex Rule 5.2.1 (Teil Z gives no rule for line touches)",
+ "gauges": {},
+ "gaugeSource": "Teil Z names no gauge: the tool uses the bullet diameter (unverified)",
+ "sheet": {
+  "w": 210,
+  "h": 297,
+  "cx": 105.0,
+  "cy": 148.5,
+  "note": "Sheet 210 × 297 mm (Teil Z); A4 portrait, centre assumed in the middle"
+ }
+}

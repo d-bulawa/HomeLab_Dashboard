@@ -1,0 +1,63 @@
+{
+ "id": "bds-z2-50m-scope",
+ "name": "BDS Z 2 · 50 m Scope",
+ "distance": "50 m / 100 m",
+ "source": "BDS Sporthandbuch Teil Z (Zielscheiben), version of the BVA approval of 27.06.2025, ed. 30.06.2025, page Z-2",
+ "verified": true,
+ "rings": [
+  {
+   "value": 10,
+   "d": 19
+  },
+  {
+   "value": 9,
+   "d": 31
+  },
+  {
+   "value": 8,
+   "d": 43
+  },
+  {
+   "value": 7,
+   "d": 55
+  },
+  {
+   "value": 6,
+   "d": 67
+  },
+  {
+   "value": 5,
+   "d": 79
+  },
+  {
+   "value": 4,
+   "d": 91
+  },
+  {
+   "value": 3,
+   "d": 103
+  },
+  {
+   "value": 2,
+   "d": 115
+  },
+  {
+   "value": 1,
+   "d": 127
+  }
+ ],
+ "innerTen": 9,
+ "black": {
+  "d": 79,
+  "inner": 31,
+  "rings": "5–8 (9 and 10 on paper)"
+ },
+ "scoring": "touch-higher",
+ "scoringSource": "Assumed like ISSF Annex Rule 5.2.1 (Teil Z gives no rule for line touches)",
+ "gauges": {},
+ "gaugeSource": "Teil Z names no gauge: the tool uses the bullet diameter (unverified)",
+ "sheet": null,
+ "symbols": 5,
+ "shotsPerSymbol": 2,
+ "sheetNote": "Sheet 550 × 520 mm with five target symbols, at most 2 shots each: mark one symbol by its rings"
+}

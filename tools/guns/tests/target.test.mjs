@@ -30,6 +30,15 @@ test("target files: listed, complete, sources quoted, unverified ones marked", (
   assert.deepEqual([P25.rings[0].d, P25.rings[9].d, P25.innerTen], [50, 500, 25]);
   assert.equal(outerRadius(P25), 250);
   assert.equal(ringsOf(P25)[0].value, 10);
+  // spot checks against BDS Sporthandbuch Teil Z (27.06.2025): the black equals the outer edge of its lowest ring
+  for (const [id, low, black] of [["bds-z1-100m", 5, 204], ["bds-z2-50m-scope", 5, 79], ["bds-z4-100m-scope", 5, 112], ["bds-z8-300m-scope", 5, 336],
+    ["bds-25m-precision", 7, 200], ["bds-z18-pg", 5, 38.1], ["bds-z19-300m-pg", 6, 170], ["bds-z21-25m-precision-rifle", 7, 200]]) {
+    const t = load(id);
+    near(t.rings.find((r) => r.value === low).d, black, 1e-3);
+    near(t.black.d, black, 1e-3);
+  }
+  const z20 = load("bds-z20-25m-interval");         // Z-20: ring 9 ends at 180 mm, the black (200 mm) reaches into ring 8
+  assert.deepEqual([z20.rings[1].d, z20.black.d, z20.black.inner, z20.rings.at(-1).value], [180, 200, 100, 5]);
 });
 
 test("ring borders with the gauge: touching the line counts the higher ring", () => {

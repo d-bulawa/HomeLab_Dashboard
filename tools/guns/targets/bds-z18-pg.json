@@ -1,0 +1,47 @@
+{
+ "id": "bds-z18-pg",
+ "name": "BDS Z 18 · PG",
+ "distance": "50 m / 100 m",
+ "source": "BDS Sporthandbuch Teil Z (Zielscheiben), version of the BVA approval of 27.06.2025, ed. 30.06.2025, page Z-18",
+ "verified": true,
+ "rings": [
+  {
+   "value": 10,
+   "d": 6.35
+  },
+  {
+   "value": 9,
+   "d": 12.7
+  },
+  {
+   "value": 8,
+   "d": 19.05
+  },
+  {
+   "value": 7,
+   "d": 25.4
+  },
+  {
+   "value": 6,
+   "d": 31.75
+  },
+  {
+   "value": 5,
+   "d": 38.1
+  }
+ ],
+ "innerTen": 0.792,
+ "black": {
+  "d": 38.1,
+  "inner": 25.4,
+  "rings": "5–6 (7 to 10 on paper)"
+ },
+ "scoring": "touch-higher",
+ "scoringSource": "Assumed like ISSF Annex Rule 5.2.1 (Teil Z gives no rule for line touches)",
+ "gauges": {},
+ "gaugeSource": "Teil Z names no gauge: the tool uses the bullet diameter (unverified)",
+ "sheet": null,
+ "symbols": null,
+ "shotsPerSymbol": 1,
+ "sheetNote": "Sheet 450 × 365 mm with several symbols, one shot each: mark one symbol by its rings"
+}

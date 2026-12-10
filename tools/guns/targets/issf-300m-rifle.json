@@ -55,5 +55,6 @@
  "gaugeSource": "No gauge taken from the rules for 300 m yet: the tool uses the bullet diameter (unverified)",
  "scoring": "touch-higher",
  "scoringSource": "ISSF Annex: Rules for Paper Target Scoring, Edition 2022 (First Print 01/2023), Rule 5.2.1",
- "sheet": null
+ "sheet": null,
+ "bds": "BDS Sporthandbuch Teil Z (27.06.2025, ed. 30.06.2025) uses this target as Z 7 ISSF-300m-Scheibe; the dimensions given there match"
 }

@@ -57,5 +57,6 @@
  "gaugeSource": "ISSF Annex: Rules for Paper Target Scoring, Edition 2022 (First Print 01/2023), Rule 1.4.3",
  "scoring": "touch-higher",
  "scoringSource": "ISSF Annex: Rules for Paper Target Scoring, Edition 2022 (First Print 01/2023), Rule 5.2.1",
- "sheet": null
+ "sheet": null,
+ "bds": "BDS Sporthandbuch Teil Z (27.06.2025, ed. 30.06.2025) uses this target as Z 3 ISSF-50m-Scheibe; the dimensions given there match"
 }

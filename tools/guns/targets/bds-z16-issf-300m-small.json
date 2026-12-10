@@ -1,0 +1,65 @@
+{
+ "id": "bds-z16-issf-300m-small",
+ "name": "BDS Z 16 · ISSF 300 m Small (100 m)",
+ "distance": "100 m",
+ "source": "BDS Sporthandbuch Teil Z (Zielscheiben), version of the BVA approval of 27.06.2025, ed. 30.06.2025, page Z-16. Z-16 states only the black (194.92 mm) and the sheet; ring sizes NOT checked against a stated value: they are the ISSF 300 m target (GTR 6.3.4.1) scaled to that black (factor 0.32487), which matches the drawing on Z-16 to about 1 mm",
+ "verified": false,
+ "rings": [
+  {
+   "value": 10,
+   "d": 32.487
+  },
+  {
+   "value": 9,
+   "d": 64.973
+  },
+  {
+   "value": 8,
+   "d": 97.46
+  },
+  {
+   "value": 7,
+   "d": 129.947
+  },
+  {
+   "value": 6,
+   "d": 162.433
+  },
+  {
+   "value": 5,
+   "d": 194.92
+  },
+  {
+   "value": 4,
+   "d": 227.407
+  },
+  {
+   "value": 3,
+   "d": 259.893
+  },
+  {
+   "value": 2,
+   "d": 292.38
+  },
+  {
+   "value": 1,
+   "d": 324.867
+  }
+ ],
+ "innerTen": 16.243,
+ "black": {
+  "d": 194.92,
+  "rings": "5–10"
+ },
+ "scoring": "touch-higher",
+ "scoringSource": "Assumed like ISSF Annex Rule 5.2.1 (Teil Z gives no rule for line touches)",
+ "gauges": {},
+ "gaugeSource": "Teil Z names no gauge: the tool uses the bullet diameter (unverified)",
+ "sheet": {
+  "w": 530,
+  "h": 550,
+  "cx": 265.0,
+  "cy": 275.0,
+  "note": "Sheet 550 × 530 mm (Teil Z); centre assumed in the middle of the sheet"
+ }
+}

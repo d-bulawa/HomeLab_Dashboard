@@ -1,0 +1,66 @@
+{
+ "id": "bds-z8-300m-scope",
+ "name": "BDS Z 8 · 300 m Scope",
+ "distance": "300 m",
+ "source": "BDS Sporthandbuch Teil Z (Zielscheiben), version of the BVA approval of 27.06.2025, ed. 30.06.2025, page Z-8",
+ "verified": true,
+ "rings": [
+  {
+   "value": 10,
+   "d": 86
+  },
+  {
+   "value": 9,
+   "d": 136
+  },
+  {
+   "value": 8,
+   "d": 186
+  },
+  {
+   "value": 7,
+   "d": 236
+  },
+  {
+   "value": 6,
+   "d": 286
+  },
+  {
+   "value": 5,
+   "d": 336
+  },
+  {
+   "value": 4,
+   "d": 386
+  },
+  {
+   "value": 3,
+   "d": 436
+  },
+  {
+   "value": 2,
+   "d": 486
+  },
+  {
+   "value": 1,
+   "d": 536
+  }
+ ],
+ "innerTen": 35,
+ "black": {
+  "d": 336,
+  "inner": 136,
+  "rings": "5–8 (9 and 10 on paper)"
+ },
+ "scoring": "touch-higher",
+ "scoringSource": "Assumed like ISSF Annex Rule 5.2.1 (Teil Z gives no rule for line touches)",
+ "gauges": {},
+ "gaugeSource": "Teil Z names no gauge: the tool uses the bullet diameter (unverified)",
+ "sheet": {
+  "w": 570,
+  "h": 570,
+  "cx": 285.0,
+  "cy": 285.0,
+  "note": "Sheet 570 × 570 mm (Teil Z); centre assumed in the middle of the sheet"
+ }
+}
