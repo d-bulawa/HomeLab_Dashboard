@@ -1,0 +1,62 @@
+{
+ "id": "issf-25m-precision",
+ "name": "ISSF 25 m / 50 m Precision Pistol",
+ "distance": "25 m / 50 m",
+ "source": "ISSF General Technical Rules, Edition 2022 (First Print 01/2023), effective 1 January 2022, Rule 6.3.4.5",
+ "verified": true,
+ "rings": [
+  {
+   "value": 10,
+   "d": 50
+  },
+  {
+   "value": 9,
+   "d": 100
+  },
+  {
+   "value": 8,
+   "d": 150
+  },
+  {
+   "value": 7,
+   "d": 200
+  },
+  {
+   "value": 6,
+   "d": 250
+  },
+  {
+   "value": 5,
+   "d": 300
+  },
+  {
+   "value": 4,
+   "d": 350
+  },
+  {
+   "value": 3,
+   "d": 400
+  },
+  {
+   "value": 2,
+   "d": 450
+  },
+  {
+   "value": 1,
+   "d": 500
+  }
+ ],
+ "innerTen": 25,
+ "black": {
+  "d": 200,
+  "rings": "7–10"
+ },
+ "gauges": {
+  "centrefire": 9.65,
+  "rimfire": 5.6
+ },
+ "gaugeSource": "ISSF Annex: Rules for Paper Target Scoring, Edition 2022 (First Print 01/2023), Rules 1.4.1 (25 m centre fire 9.65 mm) and 1.4.3 (5.6 mm .22)",
+ "scoring": "touch-higher",
+ "scoringSource": "ISSF Annex: Rules for Paper Target Scoring, Edition 2022 (First Print 01/2023), Rule 5.2.1",
+ "sheet": null
+}

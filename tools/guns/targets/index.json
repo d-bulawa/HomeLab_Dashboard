@@ -1,0 +1,11 @@
+{
+ "$comment": "Target types for Mace Guns. Add a type = add a JSON file here and its id to this list; no code change. Ring diameters in mm to the outer edge of the ring line; value = ring score. Mark verified only with an official source quoted in 'source'.",
+ "types": [
+  "issf-25m-precision",
+  "issf-25m-rapid-fire",
+  "issf-50m-rifle",
+  "issf-10m-air-rifle",
+  "issf-10m-air-pistol",
+  "bds-z20-25m-interval"
+ ]
+}

@@ -1,0 +1,61 @@
+{
+ "id": "issf-10m-air-rifle",
+ "name": "ISSF 10 m Air Rifle",
+ "distance": "10 m",
+ "source": "ISSF General Technical Rules, Edition 2022 (First Print 01/2023), effective 1 January 2022, Rule 6.3.4.3",
+ "verified": true,
+ "rings": [
+  {
+   "value": 10,
+   "d": 0.5
+  },
+  {
+   "value": 9,
+   "d": 5.5
+  },
+  {
+   "value": 8,
+   "d": 10.5
+  },
+  {
+   "value": 7,
+   "d": 15.5
+  },
+  {
+   "value": 6,
+   "d": 20.5
+  },
+  {
+   "value": 5,
+   "d": 25.5
+  },
+  {
+   "value": 4,
+   "d": 30.5
+  },
+  {
+   "value": 3,
+   "d": 35.5
+  },
+  {
+   "value": 2,
+   "d": 40.5
+  },
+  {
+   "value": 1,
+   "d": 45.5
+  }
+ ],
+ "innerTen": null,
+ "black": {
+  "d": 30.5,
+  "rings": "4–9"
+ },
+ "gauges": {
+  "air": 4.5
+ },
+ "gaugeSource": "ISSF Annex: Rules for Paper Target Scoring, Edition 2022 (First Print 01/2023), Rules 1.4.4 and 1.4.7 (outward gauge 5.50 mm for rings 3–10)",
+ "scoring": "touch-higher",
+ "scoringSource": "ISSF Annex: Rules for Paper Target Scoring, Edition 2022 (First Print 01/2023), Rule 5.2.1 (inner ten on the air rifle target is the exception: the 10 dot must be shot out completely)",
+ "sheet": null
+}

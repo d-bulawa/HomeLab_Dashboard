@@ -1,0 +1,61 @@
+{
+ "id": "issf-10m-air-pistol",
+ "name": "ISSF 10 m Air Pistol",
+ "distance": "10 m",
+ "source": "ISSF General Technical Rules, Edition 2022 (First Print 01/2023), effective 1 January 2022, Rule 6.3.4.6",
+ "verified": true,
+ "rings": [
+  {
+   "value": 10,
+   "d": 11.5
+  },
+  {
+   "value": 9,
+   "d": 27.5
+  },
+  {
+   "value": 8,
+   "d": 43.5
+  },
+  {
+   "value": 7,
+   "d": 59.5
+  },
+  {
+   "value": 6,
+   "d": 75.5
+  },
+  {
+   "value": 5,
+   "d": 91.5
+  },
+  {
+   "value": 4,
+   "d": 107.5
+  },
+  {
+   "value": 3,
+   "d": 123.5
+  },
+  {
+   "value": 2,
+   "d": 139.5
+  },
+  {
+   "value": 1,
+   "d": 155.5
+  }
+ ],
+ "innerTen": 5,
+ "black": {
+  "d": 59.5,
+  "rings": "7–10"
+ },
+ "gauges": {
+  "air": 4.5
+ },
+ "gaugeSource": "ISSF Annex: Rules for Paper Target Scoring, Edition 2022 (First Print 01/2023), Rules 1.4.4 and 1.4.9",
+ "scoring": "touch-higher",
+ "scoringSource": "ISSF Annex: Rules for Paper Target Scoring, Edition 2022 (First Print 01/2023), Rule 5.2.1",
+ "sheet": null
+}

@@ -1,0 +1,46 @@
+{
+ "id": "issf-25m-rapid-fire",
+ "name": "ISSF 25 m Rapid Fire Pistol",
+ "distance": "25 m",
+ "source": "ISSF General Technical Rules, Edition 2022 (First Print 01/2023), effective 1 January 2022, Rule 6.3.4.4",
+ "verified": true,
+ "rings": [
+  {
+   "value": 10,
+   "d": 100
+  },
+  {
+   "value": 9,
+   "d": 180
+  },
+  {
+   "value": 8,
+   "d": 260
+  },
+  {
+   "value": 7,
+   "d": 340
+  },
+  {
+   "value": 6,
+   "d": 420
+  },
+  {
+   "value": 5,
+   "d": 500
+  }
+ ],
+ "innerTen": 50,
+ "black": {
+  "d": 500,
+  "rings": "5–10"
+ },
+ "gauges": {
+  "centrefire": 9.65,
+  "rimfire": 5.6
+ },
+ "gaugeSource": "ISSF Annex: Rules for Paper Target Scoring, Edition 2022 (First Print 01/2023), Rules 1.4.1 and 1.4.3",
+ "scoring": "touch-higher",
+ "scoringSource": "ISSF Annex: Rules for Paper Target Scoring, Edition 2022 (First Print 01/2023), Rule 5.2.1",
+ "sheet": null
+}

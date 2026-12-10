@@ -1,0 +1,61 @@
+{
+ "id": "issf-50m-rifle",
+ "name": "ISSF 50 m Rifle",
+ "distance": "50 m",
+ "source": "ISSF General Technical Rules, Edition 2022 (First Print 01/2023), effective 1 January 2022, Rule 6.3.4.2",
+ "verified": true,
+ "rings": [
+  {
+   "value": 10,
+   "d": 10.4
+  },
+  {
+   "value": 9,
+   "d": 26.4
+  },
+  {
+   "value": 8,
+   "d": 42.4
+  },
+  {
+   "value": 7,
+   "d": 58.4
+  },
+  {
+   "value": 6,
+   "d": 74.4
+  },
+  {
+   "value": 5,
+   "d": 90.4
+  },
+  {
+   "value": 4,
+   "d": 106.4
+  },
+  {
+   "value": 3,
+   "d": 122.4
+  },
+  {
+   "value": 2,
+   "d": 138.4
+  },
+  {
+   "value": 1,
+   "d": 154.4
+  }
+ ],
+ "innerTen": 5,
+ "black": {
+  "d": 112.4,
+  "rings": "3–10"
+ },
+ "gauges": {
+  "rimfire": 5.6
+ },
+ "gaugeSource": "ISSF Annex: Rules for Paper Target Scoring, Edition 2022 (First Print 01/2023), Rule 1.4.3",
+ "scoring": "touch-higher",
+ "scoringSource": "ISSF Annex: Rules for Paper Target Scoring, Edition 2022 (First Print 01/2023), Rule 5.2.1",
+ "sheet": null
+}

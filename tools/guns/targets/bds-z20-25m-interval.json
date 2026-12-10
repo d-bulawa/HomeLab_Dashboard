@@ -1,0 +1,51 @@
+{
+ "id": "bds-z20-25m-interval",
+ "name": "BDS Z 20 · 25 m Interval",
+ "distance": "25 m",
+ "source": "BDS Sporthandbuch Teil Z (Zielscheiben), Z 20 BDS-25m-Intervallscheibe, version of the BVA approval of 14.11.2022, read from a club copy whose text was garbled: only inner ten 50 mm, 10 ring 100 mm, ring width 5–9 40 mm, sheet 550 × 520 mm are legible. Ring list below is derived from these and NOT checked against the original.",
+ "verified": false,
+ "rings": [
+  {
+   "value": 10,
+   "d": 100
+  },
+  {
+   "value": 9,
+   "d": 180
+  },
+  {
+   "value": 8,
+   "d": 260
+  },
+  {
+   "value": 7,
+   "d": 340
+  },
+  {
+   "value": 6,
+   "d": 420
+  },
+  {
+   "value": 5,
+   "d": 500
+  }
+ ],
+ "innerTen": 50,
+ "black": {
+  "d": 200,
+  "rings": "9–10"
+ },
+ "gauges": {
+  "centrefire": 9.65
+ },
+ "gaugeSource": "ISSF value used as a stand-in; the BDS rule for touching a ring line (Kalibermaß) is not checked",
+ "scoring": "touch-higher",
+ "scoringSource": "Assumed like ISSF Annex Rule 5.2.1; BDS rule not checked",
+ "sheet": {
+  "w": 520,
+  "h": 550,
+  "cx": 260,
+  "cy": 275,
+  "note": "Sheet 550 × 520 mm from the club copy; position of the centre on the sheet is assumed (middle)"
+ }
+}
