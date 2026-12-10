@@ -10,6 +10,8 @@ import { todayIso } from "../model/dates.js";
 import * as F from "./fmt.js";
 import { t, tn } from "../i18n.js";
 import { sessionForm } from "./sessions.js";
+import { meter } from "./stats.js";
+import { snack } from "./snack.js";
 import { sortedSessions, seriesTotal } from "../model/sessions.js";
 
 export const GUN_KINDS = [["pistol", "Pistol"], ["revolver", "Revolver"], ["rifle", "Rifle"], ["shotgun", "Shotgun"], ["air", "Air Gun"], ["other", "Other"]];
@@ -130,6 +132,7 @@ function detail(app, g, photoUrls) {
         btn(t("Delete"), () => deleteGun(app, g), { iconName: "trash", variant: "ghost", cls: "gn-small" })) : null),
     m.due ? h("div", { class: "m-notice", "data-level": "warn", role: "status" }, t("Service due: {n} rounds since the last service (interval {i}).", { n: F.int(m.since), i: F.int(m.interval) })) : null,
     h("section", { class: "gn-card gn-pane" }, h("h3", { class: "m-section-title" }, t("Details")), facts),
+    serviceSection(app, g),
     gunSessions(app, g),
     h("section", { class: "gn-card gn-pane" }, h("h3", { class: "m-section-title" }, t("Photos")),
       g.photos.length || app.writable ? photos : h("p", { class: "m-hint" }, t("No photos")),
@@ -140,6 +143,40 @@ function detail(app, g, photoUrls) {
 }
 
 const row = (k, v) => [h("dt", {}, k), h("dd", {}, v)];
+
+/** Service state (meter), "Log Service" and the service history of a gun. */
+function serviceSection(app, g) {
+  const m = maintenance(app.book, g.id);
+  const list = [...g.services].sort((a, b) => b.date.localeCompare(a.date) || b.rounds - a.rounds);
+  return h("section", { class: "gn-card gn-pane" },
+    h("h3", { class: "m-section-title" }, t("Maintenance"), app.writable ? btn(t("Log Service"), () => serviceForm(app, g), { iconName: "wrench", variant: "ghost", cls: "gn-small" }) : null),
+    m.interval ? meter(m) : h("p", { class: "m-hint" }, t("No service interval set. Set one under Edit to get a reminder.")),
+    list.length ? h("ul", { class: "gn-list" }, list.map((v) => h("li", { class: "gn-li" },
+      h("span", { class: "gn-litext" }, h("b", {}, F.date(v.date)), h("span", { class: "gn-meta" }, [t("at {n} rounds", { n: F.int(v.rounds) }), v.note].filter(Boolean).join(" · "))),
+      app.writable ? h("span", { class: "gn-liacts" }, iconButton("trash", t("Delete Service Entry"), () => app.act(async () => {
+        await app.update((d) => { d.guns[g.id].services = d.guns[g.id].services.filter((x) => x.id !== v.id); }, "Service entry deleted");
+        snack(t("Service entry deleted"), { action: t("Undo"), onAction: () => app.act(() => app.update((d) => { if (d.guns[g.id] && !d.guns[g.id].services.some((x) => x.id === v.id)) d.guns[g.id].services.push(v); }, "Service entry deleted undone")) });
+      }), { cls: "gn-xs" })) : null))) : null);
+}
+
+function serviceForm(app, g) {
+  const date = input(todayIso(), { type: "date", max: todayIso() });
+  const note = input("", { maxlength: 200, placeholder: t("e.g. full clean, spring replaced"), "data-autofocus": "" });
+  const info = h("p", { class: "m-hint", "aria-live": "polite" });
+  const upd = () => { info.textContent = t("Round count on that day: {n}", { n: F.int(roundsOf(app.book, g.id, { until: date.value || todayIso() })) }); };
+  date.addEventListener("input", upd); upd();
+  const form = h("form", { class: "gn-form" }, h("p", { class: "gn-meta" }, gunName(g)), field(t("Date"), date), info, field(t("Note"), note),
+    h("div", { class: "gn-endrow" }, h("button", { type: "submit", class: "m-btn" }, t("Log Service"))));
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const d0 = date.value || todayIso();
+    app.act(async () => {
+      await app.update((d) => { d.guns[g.id].services.push({ id: newId("v"), date: d0, rounds: roundsOf(d, g.id, { until: d0 }), note: note.value.trim() }); }, "Service logged");
+      close(); app.toast(t("Service logged"));
+    });
+  });
+  const { close } = openSheet({ title: t("Log Service"), body: () => form });
+}
 
 /** The last sessions with this gun, and "Add Session" with the gun preset. */
 function gunSessions(app, g) {

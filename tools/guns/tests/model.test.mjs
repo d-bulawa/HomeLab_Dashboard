@@ -139,3 +139,69 @@ test("defaults for a new session come from the last one with that gun", () => {
   assert.deepEqual([d.venue, d.discipline, d.shots], ["Club B", "Pistol 1", 40]);
   assert.deepEqual(usedValues(b, "venue"), ["Club B", "Club A"]);
 });
+
+// ── stage 3: statistics ──
+import { filterSessions, resultTrend, bests, sessionCost, byMonth, byGun, ammoRange, niceTicks, stdev } from "../js/model/stats.js";
+
+const statBook = () => {
+  const b = book();
+  b.guns.g_b = { id: "g_b", roundsBefore: 0, serviceInterval: 0, services: [] };
+  b.sessions = {
+    s_1: { id: "s_1", date: "2026-01-05", gunId: "g_a", ammoId: "m_a", discipline: "25 m", shots: 30, series: [90, 92, 94] },
+    s_2: { id: "s_2", date: "2026-02-10", gunId: "g_a", ammoId: "m_a", discipline: "25 m", shots: 30, series: [95, 91, 93] },
+    s_3: { id: "s_3", date: "2026-02-20", gunId: "g_b", ammoId: "m_b", discipline: "100 m", shots: 20, series: [] },
+    s_4: { id: "s_4", date: "2026-03-01", gunId: "g_a", ammoId: "", discipline: "25 m", shots: 10, series: [96] },
+  };
+  return b;
+};
+
+test("trend, spread and best values", () => {
+  const b = statBook();
+  const all = filterSessions(b);
+  assert.deepEqual(all.map((s) => s.id), ["s_1", "s_2", "s_3", "s_4"]);
+  assert.deepEqual(filterSessions(b, { gunId: "g_a", from: "2026-02-01" }).map((s) => s.id), ["s_2", "s_4"]);
+  const tr = resultTrend(filterSessions(b, { discipline: "25 m" }));
+  assert.equal(tr.length, 3);
+  assert.deepEqual([tr[0].avg, tr[0].min, tr[0].max, tr[0].total], [92, 90, 94, 276]);
+  assert.equal(tr[0].sd, 1.63);                                           // population sd of 90, 92, 94
+  assert.equal(tr[2].sd, null);                                           // one series: no spread
+  assert.equal(stdev([5]), null);
+  const be = bests(all);
+  assert.equal(be.length, 1);                                              // only disciplines with series
+  assert.equal(be[0].total.value, 279); assert.equal(be[0].total.sessionId, "s_2");
+  assert.equal(be[0].series.value, 96); assert.equal(be[0].avg.value, 96);
+});
+
+test("costs per session, month and gun", () => {
+  const b = statBook();
+  const cps = (30000 + 17500) / 1500;
+  assert.equal(sessionCost(b, b.sessions.s_1), Math.round(cps * 30));
+  assert.equal(sessionCost(b, b.sessions.s_3), null);                      // m_b has no priced purchase
+  assert.equal(sessionCost(b, b.sessions.s_4), null);                      // not booked out: unknown
+  const months = byMonth(b, filterSessions(b), "2025-12", "2026-03");
+  assert.deepEqual(months.map((m) => m.ym), ["2025-12", "2026-01", "2026-02", "2026-03"]);
+  assert.deepEqual(months.map((m) => m.shots), [0, 30, 50, 10]);
+  assert.equal(months[2].unpriced, 20);
+  assert.equal(months[2].cents, Math.round(cps * 30));
+  const g = byGun(b, filterSessions(b));
+  assert.deepEqual(g.map((x) => [x.gunId, x.shots, x.sessions]), [["g_a", 70, 3], ["g_b", 20, 1]]);
+});
+
+test("ammunition range at the recent pace", () => {
+  const b = book();                                                          // stock 1345, used 150 on 2026-02-01
+  let r = ammoRange(b, "m_a", { today: "2026-03-01", days: 60 });
+  assert.equal(r.perMonth, 75);                                              // 150 in 60 days
+  assert.equal(r.months, 17.9);
+  assert.equal(r.until, "2027-08-21");                                       // 1345/150*60 = 538 days
+  r = ammoRange(b, "m_a", { today: "2026-12-01", days: 60 });
+  assert.equal(r.months, null); assert.equal(r.until, null);                 // no recent use
+  r = ammoRange(b, "m_b", { today: "2026-03-01" });
+  assert.equal(r.stock, 0);
+});
+
+test("axis ticks, also with decimals", () => {
+  assert.deepEqual(niceTicks(0, 100, 4), [0, 25, 50, 75, 100]);
+  assert.deepEqual(niceTicks(88, 96, 4), [88, 90, 92, 94, 96]);
+  assert.deepEqual(niceTicks(9.1, 9.9, 4), [9, 9.2, 9.4, 9.6, 9.8, 10]);
+  assert.deepEqual(niceTicks(5, 5, 4), [4, 4.5, 5, 5.5, 6]);
+});

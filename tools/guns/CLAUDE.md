@@ -10,7 +10,7 @@ Sport shooting tool: inventory (guns, accessories, ammunition with bookings), la
 - Users: fixed list `GUNS_USERS`; Dennis writes, others read only.
 
 ## Structure
-`index.html`, `css/gn.css` (prefix `gn-`, tokens only), `js/main.js` (app, store, `update(fn, summary)` with If-Match retry, `remove(items, label, summary)` with Undo snackbar), `js/data/` (`http-backend.js`, `mock-backend.js` + `sample.js` for `?mock=1`, `&state=empty|loading|offline`, `&role=read`, `&tab=`), `js/model/` (pure, unit tested: `stock.js` bookings → stock/ledger/cost per shot, `sessions.js` session ↔ use booking, `rounds.js` round count and maintenance, `privacy.js`, `access.js`, `dates.js`, `ids.js`), `js/ui/` (`header.js` tabs + phone tab bar, `sessions.js`, `guns.js`, `ammo.js`, `sheet.js` bottom sheet on phones / dialog on desktop, `snack.js` Undo, `photos.js`, `profile.js`, `status.js`, `fmt.js`), `js/i18n-de.js`.
+`index.html`, `css/gn.css` (prefix `gn-`, tokens only), `js/main.js` (app, store, `update(fn, summary)` with If-Match retry, `remove(items, label, summary)` with Undo snackbar), `js/data/` (`http-backend.js`, `mock-backend.js` + `sample.js` for `?mock=1`, `&state=empty|loading|offline`, `&role=read`, `&tab=`), `js/model/` (pure, unit tested: `stock.js` bookings → stock/ledger/cost per shot, `sessions.js` session ↔ use booking, `stats.js` trend/bests/by month/by gun/ammo range/ticks, `rounds.js` round count and maintenance, `privacy.js`, `access.js`, `dates.js`, `ids.js`), `js/ui/` (`header.js` tabs + phone tab bar, `sessions.js`, `guns.js`, `ammo.js`, `stats.js` + `charts.js` (SVG with bundle.css `m-chart-*`, table twin per chart), `sheet.js` bottom sheet on phones / dialog on desktop, `snack.js` Undo, `photos.js`, `profile.js`, `status.js`, `fmt.js`), `js/i18n-de.js`.
 
 ## Data model (book)
 - `guns[g_…]`: maker, model, caliber, kind (pistol|revolver|rifle|shotgun|air|other), serial, acquired, permit (WBK entry text), disciplines[], notes, photos[sha256], roundsBefore (fired before tracking), serviceInterval (rounds, 0 = off), services[{id, date, rounds, note}], archived.
@@ -21,8 +21,11 @@ Sport shooting tool: inventory (guns, accessories, ammunition with bookings), la
 - `targets`: schema in `guns-api/validate.mjs`, UI from stage 4.
 - Round count = roundsBefore + shots of all sessions with the gun. Maintenance: rounds since the last service ≥ interval → due (warn colour, never red); within 10 % → soon.
 
+## Statistics (stage 3)
+Filters: period (12 months, this year, all), gun, discipline (kept while the page is open). Trend = average per series per session with a min–max whisker (spread), SD in the table twin; without a chosen discipline the one with most sessions is shown. Costs = shots × weighted cost per shot of the session's ammunition; sessions without ammunition or price count as "unpriced" (shown in a note, never guessed). Ammunition range = stock / use per 30 days over the last 180 days. Maintenance meter (`m-meter`, warn colour when due) on the statistics page and the gun page; "Log Service" stores `{date, rounds: roundsOf(until date), note}`.
+
 ## Stages
-1. Inventory (0.1.0) — done. 2. Sessions and competitions (0.2.0) — done; start tab. 3. Statistics, maintenance reminders. 4. Target evaluation. 5. Records/reminders (research first, no export yet: Dennis 2026-12-10).
+1. Inventory (0.1.0) — done. 2. Sessions and competitions (0.2.0) — done; start tab. 3. Statistics, maintenance reminders (0.3.0) — done. 4. Target evaluation. 5. Records/reminders (research first, no export yet: Dennis 2026-12-10).
 
 ## Tests
 `node --test tools/guns/tests/model.test.mjs tools/guns/tests/i18n.test.mjs`, `node tools/guns/tests/e2e.mjs [dir]` (Playwright walk-through with screenshots), `NODE_PATH=$(npm root -g) node scripts/check-tools.mjs guns --shots DIR`, backend `node --test guns-api/tests/server.test.mjs`.

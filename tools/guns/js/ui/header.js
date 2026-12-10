@@ -7,7 +7,7 @@ import { canWrite } from "../model/access.js";
 import { maintenance } from "../model/rounds.js";
 import { t, tn } from "../i18n.js";
 
-export const TABS = [["sessions", "Sessions", "calendar"], ["guns", "Guns", "gun"], ["ammo", "Ammo", "box"]];
+export const TABS = [["sessions", "Sessions", "calendar"], ["guns", "Guns", "gun"], ["ammo", "Ammo", "box"], ["stats", "Statistics", "chart"]];
 
 export function mountHeader(app, root, tabbar) {
   const { store } = app;

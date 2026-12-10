@@ -495,3 +495,32 @@ button.m-qty { border: 0; background: none; padding: 0; font: inherit; font-weig
 .m-area-grad stop { stop-color: var(--m-area, var(--accent)); }
 .m-area-grad stop:first-child { stop-opacity: 1; }
 .m-area-grad stop:last-child { stop-opacity: 0; }
+
+/* Charts (SVG, Mace Guns): dashed grid, hairline axis, small ticks; marks take their colour from --c, set with
+   data-c="1"…"7" (or "other") on the mark or a parent, which maps to the --chart-N tokens. Bars, a line with
+   ring dots and a min–max range whisker. Every chart needs a table twin (values never only in the picture). */
+.m-chart { display: block; max-width: 100%; overflow: visible; }
+.m-chart-grid { stroke: var(--chart-grid); stroke-width: 1; stroke-dasharray: 2 4; }
+.m-chart-axis { stroke: var(--chart-grid); stroke-width: 1; }
+.m-chart-tick { fill: var(--text-2); font: 500 11px var(--font-sans); font-variant-numeric: tabular-nums; }
+.m-chart [data-c="1"], .m-chart-key[data-c="1"] { --c: var(--chart-1); }
+.m-chart [data-c="2"], .m-chart-key[data-c="2"] { --c: var(--chart-2); }
+.m-chart [data-c="3"], .m-chart-key[data-c="3"] { --c: var(--chart-3); }
+.m-chart [data-c="4"], .m-chart-key[data-c="4"] { --c: var(--chart-4); }
+.m-chart [data-c="5"], .m-chart-key[data-c="5"] { --c: var(--chart-5); }
+.m-chart [data-c="6"], .m-chart-key[data-c="6"] { --c: var(--chart-6); }
+.m-chart [data-c="7"], .m-chart-key[data-c="7"] { --c: var(--chart-7); }
+.m-chart [data-c="other"], .m-chart-key[data-c="other"] { --c: var(--chart-other); }
+.m-chart-bar { fill: var(--c, var(--chart-1)); }
+.m-chart-line { fill: none; stroke: var(--c, var(--chart-1)); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.m-chart-dot { fill: var(--surface); stroke: var(--c, var(--chart-1)); stroke-width: 2.2; }
+.m-chart-range { stroke: var(--c, var(--chart-1)); stroke-width: 2; stroke-linecap: round; opacity: .45; }
+.m-chart-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 600 11.5px/1.3 var(--font-sans); color: var(--text-2); }
+.m-chart-key { display: inline-flex; align-items: center; gap: 6px; }
+.m-chart-key::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--c, var(--chart-1)); }
+
+/* Meter: a thin progress bar (e.g. rounds since the last service against the interval). --v = 0%…100%.
+   data-level="warn" when due (warn colour, never red). */
+.m-meter { display: block; height: 8px; border-radius: var(--radius-pill); background: var(--surface-2); overflow: hidden; }
+.m-meter > span { display: block; height: 100%; width: var(--v, 0%); border-radius: inherit; background: linear-gradient(90deg, var(--accent-from), var(--accent-to)); }
+.m-meter[data-level="warn"] > span { background: var(--warn); }

@@ -11,4 +11,9 @@
 //        result per series, weather, notes; competitions with event, organizer, place and participants).
 //        A session books its ammunition out (one use booking, kept in step) and counts for the gun's rounds.
 //        Sessions is the start tab; the gun page lists its last sessions.
-export const VERSION = "0.2.0";
+//
+// 0.3.0  Stage 3: statistics. Result trend per discipline and gun (average per series, min–max whisker as
+//        spread, SD in the table), best values, shots and costs per month, per gun, ammunition range at the
+//        pace of the last six months, maintenance meters; every chart with a table twin. Service log per gun
+//        ("Log Service" stores the round count of that day). New design-system pieces m-chart-*, m-meter.
+export const VERSION = "0.3.0";

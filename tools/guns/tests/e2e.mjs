@@ -110,6 +110,19 @@ try {
   await cs.getByRole("button", { name: "Book" }).click();
   await page.waitForFunction((n) => document.querySelector(".m-kpi b")?.textContent.replace(/\D/g, "") === String(n), after - 3);
   await shot(page, "phone-ammo-detail");
+  // statistics: charts with table twins, maintenance
+  await page.locator(".gn-tabbar").getByRole("button", { name: "Statistics" }).click();
+  await page.locator("svg.m-chart").first().waitFor();
+  assert.ok(await page.locator("svg.m-chart[role=img][aria-label]").count() >= 3, "charts with description");
+  await shot(page, "phone-stats");
+  await page.getByText("Show as Table").first().click();
+  await page.locator(".gn-twin[open] table").waitFor();
+  // log a service on the rifle (interval 1000): meter text changes
+  await page.locator(".gn-tabbar").getByRole("button", { name: "Guns" }).click();
+  await page.getByRole("button", { name: /Falkner/ }).click();
+  await page.getByRole("button", { name: "Log Service" }).click();
+  await page.getByRole("dialog", { name: "Log Service" }).getByRole("button", { name: "Log Service" }).click();
+  await page.getByText(/^0 of 1,000 rounds/).waitFor();
   await ctx.close();
 
   // ── desktop, German, read-only ──
@@ -133,6 +146,10 @@ try {
   await page.getByRole("button", { name: /Nordwerk/ }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await shot(page, "desktop-dark-edit");
+  await page.keyboard.press("Escape");
+  await page.locator(".gn-tabs").getByRole("button", { name: "Statistics" }).click();
+  await page.locator("svg.m-chart").first().waitFor();
+  await shot(page, "desktop-dark-stats");
   await ctx.close();
   assert.deepEqual(errors, []);
   console.log(`ok: e2e (${OUT})`);
