@@ -224,4 +224,16 @@ export const DE = {
   "Bottom Left": "Unten links",
   "This file is not a photo": "Diese Datei ist kein Foto",
   "the inner edge of the black": "dem inneren Rand des Spiegels", "Inner Edge of the Black": "Innerer Rand des Spiegels",
+  // disciplines (BDS Sporthandbuch Teil Z, Anhang 1) and gun action
+  "Disciplines could not be loaded": "Disziplinen konnten nicht geladen werden", "Several Distances": "Mehrere Distanzen",
+  "{n} discipline": "{n} Disziplin", "{n} disciplines": "{n} Disziplinen", "{n} of {m} fit your guns": "{n} von {m} passen zu deinen Waffen",
+  "With My Guns": "Mit meinen Waffen", "Show": "Anzeigen", "Search code, name or target": "Kennziffer, Name oder Scheibe suchen", "Search Disciplines": "Disziplinen suchen",
+  "Help only: gun type, caliber class, bore and action are read from the discipline names, and \"Check\" means a gun lacks a detail (action or caliber). The Sporthandbuch decides. Codes with xx are groups of disciplines.": "Nur eine Hilfe: Waffenart, Kaliberklasse, Kaliber und Systemart sind aus den Disziplinnamen abgeleitet; „Prüfen“ heißt, dass bei einer Waffe eine Angabe fehlt (Systemart oder Kaliber). Maßgeblich ist das Sporthandbuch. Kennziffern mit xx sind Gruppen von Disziplinen.",
+  "Nothing found": "Nichts gefunden", "Add a gun to see the disciplines that fit it.": "Lege eine Waffe an, um die passenden Disziplinen zu sehen.",
+  "Try another search or show all disciplines.": "Suche anders oder zeige alle Disziplinen.", "Training at a Shorter Distance": "Training auf kürzerer Distanz",
+  "Check": "Prüfen", "Short Gun": "Kurzwaffe", "Any Gun": "Jede Waffe", "Rimfire (KK)": "Kleinkaliber (KK)", "Pistol Cartridge (KW)": "Kurzwaffenpatrone (KW)",
+  "Centre Fire": "Zentralfeuer", "Bore up to {mm} mm": "Kaliber bis {mm} mm", "Bore over {mm} mm": "Kaliber über {mm} mm",
+  "Open Sights": "Offene Visierung", "Optical Sight": "Optische Visierung", "Aperture Sight": "Diopter",
+  "Action": "Systemart", "Not Given": "Keine Angabe", "Self-Loading": "Selbstlader", "Bolt Action": "Repetierer", "Lever Action": "Unterhebelrepetierer",
+  "Pump Action": "Vorderschaftrepetierer", "Single Shot": "Einzellader", "Used to suggest disciplines.": "Hilft beim Vorschlagen von Disziplinen.",
 };

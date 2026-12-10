@@ -14,6 +14,8 @@ const EXTRA = [
   "Server Unreachable", "The server did not answer", "No server address", "HTTPS page cannot use an http server address", "Could not read the photo",
   "Only JPEG and PNG photos are accepted", "A photo was not uploaded",
   "Top", "Right", "Bottom", "Left", "Top Left", "Top Right", "Bottom Right", "Bottom Left", "This file is not a photo",   // target marking points, editor errors
+  "Disciplines", "Short Gun", "Any Gun", "Rimfire (KK)", "Pistol Cartridge (KW)", "Centre Fire", "Self-Loading", "Lever Action",    // disciplines tab, requirement tags
+  "Open Sights", "Optical Sight", "Aperture Sight", "Not Given", "Bolt Action", "Pump Action", "Single Shot",                       // sights, GUN_ACTIONS
 ];
 
 test("every UI string has a German entry", () => {

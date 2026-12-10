@@ -6,8 +6,8 @@ export function sampleBook() {
   const t = todayIso();
   const d = (n) => addDays(t, -n);
   const guns = {
-    g_sample0001: { id: "g_sample0001", maker: "CZ", model: "Shadow 2 OR", caliber: "9 mm Luger", kind: "pistol", serial: "XX000000", acquired: d(800), permit: "WBK 0000/00, Pos. 1", disciplines: ["BDS 25 m Precision", "BDS Pistol 1"], notes: "Trigger tuned by the club armourer.", photos: [], roundsBefore: 3400, serviceInterval: 1500, services: [{ id: "v_sample0001", date: d(120), rounds: 3200, note: "Full clean, recoil spring replaced" }], archived: false },
-    g_sample0002: { id: "g_sample0002", maker: "Schmeisser", model: "AR15 M5FL", caliber: ".223 Remington", kind: "rifle", serial: "XX111111", acquired: d(400), permit: "WBK 0000/00, Pos. 2", disciplines: ["BDS 100 m Rifle"], notes: "", photos: [], roundsBefore: 300, serviceInterval: 1000, services: [], archived: false },
+    g_sample0001: { id: "g_sample0001", maker: "CZ", model: "Shadow 2 OR", caliber: "9 mm Luger", kind: "pistol", action: "semi", serial: "XX000000", acquired: d(800), permit: "WBK 0000/00, Pos. 1", disciplines: ["BDS 25 m Precision", "BDS Pistol 1"], notes: "Trigger tuned by the club armourer.", photos: [], roundsBefore: 3400, serviceInterval: 1500, services: [{ id: "v_sample0001", date: d(120), rounds: 3200, note: "Full clean, recoil spring replaced" }], archived: false },
+    g_sample0002: { id: "g_sample0002", maker: "Schmeisser", model: "AR15 M5FL", caliber: ".223 Remington", kind: "rifle", action: "semi", serial: "XX111111", acquired: d(400), permit: "WBK 0000/00, Pos. 2", disciplines: ["BDS 100 m Rifle"], notes: "", photos: [], roundsBefore: 300, serviceInterval: 1000, services: [], archived: false },
   };
   const accessories = {
     a_sample0001: { id: "a_sample0001", gunId: "g_sample0001", kind: "magazine", name: "Magazine 17 rds (×3)", notes: "" },

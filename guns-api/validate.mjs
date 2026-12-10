@@ -16,6 +16,7 @@ const ID = /^[a-z]{1,2}_[a-z0-9]{6,20}$/;
 export const HASH = /^[a-f0-9]{64}$/;
 
 export const GUN_KINDS = ["pistol", "revolver", "rifle", "shotgun", "air", "other"];
+export const GUN_ACTIONS = ["", "semi", "bolt", "lever", "pump", "single", "other"];   // "" = not given
 export const ACC_KINDS = ["sight", "optic", "magazine", "suppressor", "cleaning", "case", "other"];
 export const BOOKING_KINDS = ["purchase", "use", "correction"];
 export const SESSION_KINDS = ["training", "competition"];
@@ -42,7 +43,7 @@ export function checkGun(g) {
   if (services.length > LIMITS.services) throw new Error("Too many service entries");
   const disc = Array.isArray(g.disciplines) ? g.disciplines.map((d) => str(d, 60)).filter(Boolean).slice(0, 12) : [];
   const out = {
-    id: g.id, maker: str(g.maker, 60), model: str(g.model, 80), caliber: str(g.caliber, 30), kind: oneOf(g.kind, GUN_KINDS, "other"),
+    id: g.id, maker: str(g.maker, 60), model: str(g.model, 80), caliber: str(g.caliber, 30), kind: oneOf(g.kind, GUN_KINDS, "other"), action: oneOf(g.action ?? "", GUN_ACTIONS, ""),
     serial: str(g.serial, 40), acquired: date(g.acquired, "Acquired", { optional: true }), permit: str(g.permit, 80),
     disciplines: [...new Set(disc)], notes: text(g.notes, 2000), photos: [...new Set(photos)],
     roundsBefore: int(g.roundsBefore ?? 0, 0, 10_000_000, "Rounds before"), serviceInterval: int(g.serviceInterval ?? 0, 0, 1_000_000, "Service interval"),

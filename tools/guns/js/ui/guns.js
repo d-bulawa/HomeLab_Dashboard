@@ -1,6 +1,6 @@
 // Guns section: list of guns (photo, caliber, round count, service state) and the detail of one gun with its
 // facts (serial number masked until "Show"), photos and accessories. Forms open in sheets.
-import { h, icon, btn, iconButton, clear, seg } from "./dom.js";
+import { h, icon, btn, iconButton, clear, seg, select } from "./dom.js";
 import { openSheet, field, input, textarea } from "./sheet.js";
 import { shrinkPhoto } from "./photos.js";
 import { newId } from "../model/ids.js";
@@ -15,6 +15,7 @@ import { snack } from "./snack.js";
 import { sortedSessions, seriesTotal } from "../model/sessions.js";
 
 export const GUN_KINDS = [["pistol", "Pistol"], ["revolver", "Revolver"], ["rifle", "Rifle"], ["shotgun", "Shotgun"], ["air", "Air Gun"], ["other", "Other"]];
+export const GUN_ACTIONS = [["", "Not Given"], ["semi", "Self-Loading"], ["bolt", "Bolt Action"], ["lever", "Lever Action"], ["pump", "Pump Action"], ["single", "Single Shot"], ["other", "Other"]];
 export const ACC_KINDS = [["sight", "Sight"], ["optic", "Optic"], ["magazine", "Magazine"], ["suppressor", "Suppressor (Note)"], ["cleaning", "Cleaning Kit"], ["case", "Case"], ["other", "Other"]];
 export const CALIBERS = ["9 mm Luger", ".223 Remington", "5.56×45 mm NATO", ".22 lr", ".38 Special", ".357 Magnum", ".45 ACP", "4.5 mm (.177)"];
 const kindLabel = (k, list) => t((list.find(([v]) => v === k) || [k, k])[1]);
@@ -99,12 +100,18 @@ function detail(app, g, photoUrls) {
   const facts = h("dl", { class: "m-facts gn-facts" },
     row(t("Caliber"), g.caliber || "–"),
     row(t("Kind"), kindLabel(g.kind, GUN_KINDS)),
+    g.action ? row(t("Action"), kindLabel(g.action, GUN_ACTIONS)) : null,
     row(t("Serial Number"), g.restricted ? h("span", { class: "gn-meta" }, t("Only visible to editors")) : g.serial ? h("span", { class: "gn-serialrow" }, serialVal, eye) : "–"),
     row(t("Acquired"), g.acquired ? F.date(g.acquired) : "–"),
     row(t("Permit Entry"), g.restricted ? h("span", { class: "gn-meta" }, t("Only visible to editors")) : g.permit || "–"),
     row(t("Disciplines"), g.disciplines.length ? h("span", { class: "gn-chips" }, g.disciplines.map((d) => h("span", { class: "m-tag" }, d))) : "–"),
     row(t("Rounds"), h("span", {}, F.int(m.rounds), g.roundsBefore ? h("small", {}, ` · ${t("{n} before tracking", { n: F.int(g.roundsBefore) })}`) : null)),
     g.notes ? row(t("Notes"), h("span", { class: "gn-notes" }, g.notes)) : null);
+
+  // picture of the gun left of the facts: the first photo, else a quiet placeholder (tap = add a photo for editors)
+  const hero = h("figure", { class: "gn-gunhero" }, icon("gun", { cls: "gn-gunheroico" }));
+  if (g.photos[0]) photo(app, g.photos[0], photoUrls).then((url) => { if (url) hero.replaceChildren(h("img", { src: url, alt: t("Photo of {name}", { name: gunName(g) }) })); });
+  else hero.append(h("figcaption", {}, t("No photos")));
 
   const accs = Object.values(book.accessories).filter((a) => a.gunId === g.id).sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name));
   const photos = h("div", { class: "gn-photos" });
@@ -131,7 +138,7 @@ function detail(app, g, photoUrls) {
         btn(t(g.archived ? "Restore" : "Archive"), () => app.act(() => app.update((d) => { d.guns[g.id].archived = !g.archived; }, g.archived ? "Gun restored from archive" : "Gun archived")), { variant: "ghost", cls: "gn-small" }),
         btn(t("Delete"), () => deleteGun(app, g), { iconName: "trash", variant: "ghost", cls: "gn-small" })) : null),
     m.due ? h("div", { class: "m-notice", "data-level": "warn", role: "status" }, t("Service due: {n} rounds since the last service (interval {i}).", { n: F.int(m.since), i: F.int(m.interval) })) : null,
-    h("section", { class: "gn-card gn-pane" }, h("h3", { class: "m-section-title" }, t("Details")), facts),
+    h("section", { class: "gn-card gn-pane" }, h("h3", { class: "m-section-title" }, t("Details")), h("div", { class: "gn-factsgrid" }, hero, facts)),
     serviceSection(app, g),
     gunSessions(app, g),
     h("section", { class: "gn-card gn-pane" }, h("h3", { class: "m-section-title" }, t("Photos")),
@@ -236,11 +243,12 @@ export function guardedNotes(value) {
 
 function gunForm(app, g) {
   const isNew = !g;
-  const v = g || { maker: "", model: "", caliber: "", kind: "pistol", serial: "", acquired: "", permit: "", disciplines: [], notes: "", roundsBefore: 0, serviceInterval: 0 };
+  const v = g || { maker: "", model: "", caliber: "", kind: "pistol", action: "", serial: "", acquired: "", permit: "", disciplines: [], notes: "", roundsBefore: 0, serviceInterval: 0 };
   const maker = input(v.maker, { maxlength: 60, "data-autofocus": "" });
   const model = input(v.model, { maxlength: 80 });
   const caliber = input(v.caliber, { maxlength: 30, list: "gn-calibers" });
   let kind = v.kind;
+  const action = select(GUN_ACTIONS.map(([k, l]) => [k, t(l)]), v.action || "", () => {}, t("Action"));
   const serial = input(v.serial, { maxlength: 40 });
   const acquired = input(v.acquired, { type: "date", max: todayIso() });
   const permit = input(v.permit, { maxlength: 80, placeholder: t("e.g. WBK no., position") });
@@ -255,6 +263,7 @@ function gunForm(app, g) {
     h("datalist", { id: "gn-disciplines" }, known.map((c) => h("option", { value: c }))),
     h("div", { class: "gn-formgrid" }, field(t("Maker"), maker), field(t("Model"), model), field(t("Caliber"), caliber)),
     field(t("Kind"), seg(GUN_KINDS.map(([k, l]) => [k, t(l)]), kind, (x) => { kind = x; }, t("Kind"))),
+    field(t("Action"), action, t("Used to suggest disciplines.")),
     h("div", { class: "gn-formgrid" },
       field(t("Serial Number"), serial, t("Hidden in the view until you press Show.")),
       field(t("Acquired"), acquired),
@@ -271,7 +280,7 @@ function gunForm(app, g) {
     if (!maker.value.trim() && !model.value.trim()) { err.textContent = t("Enter a maker or a model."); err.hidden = false; return; }
     if (!notes.check()) return;
     const n = (el) => { const x = parseInt(el.value, 10); return Number.isFinite(x) && x > 0 ? x : 0; };
-    const data = { maker: maker.value.trim(), model: model.value.trim(), caliber: caliber.value.trim(), kind, serial: serial.value.trim(), acquired: acquired.value, permit: permit.value.trim(),
+    const data = { maker: maker.value.trim(), model: model.value.trim(), caliber: caliber.value.trim(), kind, action: action.value, serial: serial.value.trim(), acquired: acquired.value, permit: permit.value.trim(),
       disciplines: [...new Set(disc.value.split(",").map((s) => s.trim()).filter(Boolean))], notes: notes.value.trim(), roundsBefore: n(before), serviceInterval: n(interval) };
     app.act(async () => {
       const id = await app.update((d) => {

@@ -34,4 +34,7 @@
 //
 // 0.4.3  BDS targets from Sporthandbuch Teil Z (2025): Z1, Z2, Z4, Z5, Z8, Z9 (verified now), Z16, Z17
 //        (unverified), Z18, Z19, Z20 (corrected black), Z21.
-export const VERSION = "0.4.3";
+//
+// 0.5.0  Disciplines tab (BDS Sporthandbuch Teil Z Anhang 1): filter "With My Guns" / all, gun ↔ discipline fit
+//        read from the names; gun field "action"; gun picture left of the facts.
+export const VERSION = "0.5.0";

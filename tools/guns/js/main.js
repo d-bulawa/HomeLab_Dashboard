@@ -19,6 +19,7 @@ import { mountAmmo } from "./ui/ammo.js";
 import { mountSessions } from "./ui/sessions.js";
 import { mountStats } from "./ui/stats.js";
 import { mountTargets } from "./ui/targets.js";
+import { mountDisciplines } from "./ui/disciplines.js";
 
 const params = new URLSearchParams(location.search);
 let MOCK = params.get("mock") === "1";     // also true with config.json { "demo": true } (Pages demo)
@@ -112,7 +113,7 @@ async function start() {
     },
   };
 
-  const MOUNTS = { sessions: mountSessions, guns: mountGuns, ammo: mountAmmo, stats: mountStats, targets: mountTargets };
+  const MOUNTS = { sessions: mountSessions, guns: mountGuns, ammo: mountAmmo, stats: mountStats, targets: mountTargets, disciplines: mountDisciplines };
 
   function mount() {
     closePopover({ restoreFocus: false });

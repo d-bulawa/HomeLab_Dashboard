@@ -1,0 +1,1457 @@
+{
+ "$comment": "BDS disciplines and their targets. Names and codes verbatim from the source; gun/caliber/bore/action/sight are READ FROM THE DISCIPLINE NAME by the tool author (KK = rimfire, KW = pistol cartridge in a long gun, b./ü. = up to/over the bore, SL = self-loader, LA = lever action, opt./ZF = optical sight, off./oK = open sight, gK/Diopter = aperture), not stated as rules in the source. Groups (code with xx) hold many single disciplines that are listed in other parts of the Sporthandbuch.",
+ "source": "BDS Sporthandbuch Teil Z (Zielscheiben), Anhang 1 'Welche Scheibe gehört zu welcher Disziplin/Wertungsklasse?', version of the BVA approval of 27.06.2025, ed. 30.06.2025, pages Z-22 to Z-24",
+ "disciplines": [
+  {
+   "code": "10xx / 11xx",
+   "name": "25 m Schießen (Teil Präzision, Teil Intervall/Zeitserie)",
+   "distance": 25,
+   "group": true,
+   "gun": "short",
+   "caliber": "any",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 9",
+     "name": "BDS-Kurzwaffenscheibe",
+     "type": "bds-25m-precision"
+    },
+    {
+     "z": "Z 20",
+     "name": "BDS-25m-Intervallscheibe",
+     "type": "bds-z20-25m-interval"
+    }
+   ]
+  },
+  {
+   "code": "20xx",
+   "name": "25 m Präzisionsschießen Büchse",
+   "distance": 25,
+   "group": true,
+   "gun": "long",
+   "caliber": "any",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 21",
+     "name": "BDS-25m-Präzisionsscheibe / Büchse",
+     "type": "bds-z21-25m-precision-rifle"
+    },
+    {
+     "z": "Z 9",
+     "name": "BDS-Kurzwaffenscheibe (Spiegel)",
+     "type": "bds-25m-precision"
+    }
+   ]
+  },
+  {
+   "code": "12xx",
+   "name": "Mehrdistanzschießen",
+   "distance": null,
+   "group": true,
+   "gun": "short",
+   "caliber": "any",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 9",
+     "name": "BDS-Kurzwaffenscheibe",
+     "type": "bds-25m-precision"
+    }
+   ]
+  },
+  {
+   "code": "48xx",
+   "name": "Mehrdistanzschießen Büchse",
+   "distance": null,
+   "group": true,
+   "gun": "long",
+   "caliber": "any",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 9",
+     "name": "BDS-Kurzwaffenscheibe (Spiegel) / Z 21",
+     "type": "bds-25m-precision"
+    }
+   ]
+  },
+  {
+   "code": "45xx",
+   "name": "Mehrdistanzschießen Flinte",
+   "distance": null,
+   "group": true,
+   "gun": "shotgun",
+   "caliber": "any",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 10",
+     "name": "BDS-Speed-Scheibe",
+     "type": null
+    }
+   ]
+  },
+  {
+   "code": "14xx / 43xx / 46xx",
+   "name": "25 m Speed-Schießen",
+   "distance": 25,
+   "group": true,
+   "gun": "any",
+   "caliber": "any",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 10",
+     "name": "BDS-Speed-Scheibe",
+     "type": null
+    }
+   ]
+  },
+  {
+   "code": "2101",
+   "name": "50 m Präz. SG SL KW off. Vis.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "pistol",
+   "bore": null,
+   "action": "semi",
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "2102",
+   "name": "50 m Präz. SG SL KK opt. Vis.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": "semi",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 2",
+     "name": "BDS-50m-ZF-Scheibe",
+     "type": "bds-z2-50m-scope"
+    }
+   ]
+  },
+  {
+   "code": "2103",
+   "name": "50 m Präz. LA KW off. Vis.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "pistol",
+   "bore": null,
+   "action": "lever",
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "2104",
+   "name": "50 m Präz. LA KK off. Vis.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": "lever",
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "2105",
+   "name": "50 m Präz. DSG oK KK",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": null,
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "2106",
+   "name": "50 m Präz. DSG gK und Diopter KK",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": null,
+   "sight": "aperture",
+   "targets": [
+    {
+     "z": "Z 3",
+     "name": "ISSF-50m-Scheibe",
+     "type": "issf-50m-rifle"
+    }
+   ]
+  },
+  {
+   "code": "2107",
+   "name": "50 m Präz. MSG KK",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 3",
+     "name": "ISSF-50m-Scheibe",
+     "type": "issf-50m-rifle"
+    }
+   ]
+  },
+  {
+   "code": "2108",
+   "name": "50 m Präz. PSG KK",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 2",
+     "name": "BDS-50m-ZF-Scheibe",
+     "type": "bds-z2-50m-scope"
+    }
+   ]
+  },
+  {
+   "code": "2109",
+   "name": "50 m Präz. Freie Klasse FSG",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "any",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "2110",
+   "name": "50 m Präz. SG SL KW opt. Vis.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "pistol",
+   "bore": null,
+   "action": "semi",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "2111",
+   "name": "50 m Präz. LA KW opt. Vis.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "pistol",
+   "bore": null,
+   "action": "lever",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "2112",
+   "name": "50 m Präz. SG SL KK off. Vis.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": "semi",
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "2113",
+   "name": "50 m Präz. ZG 50 KK",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": null,
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 18",
+     "name": "BDS-PG-Scheibe",
+     "type": "bds-z18-pg"
+    }
+   ]
+  },
+  {
+   "code": "2114",
+   "name": "50 m Präz. LA KK opt. Vis.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": "lever",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "2115",
+   "name": "50 m Präz. ZG 50 KW",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "pistol",
+   "bore": null,
+   "action": null,
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 2",
+     "name": "BDS-50m-ZF-Scheibe",
+     "type": "bds-z2-50m-scope"
+    }
+   ]
+  },
+  {
+   "code": "2116",
+   "name": "50 m Präz. PG KK LV",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 18",
+     "name": "BDS-PG-Scheibe",
+     "type": "bds-z18-pg"
+    }
+   ]
+  },
+  {
+   "code": "2117",
+   "name": "50 m Präz. PG KK HV",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 18",
+     "name": "BDS-PG-Scheibe",
+     "type": "bds-z18-pg"
+    }
+   ]
+  },
+  {
+   "code": "2301",
+   "name": "50 m Zeit. SG SL KW off. Vis.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "pistol",
+   "bore": null,
+   "action": "semi",
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "2302",
+   "name": "50 m Zeit. SG SL KK opt. Vis.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": "semi",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 2",
+     "name": "BDS-50m-ZF-Scheibe",
+     "type": "bds-z2-50m-scope"
+    }
+   ]
+  },
+  {
+   "code": "2310",
+   "name": "50 m Zeit. SG SL KW opt. Vis.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "pistol",
+   "bore": null,
+   "action": "semi",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "2312",
+   "name": "50 m Zeit. SG SL KK off. Vis.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": "semi",
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "2401",
+   "name": "50 m Fertigkeit SG SL KW off. Vis.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "pistol",
+   "bore": null,
+   "action": "semi",
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "2402",
+   "name": "50 m Fertigkeit SG SL KK opt. Vis.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": "semi",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 2",
+     "name": "BDS-50m-ZF-Scheibe",
+     "type": "bds-z2-50m-scope"
+    }
+   ]
+  },
+  {
+   "code": "2410",
+   "name": "50 m Fertigkeit SG SL KW opt. Vis.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "pistol",
+   "bore": null,
+   "action": "semi",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 2",
+     "name": "BDS-50m-ZF-Scheibe",
+     "type": "bds-z2-50m-scope"
+    }
+   ]
+  },
+  {
+   "code": "2412",
+   "name": "50 m Fertigkeit SG SL KK off. Vis.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": "semi",
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "2602",
+   "name": "50 m Symbolscheibe SG SL KK opt.V.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": "semi",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 6",
+     "name": "BDS-Symbolscheibe",
+     "type": null
+    }
+   ]
+  },
+  {
+   "code": "2610",
+   "name": "50 m Symbolscheibe SG SL KW opt.V.",
+   "distance": 50,
+   "group": false,
+   "gun": "long",
+   "caliber": "pistol",
+   "bore": null,
+   "action": "semi",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 6",
+     "name": "BDS-Symbolscheibe",
+     "type": null
+    }
+   ]
+  },
+  {
+   "code": "3101",
+   "name": "100 m Präz. MSG",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "3102",
+   "name": "100 m Präz. PSG",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 4",
+     "name": "BDS-100m-ZF-Scheibe",
+     "type": "bds-z4-100m-scope"
+    }
+   ]
+  },
+  {
+   "code": "3103",
+   "name": "100 m Präz. Jagdgewehr b. 6,4 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "max": 6.4
+   },
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "3104",
+   "name": "100 m Präz. Jagdgewehr ü. 6,4 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "over": 6.4
+   },
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "3105",
+   "name": "100 m Präz. Unterhebelrepetierer",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": null,
+   "action": "lever",
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 5",
+     "name": "ISSF-100m-Scheibe",
+     "type": "bds-z5-issf-100m"
+    }
+   ]
+  },
+  {
+   "code": "3106",
+   "name": "100 m Präz. DSG oK",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": null,
+   "action": null,
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 5",
+     "name": "ISSF-100m-Scheibe",
+     "type": "bds-z5-issf-100m"
+    }
+   ]
+  },
+  {
+   "code": "3107",
+   "name": "100 m Präz. DSG gK und Diopter",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": null,
+   "action": null,
+   "sight": "aperture",
+   "targets": [
+    {
+     "z": "Z 5",
+     "name": "ISSF-100m-Scheibe",
+     "type": "bds-z5-issf-100m"
+    }
+   ]
+  },
+  {
+   "code": "3109",
+   "name": "100 m Präz. DSG Selbstlader oK",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": null,
+   "action": "semi",
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 5",
+     "name": "ISSF-100m-Scheibe",
+     "type": "bds-z5-issf-100m"
+    }
+   ]
+  },
+  {
+   "code": "3110",
+   "name": "100 m Präz. DSG Selbstlader gK+Dio",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": null,
+   "action": "semi",
+   "sight": "aperture",
+   "targets": [
+    {
+     "z": "Z 5",
+     "name": "ISSF-100m-Scheibe",
+     "type": "bds-z5-issf-100m"
+    }
+   ]
+  },
+  {
+   "code": "3108",
+   "name": "100 m Präz. Präzisionsgewehr b. 7 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "max": 7.0
+   },
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 18",
+     "name": "BDS-PG-Scheibe",
+     "type": "bds-z18-pg"
+    }
+   ]
+  },
+  {
+   "code": "3119",
+   "name": "100 m Präz. Präzisionsgewehr ü. 7 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "over": 7.0
+   },
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 18",
+     "name": "BDS-PG-Scheibe",
+     "type": "bds-z18-pg"
+    }
+   ]
+  },
+  {
+   "code": "3111",
+   "name": "100 m Präz. DSG ZF",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": null,
+   "action": null,
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "3114",
+   "name": "100 m Präz. SG SL opt. Vis. b. 6,4 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "max": 6.4
+   },
+   "action": "semi",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "3115",
+   "name": "100 m Präz. SG SL opt. Vis. ü. 6,4 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "over": 6.4
+   },
+   "action": "semi",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "3112",
+   "name": "100 m Präz. SG SL off. Vis. b. 6,4 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "max": 6.4
+   },
+   "action": "semi",
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 5",
+     "name": "ISSF-100m-Scheibe",
+     "type": "bds-z5-issf-100m"
+    }
+   ]
+  },
+  {
+   "code": "3113",
+   "name": "100 m Präz. SG SL off. Vis. ü. 6,4 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "over": 6.4
+   },
+   "action": "semi",
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 5",
+     "name": "ISSF-100m-Scheibe",
+     "type": "bds-z5-issf-100m"
+    }
+   ]
+  },
+  {
+   "code": "3118",
+   "name": "100 m Präz. ZF-Gewehr 100 b. 7 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "max": 7.0
+   },
+   "action": null,
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 2",
+     "name": "BDS-50m-ZF-Scheibe",
+     "type": "bds-z2-50m-scope"
+    }
+   ]
+  },
+  {
+   "code": "3117",
+   "name": "100 m Präz. ZF-Gewehr 100 ü. 7 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "over": 7.0
+   },
+   "action": null,
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 2",
+     "name": "BDS-50m-ZF-Scheibe",
+     "type": "bds-z2-50m-scope"
+    }
+   ]
+  },
+  {
+   "code": "3123",
+   "name": "100 m Präz. ZF-Gewehr Selbstlader",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": null,
+   "action": "semi",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 2",
+     "name": "BDS-50m-ZF-Scheibe",
+     "type": "bds-z2-50m-scope"
+    }
+   ]
+  },
+  {
+   "code": "3124",
+   "name": "100 m Präz. ZF-Gewehr Kleinkaliber",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "rimfire",
+   "bore": null,
+   "action": null,
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 2",
+     "name": "BDS-50m-ZF-Scheibe",
+     "type": "bds-z2-50m-scope"
+    }
+   ]
+  },
+  {
+   "code": "3311",
+   "name": "100 m Zeit. DSG Selbstlader off./geschl.Vis.",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": null,
+   "action": "semi",
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 5",
+     "name": "ISSF-100m-Scheibe",
+     "type": "bds-z5-issf-100m"
+    }
+   ]
+  },
+  {
+   "code": "3312",
+   "name": "100 m Zeit. SG SL off. Vis. b. 6,4 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "max": 6.4
+   },
+   "action": "semi",
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 5",
+     "name": "ISSF-100m-Scheibe",
+     "type": "bds-z5-issf-100m"
+    }
+   ]
+  },
+  {
+   "code": "3313",
+   "name": "100 m Zeit. SG SL off. Vis. ü. 6,4 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "over": 6.4
+   },
+   "action": "semi",
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 5",
+     "name": "ISSF-100m-Scheibe",
+     "type": "bds-z5-issf-100m"
+    }
+   ]
+  },
+  {
+   "code": "3314",
+   "name": "100 m Zeit. SG SL opt. Vis. b. 6,4 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "max": 6.4
+   },
+   "action": "semi",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "3315",
+   "name": "100 m Zeit. SG SL opt. Vis. ü. 6,4 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "over": 6.4
+   },
+   "action": "semi",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 1",
+     "name": "BDS-100m-Scheibe",
+     "type": "bds-z1-100m"
+    }
+   ]
+  },
+  {
+   "code": "3412",
+   "name": "100 m Fertigkeit SG SL b. 6,4 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "max": 6.4
+   },
+   "action": "semi",
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 5",
+     "name": "ISSF-100m-Scheibe",
+     "type": "bds-z5-issf-100m"
+    }
+   ]
+  },
+  {
+   "code": "3413",
+   "name": "100 m Fertigkeit SG SL ü. 6,4 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "over": 6.4
+   },
+   "action": "semi",
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 5",
+     "name": "ISSF-100m-Scheibe",
+     "type": "bds-z5-issf-100m"
+    }
+   ]
+  },
+  {
+   "code": "3416",
+   "name": "100 m Fertigkeit ZF-Gewehr SL b. 6,4 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "max": 6.4
+   },
+   "action": "semi",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 4",
+     "name": "BDS-100m-ZF-Scheibe",
+     "type": "bds-z4-100m-scope"
+    }
+   ]
+  },
+  {
+   "code": "3420",
+   "name": "100 m Fertigkeit ZF-Gewehr SL ü. 6,4 mm",
+   "distance": 100,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "over": 6.4
+   },
+   "action": "semi",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 4",
+     "name": "BDS-100m-ZF-Scheibe",
+     "type": "bds-z4-100m-scope"
+    }
+   ]
+  },
+  {
+   "code": "4101",
+   "name": "300 m Präz. MSG",
+   "distance": 300,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 7",
+     "name": "ISSF-300m-Scheibe",
+     "type": "issf-300m-rifle"
+    }
+   ]
+  },
+  {
+   "code": "4102",
+   "name": "300 m Präz. DSG oK",
+   "distance": 300,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": null,
+   "action": null,
+   "sight": "open",
+   "targets": [
+    {
+     "z": "Z 7",
+     "name": "ISSF-300m-Scheibe",
+     "type": "issf-300m-rifle"
+    }
+   ]
+  },
+  {
+   "code": "4103",
+   "name": "300 m Präz. DSG gK und Diopter",
+   "distance": 300,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": null,
+   "action": null,
+   "sight": "aperture",
+   "targets": [
+    {
+     "z": "Z 7",
+     "name": "ISSF-300m-Scheibe",
+     "type": "issf-300m-rifle"
+    }
+   ]
+  },
+  {
+   "code": "4105",
+   "name": "300 m Präz. Hochleistungsgewehr",
+   "distance": 300,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 8",
+     "name": "BDS-300m-ZF-Scheibe",
+     "type": "bds-z8-300m-scope"
+    }
+   ]
+  },
+  {
+   "code": "4106",
+   "name": "300 m Präz. ZF-Gewehr SL",
+   "distance": 300,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": null,
+   "action": "semi",
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 8",
+     "name": "BDS-300m-ZF-Scheibe",
+     "type": "bds-z8-300m-scope"
+    }
+   ]
+  },
+  {
+   "code": "4110",
+   "name": "300 m Präz. ZF Gewehr 300 b. 7 mm",
+   "distance": 300,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "max": 7.0
+   },
+   "action": null,
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 8",
+     "name": "BDS-300m-ZF-Scheibe",
+     "type": "bds-z8-300m-scope"
+    }
+   ]
+  },
+  {
+   "code": "4107",
+   "name": "300 m Präz. ZF Gewehr 300 ü. 7 mm",
+   "distance": 300,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "over": 7.0
+   },
+   "action": null,
+   "sight": "optical",
+   "targets": [
+    {
+     "z": "Z 8",
+     "name": "BDS-300m-ZF-Scheibe",
+     "type": "bds-z8-300m-scope"
+    }
+   ]
+  },
+  {
+   "code": "4108",
+   "name": "300 m Präz. Präzisionsgewehr b. 7 mm",
+   "distance": 300,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "max": 7.0
+   },
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 19",
+     "name": "BDS-300m-PG-Scheibe",
+     "type": "bds-z19-300m-pg"
+    }
+   ]
+  },
+  {
+   "code": "4109",
+   "name": "300 m Präz. Präzisionsgewehr ü. 7 mm",
+   "distance": 300,
+   "group": false,
+   "gun": "long",
+   "caliber": "centrefire",
+   "bore": {
+    "over": 7.0
+   },
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 19",
+     "name": "BDS-300m-PG-Scheibe",
+     "type": "bds-z19-300m-pg"
+    }
+   ]
+  },
+  {
+   "code": "9xxx",
+   "name": "Westernschießen",
+   "distance": null,
+   "group": true,
+   "gun": "any",
+   "caliber": "any",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 11",
+     "name": "BDS-Western-Scheibe",
+     "type": null
+    }
+   ]
+  },
+  {
+   "code": "75xx",
+   "name": "10 m Präz. Luftgewehr",
+   "distance": 10,
+   "group": true,
+   "gun": "air",
+   "caliber": "any",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 13",
+     "name": "ISSF-Luftgewehr-Scheibe 10 m",
+     "type": "issf-10m-air-rifle"
+    }
+   ]
+  },
+  {
+   "code": "73xx",
+   "name": "10 m Präz. Luftpistole",
+   "distance": 10,
+   "group": true,
+   "gun": "air",
+   "caliber": "any",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 14",
+     "name": "ISSF-Luftpistolen-Scheibe 10 m",
+     "type": "issf-10m-air-pistol"
+    }
+   ]
+  },
+  {
+   "code": "74xx",
+   "name": "10 m Speed Luftpistole",
+   "distance": 10,
+   "group": true,
+   "gun": "air",
+   "caliber": "any",
+   "bore": null,
+   "action": null,
+   "sight": null,
+   "targets": [
+    {
+     "z": "Z 15",
+     "name": "BDS-Speed-Scheibe klein",
+     "type": null
+    }
+   ]
+  }
+ ],
+ "training": [
+  {
+   "text": "Training von 100-m-Disziplinen auf 50 m: statt ISSF-100m-Scheibe (Z 5) die 50m-Ordonnanzscheibe (Z 17)",
+   "from": "Z 5",
+   "to": {
+    "z": "Z 17",
+    "name": "50m-Ordonnanzscheibe",
+    "type": "bds-z17-50m-service-rifle"
+   }
+  },
+  {
+   "text": "Training von 100-m-Disziplinen auf 50 m: statt BDS-100m-ZF-Scheibe (Z 4) die BDS-50m-ZF-Scheibe (Z 2)",
+   "from": "Z 4",
+   "to": {
+    "z": "Z 2",
+    "name": "BDS-50m-ZF-Scheibe",
+    "type": "bds-z2-50m-scope"
+   }
+  },
+  {
+   "text": "Training von 100-m-Disziplinen auf 50 m: statt BDS-100m-Scheibe (Z 1) die ISSF-50m-Scheibe (Z 3)",
+   "from": "Z 1",
+   "to": {
+    "z": "Z 3",
+    "name": "ISSF-50m-Scheibe",
+    "type": "issf-50m-rifle"
+   }
+  },
+  {
+   "text": "Training von 300-m-Disziplinen auf 100 m: statt ISSF-300m-Scheibe (Z 7) die ISSF-300m-Scheibe klein (Z 16)",
+   "from": "Z 7",
+   "to": {
+    "z": "Z 16",
+    "name": "ISSF-300m-Scheibe klein",
+    "type": "bds-z16-issf-300m-small"
+   }
+  },
+  {
+   "text": "Training von 300-m-Disziplinen auf 100 m: statt BDS-300m-ZF-Scheibe (Z 8) die BDS-50m-ZF-Scheibe (Z 2)",
+   "from": "Z 8",
+   "to": {
+    "z": "Z 2",
+    "name": "BDS-50m-ZF-Scheibe",
+    "type": "bds-z2-50m-scope"
+   }
+  }
+ ]
+}
