@@ -225,5 +225,6 @@ export function heatGrid(hits, cell) {
 export function markRings(type) {
   const list = ringsOf(type).map((g) => ({ value: g.value, r: g.r, label: "ring" }));
   if (type.black) list.push({ value: null, r: type.black.d / 2, label: "black" });
+  if (type.black?.inner) list.push({ value: null, r: type.black.inner / 2, label: "black-inner" });
   return list.sort((a, b) => b.r - a.r);
 }

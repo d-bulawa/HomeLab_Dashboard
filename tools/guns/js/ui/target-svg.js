@@ -19,17 +19,20 @@ function drawFace(type, half, { numbers = true } = {}) {
   const g = s("g", { class: "m-target-face" });
   const rings = ringsOf(type);
   const blackR = type.black ? type.black.d / 2 : 0;
+  const blackIn = type.black?.inner ? type.black.inner / 2 : 0;          // BDS: black ring, paper inside
+  const inBlack = (r) => r < blackR && r >= blackIn;
   g.append(s("rect", { class: "m-target-paper", x: -half, y: -half, width: 2 * half, height: 2 * half }));
   if (blackR) g.append(s("circle", { class: "m-target-black", r: blackR }));
+  if (blackIn) g.append(s("circle", { class: "m-target-paper", r: blackIn }));
   const lines = [...rings.map((x) => x.r), ...(type.innerTen ? [type.innerTen / 2] : [])];
-  for (const r of lines) g.append(s("circle", { class: "m-target-line", r, "data-in-black": r < blackR || null }));
+  for (const r of lines) g.append(s("circle", { class: "m-target-line", r, "data-in-black": inBlack(r) || null }));
   if (numbers) {
     const fs = Math.max(rings[rings.length - 1].r / 26, 0.8);
     rings.forEach((x, i) => {
       if (i === 0) return;
       const mid = (rings[i - 1].r + x.r) / 2;
       if (x.r - rings[i - 1].r < fs * 1.1) return;
-      for (const [cx, cy] of [[mid, 0], [-mid, 0], [0, -mid], [0, mid]]) g.append(s("text", { class: "m-target-num", x: cx, y: cy, "font-size": fs, "text-anchor": "middle", "dominant-baseline": "central", "data-in-black": mid < blackR || null }, String(x.value)));
+      for (const [cx, cy] of [[mid, 0], [-mid, 0], [0, -mid], [0, mid]]) g.append(s("text", { class: "m-target-num", x: cx, y: cy, "font-size": fs, "text-anchor": "middle", "dominant-baseline": "central", "data-in-black": inBlack(mid) || null }, String(x.value)));
     });
   }
   return g;
@@ -47,8 +50,7 @@ export function targetSvg(type, o = {}) {
     const ph = o.photoHalf || half;
     svg.append(s("image", { class: "m-target-photo", href: o.photo, x: -ph, y: -ph, width: 2 * ph, height: 2 * ph, preserveAspectRatio: "none", "data-show": o.showPhoto ? "" : null }));
     const over = drawFace(type, half, { numbers: false });
-    over.querySelector(".m-target-paper").remove();
-    over.querySelector(".m-target-black")?.remove();
+    over.querySelectorAll(".m-target-paper, .m-target-black").forEach((el) => el.remove());
     over.setAttribute("class", "m-target-face m-target-overlay");
     svg.append(over);
   }

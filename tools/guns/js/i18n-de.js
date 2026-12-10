@@ -223,4 +223,5 @@ export const DE = {
   "Bottom Right": "Unten rechts",
   "Bottom Left": "Unten links",
   "This file is not a photo": "Diese Datei ist kein Foto",
+  "the inner edge of the black": "dem inneren Rand des Spiegels", "Inner Edge of the Black": "Innerer Rand des Spiegels",
 };

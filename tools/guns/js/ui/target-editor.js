@@ -175,7 +175,7 @@ export function openEditor(app, root, types, { target = null, sessionId = "", on
         ctx.font = `700 ${15 * k}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(i + 1), p.x, p.y + k);
       });
       const names = POINT_NAMES[st.mode];
-      const where = st.mode === "ring" ? (rings[st.ringIdx].label === "black" ? t("the edge of the black") : t("ring {n}", { n: rings[st.ringIdx].value })) : t("the sheet");
+      const where = st.mode === "ring" ? (rings[st.ringIdx].label === "black" ? t("the edge of the black") : rings[st.ringIdx].label === "black-inner" ? t("the inner edge of the black") : t("ring {n}", { n: rings[st.ringIdx].value })) : t("the sheet");
       prompt.textContent = st.points.length < 4
         ? t("Tap point {n} of 4: {name} of {where}.", { n: st.points.length + 1, name: t(names[st.points.length]), where })
         : H ? t("Check that the drawn rings sit on the printed rings. Drag a point to correct it.") : t("These points do not work: reset and tap them again.");
@@ -207,7 +207,7 @@ export function openEditor(app, root, types, { target = null, sessionId = "", on
     const ui = h("div", { class: "gn-mark" },
       h("div", { class: "gn-markbar" },
         seg([["ring", t("Ring")], ["corners", t("Sheet Corners")]], st.mode, (v) => { st.mode = v; st.points = []; render(); }, t("Mark By")),
-        st.mode === "ring" ? select(rings.map((r, i) => [i, r.label === "black" ? t("Edge of the Black") : t("Ring {n}", { n: r.value })]), st.ringIdx, (v) => { st.ringIdx = Number(v); paint(); }, t("Ring to Mark")) : null,
+        st.mode === "ring" ? select(rings.map((r, i) => [i, r.label === "black" ? t("Edge of the Black") : r.label === "black-inner" ? t("Inner Edge of the Black") : t("Ring {n}", { n: r.value })]), st.ringIdx, (v) => { st.ringIdx = Number(v); paint(); }, t("Ring to Mark")) : null,
         btn(t("Reset"), () => { st.points = []; paint(); }, { iconName: "undo", variant: "ghost", cls: "gn-small" })),
       sheetBox, prompt,
       h("div", { class: "gn-markwrap" }, canvas),

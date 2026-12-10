@@ -15,7 +15,8 @@ const P25 = load("issf-25m-precision");
 const AR = load("issf-10m-air-rifle");
 const G = 9.65;
 // 10 hits: inner ten, in the black, on the black edge (100 mm), on a ring line (r 125), on white paper
-const HITS = [{ x: 3, y: -4 }, { x: -30, y: 22 }, { x: 55, y: -10 }, { x: 0, y: 100 }, { x: -88, y: -60 }, { x: 125, y: 0 },
+// (not on the axes: the printed ring numbers sit there and are masked)
+const HITS = [{ x: 3, y: -4 }, { x: -30, y: 22 }, { x: 55, y: -10 }, { x: 70.7, y: 70.7 }, { x: -88, y: -60 }, { x: 88.4, y: -88.4 },
   { x: 140, y: 120 }, { x: -170, y: 40 }, { x: 20, y: -190 }, { x: -60, y: -140 }];
 const report = (name, m, res) => console.log(`# ${name}: recall ${m.recall.toFixed(2)} precision ${m.precision.toFixed(2)} error ${m.meanErr.toFixed(2)} mm, unsure ${res.unsure} ${res.reasons.join(",")}`);
 
@@ -73,4 +74,22 @@ test("the shot count is compared: fewer holes than shots fired → unsure with r
   const { img, fr } = renderTarget(P25, HITS.slice(0, 5), G, { half: 260, size: 800, noise: 0.015 });
   const res = detectHits(img, fr, P25, G, { expected: 10 });
   assert.ok(res.reasons.includes("count"));
+});
+
+test("printed ring numbers are not suggested, white holes on paper (white backing) are found", () => {
+  const { img, fr } = renderTarget(P25, HITS, G, { half: 260, size: 800, noise: 0.015, digits: true, holeWhite: 0.98, seed: 4 });
+  const res = detectHits(img, fr, P25, G);
+  const m = match(res.hits, HITS, G);
+  report("digits + white backing", m, res);
+  assert.ok(m.recall >= 0.9 && m.precision >= 0.9, JSON.stringify(m));
+});
+
+test("BDS target with a black ring and paper inside: holes in both paper zones and in the black", async () => {
+  const BDS = JSON.parse(fs.readFileSync(path.join(DIR, "bds-25m-precision.json"), "utf8"));
+  const hits = [{ x: 2, y: 3 }, { x: -20, y: -30 }, { x: 60, y: 20 }, { x: -70, y: 50 }, { x: 130, y: -40 }, { x: -45, y: 15 }];
+  const { img, fr } = renderTarget(BDS, hits, 11.5, { half: 260, size: 800, noise: 0.015, digits: true, holeWhite: 0.98, holeBlack: 0.98, seed: 8 });
+  const res = detectHits(img, fr, BDS, 11.5);
+  const m = match(res.hits, hits, 11.5);
+  report("bds black ring", m, res);
+  assert.ok(m.recall >= 0.9 && m.precision >= 0.9, JSON.stringify(m));
 });

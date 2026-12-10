@@ -23,4 +23,9 @@
 //        browser → hits by tap/drag, series; automatic suggestions on request (zone-aware, ring-line mask,
 //        overlapping holes split, optional empty-target reference, "unsure" asks to check). Photos are never
 //        stored or uploaded. Heat-map overlay. New design-system pieces m-target-*.
-export const VERSION = "0.4.0";
+//
+// 0.4.1  Hit suggestions tuned on Dennis' real target photos: holes count lighter or darker than their zone
+//        (white or dark backing), printed ring numbers masked, mean without the holes (no halo), ring-line
+//        arcs and the photo edge ignored, round torn holes no longer split. New type BDS precision target
+//        (black ring with paper inside; unverified).
+export const VERSION = "0.4.1";

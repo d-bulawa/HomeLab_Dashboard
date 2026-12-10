@@ -13,20 +13,24 @@ const gauss = (r) => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.P
  * Grey target in the frame (half mm, size px). hits [{x, y}] mm. Paper 0.88, black 0.1, lines 0.2 on white /
  * 0.75 in the black, holes show the backing (0.35 on white, 0.55 in the black: lighter than the black).
  */
-export function renderTarget(type, hits, gauge, { half, size, shadow = 0, noise = 0.02, seed = 7, holeWhite = 0.35, holeBlack = 0.55, paper = 0.88, lineW = 0.4 } = {}) {
+export function renderTarget(type, hits, gauge, { half, size, shadow = 0, noise = 0.02, seed = 7, holeWhite = 0.35, holeBlack = 0.55, paper = 0.88, lineW = 0.4, digits = false } = {}) {
   const fr = frame(half, size);
   const r = rng(seed);
   const rings = ringsOf(type).map((g) => g.r);
   const blackR = type.black ? type.black.d / 2 : 0;
+  const blackIn = type.black?.inner ? type.black.inner / 2 : 0;
+  // printed numbers: a block of strokes on the four axes in the middle of each ring band
+  const marks = !digits ? [] : rings.slice(1).flatMap((R, i) => { const m = (R + rings[i]) / 2, hgt = (R - rings[i]) * 0.5; return [[m, 0], [-m, 0], [0, m], [0, -m]].map(([x, y]) => ({ x, y, hw: hgt * 0.3, hh: hgt / 2 })); });
   const holes = hits.map((p) => ({ ...p, rad: (gauge / 2) * (0.9 + 0.1 * r()) }));
   const px1 = 1 / fr.ppm;
   const img = new Float32Array(size * size);
   for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
     const { x, y } = fr.toMm(px + 0.5, py + 0.5);
     const d = Math.hypot(x, y);
-    const inBlack = d < blackR;
+    const inBlack = d < blackR && d >= blackIn;
     let v = inBlack ? 0.1 : paper;
-    if (blackR) { const c = Math.min(1, Math.max(0, 0.5 + (blackR - d) / px1)); v = paper * (1 - c) + 0.1 * c; }
+    if (blackR) { const c = Math.min(1, Math.max(0, 0.5 + (blackR - d) / px1)) * (blackIn ? Math.min(1, Math.max(0, 0.5 + (d - blackIn) / px1)) : 1); v = paper * (1 - c) + 0.1 * c; }
+    for (const k of marks) if (Math.abs(x - k.x) < k.hw && Math.abs(y - k.y) < k.hh && (Math.abs(x - k.x) > k.hw * 0.5 || Math.abs(y - k.y) > k.hh * 0.7)) v = inBlack ? 0.8 : 0.15;
     for (const R of rings) {
       const cov = Math.max(0, Math.min(1, (lineW / 2 + px1 / 2 - Math.abs(d - R)) / px1));
       if (cov > 0) v = v * (1 - cov) + (inBlack ? 0.75 : 0.2) * cov;
