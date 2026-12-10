@@ -28,7 +28,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-vis
 .hm-main { flex: 1 1 auto; min-height: 0; padding: 0 var(--space-8) var(--space-6); display: flex; }
 .hm-stage { position: relative; flex: 1 1 auto; min-height: 0; }
 .hm-view { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, var(--surface), var(--plan-ground)); touch-action: none; outline: none; }
-.hm-view:focus-visible { box-shadow: var(--shadow-soft), inset 0 0 0 2px var(--accent); }
+.hm-view:focus-visible { outline-offset: -2px; }
 .hm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
 .hm-view[data-moving] .hm-canvas { cursor: grabbing; }
 .hm-plan2d { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
@@ -48,6 +48,81 @@ button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-vis
 .hm-empty { margin: auto; max-width: 460px; padding: var(--space-8); }
 .hm-emptytitle { margin: 0; font: 700 20px/1.25 var(--font-sans); }
 .hm-emptytext { margin: 0; font: 500 13.5px/1.5 var(--font-sans); color: var(--text-2); }
+
+/* ── profile form ── */
+.hm-form { display: flex; flex-direction: column; gap: 6px; }
+.hm-pfield { padding: 0 12px; }
+.hm-endrow { display: flex; justify-content: flex-end; padding: 6px 12px 4px; }
+.hm-editbtn[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+
+/* ── editor ── */
+.hm-editor { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-5); }
+.hm-edstage { position: relative; min-height: 0; }
+.hm-edcanvas { position: absolute; inset: 0; overflow: hidden; border-radius: var(--radius-xl); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-soft);
+  background-image: radial-gradient(var(--line) 1.2px, transparent 1.4px); background-size: 22px 22px; outline: none; }
+.hm-edcanvas:focus-visible { outline-offset: -2px; }
+.hm-edsvg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; cursor: crosshair; }
+.hm-edcanvas[data-tool="select"] .hm-edsvg { cursor: default; }
+.hm-edcanvas[data-tool="move"] .hm-edsvg { cursor: move; }
+.hm-edtools { position: absolute; left: var(--space-4); right: var(--space-4); top: var(--space-4); z-index: 2; padding: 6px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-soft); gap: 4px; }
+.hm-edtools .m-chip { height: 32px; padding: 0 11px; }
+.hm-edtools .m-chip svg { width: 16px; height: 16px; stroke-width: 1.9; }
+.hm-edtools .m-btn { height: 34px; padding: 0 14px; font-size: 12.5px; }
+.hm-edtools .m-btn:disabled { opacity: .5; cursor: default; }
+.hm-edsave { margin-left: auto; }
+.hm-edsep { width: 1px; height: 22px; margin: 0 4px; background: var(--line); }
+.hm-edhint { position: absolute; left: var(--space-5); right: var(--space-5); bottom: 64px; z-index: 2; margin: 0; pointer-events: none; text-shadow: 0 0 6px var(--surface); }
+.hm-edbottom { position: absolute; left: var(--space-4); right: var(--space-4); bottom: var(--space-4); z-index: 2; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hm-edbottom .m-floors button { min-height: 32px; font-size: 12px; }
+.hm-edsnapopt { display: inline-flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--shadow-soft); font: 600 12px/1 var(--font-sans); color: var(--text-2); }
+.hm-edsnapopt .m-select { height: 30px; width: auto; font-size: 12px; }
+.hm-edbottom > .m-chip { background: var(--surface); box-shadow: var(--shadow-soft); }
+.hm-edbottom > .m-chip[aria-pressed="true"] { background: var(--accent-soft); box-shadow: var(--shadow-soft), inset 0 0 0 1.5px var(--accent); }
+.hm-ico-sm { width: 14px; height: 14px; }
+.hm-edside { padding: var(--space-5); gap: var(--space-4); overflow-y: auto; min-height: 0; }
+.hm-edside:hover { border-color: var(--line); }
+.hm-edtitle { margin: 0; font: 700 17px/1.25 var(--font-sans); }
+.hm-edgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: var(--space-3); }
+.hm-edrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.hm-edshell { align-self: flex-start; box-shadow: inset 0 0 0 1px var(--line); }
+.hm-edpdf { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); background: var(--surface-2); }
+.hm-range { width: 100%; accent-color: var(--accent); }
+.hm-eddanger { color: var(--text-2); align-self: flex-start; }
+.hm-eddanger[data-armed] { color: var(--alert); box-shadow: inset 0 0 0 1.5px var(--alert); }
+.hm-edtints { display: flex; flex-wrap: wrap; gap: 6px; }
+.hm-edtint { width: 30px; height: 30px; border: 0; border-radius: var(--radius-sm); background: var(--plan-floor); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
+.hm-edtint[data-tint="1"] { background: var(--chart-1); } .hm-edtint[data-tint="2"] { background: var(--chart-2); } .hm-edtint[data-tint="3"] { background: var(--chart-3); }
+.hm-edtint[data-tint="4"] { background: var(--chart-4); } .hm-edtint[data-tint="5"] { background: var(--chart-5); } .hm-edtint[data-tint="6"] { background: var(--chart-6); }
+.hm-edtint[data-tint="7"] { background: var(--chart-7); }
+.hm-edtint[aria-checked="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+
+/* editor drawing (SVG, plan metres; strokes that should stay thin do not scale) */
+.hm-edplan { pointer-events: none; }
+.hm-edghost { stroke: var(--text-2); opacity: .22; stroke-linecap: square; }
+.hm-edroom { fill: var(--plan-floor); fill-opacity: .55; stroke: none; }
+.hm-edroom[data-tint="1"] { fill: var(--chart-1); } .hm-edroom[data-tint="2"] { fill: var(--chart-2); } .hm-edroom[data-tint="3"] { fill: var(--chart-3); }
+.hm-edroom[data-tint="4"] { fill: var(--chart-4); } .hm-edroom[data-tint="5"] { fill: var(--chart-5); } .hm-edroom[data-tint="6"] { fill: var(--chart-6); }
+.hm-edroom[data-tint="7"] { fill: var(--chart-7); }
+.hm-edroom:not([data-tint="0"]) { fill-opacity: .28; }
+.hm-edroom[data-sel] { stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-dasharray: 6 4; }
+.hm-edroomname { fill: var(--text); font-family: var(--font-sans); font-weight: 650; text-anchor: middle; dominant-baseline: middle; pointer-events: none; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.hm-edwall { stroke: var(--plan-wall-cut); stroke-linecap: square; }
+.hm-edwall[data-sel] { stroke: var(--accent); }
+.hm-edopen { stroke-linecap: butt; }
+.hm-eddoor, .hm-edpassage { stroke: var(--surface); }
+.hm-edwindow { stroke: var(--chart-7); }
+.hm-edopen[data-sel] { stroke: var(--accent); }
+.hm-edhandle { fill: var(--surface); stroke: var(--accent); stroke-width: 2.5; vector-effect: non-scaling-stroke; cursor: grab; }
+.hm-edproposal { stroke: var(--accent); stroke-opacity: .55; stroke-dasharray: .12 .08; stroke-linecap: butt; }
+.hm-eddraft { fill: none; stroke: var(--accent); stroke-opacity: .7; stroke-linejoin: miter; }
+.hm-eddraftroom { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-dasharray: 5 4; }
+.hm-eddot { fill: var(--accent); }
+.hm-edlen { fill: var(--accent-text); font-family: var(--font-sans); font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.hm-edcal { stroke: var(--chart-3); stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-dasharray: 8 4; }
+.hm-edcaldot { fill: var(--chart-3); stroke: var(--surface); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.hm-edsnap { fill: none; stroke: var(--text-2); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.hm-edsnap[data-kind="corner"], .hm-edsnap[data-kind="wall"] { stroke: var(--accent); stroke-width: 2.5; }
+.hm-edsnap[data-kind="ortho"] { stroke: var(--chart-3); }
 
 /* ── popovers ── */
 .hm-pop { position: absolute; z-index: 80; overflow-y: auto; overscroll-behavior: contain; max-height: calc(100vh - 24px); }
@@ -78,4 +153,13 @@ button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-vis
   .hm-floorpanel .m-floors button { border-radius: var(--radius-pill); }
   .hm-toggles { flex-direction: row; }
   .hm-zoom { right: 10px; bottom: auto; top: 10px; }
+  .hm-editor { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 0; }
+  .hm-edcanvas { border-radius: 0; border-left: 0; border-right: 0; }
+  .hm-edtools { left: 8px; right: 8px; top: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .hm-edtlabel { display: none; }
+  .hm-edhint { bottom: 58px; left: 12px; right: 12px; font-size: 10.5px; }
+  .hm-edbottom { left: 8px; right: 8px; bottom: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .hm-edbottom .m-floors { flex: none; }
+  .hm-edsnapopt, .hm-edbottom > .m-chip { flex: none; }
+  .hm-edside { max-height: 38vh; border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding: var(--space-4); }
 }

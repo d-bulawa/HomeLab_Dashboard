@@ -6,7 +6,8 @@ import { t } from "../i18n.js";
 
 export function floorPanel(app) {
   const { house, state } = app;
-  const floors = [...house.floors].reverse();
+  // shell floors (not ours) are only context: they show with "All Floors" and below the chosen floor
+  const floors = [...house.floors].filter((f) => !f.shell).reverse();
   const pick = (id) => app.setFloor(id);
   const list = h("div", { class: "m-floors", role: "radiogroup", "aria-label": t("Floor") },
     [["all", t("All Floors")], ...floors.map((f) => [f.id, t(f.name)])].map(([id, label]) =>

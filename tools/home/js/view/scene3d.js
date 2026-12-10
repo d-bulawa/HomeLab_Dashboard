@@ -104,7 +104,8 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
   /** One merged, vertex-coloured mesh for all wall boxes of a floor (few draw calls). */
   function wallMesh(floor, ghost) {
     const pos = [], nor = [], col = [];
-    const side = new THREE.Color(colors.wall), top = new THREE.Color(colors.wallCut);
+    // a shell floor (not lived in) is one neutral colour, without the dark cut on top
+    const side = new THREE.Color(floor.shell ? colors.shell : colors.wall), top = new THREE.Color(floor.shell ? colors.shell : colors.wallCut);
     const box = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
     const bp = box.getAttribute("position"), bn = box.getAttribute("normal");
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), v = new THREE.Vector3(), n = new THREE.Vector3();
@@ -168,7 +169,7 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
       slab.position.set(b.cx, floor.elevation - 0.1 - 0.005, b.cy);
       out.push(slab);
     }
-    for (const r of floor.rooms) {
+    for (const r of floor.shell ? [] : floor.rooms) {
       const shape = new THREE.Shape(r.polygon.map(([x, y]) => new THREE.Vector2(x, y)));
       const g = new THREE.ShapeGeometry(shape);
       g.rotateX(Math.PI / 2);              // shape xy → world xz (plan y → +z)

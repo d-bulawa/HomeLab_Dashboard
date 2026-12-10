@@ -23,6 +23,7 @@ export function palette() {
     wall: css("--plan-wall"),
     wallCut: css("--plan-wall-cut"),
     roof: css("--plan-roof"),
+    shell: mix(css("--plan-wall"), css("--plan-ground"), dark ? 0.35 : 0.45),
     glass: css("--chart-7"),
     accent: css("--accent"),
     tints: [1, 2, 3, 4, 5, 6, 7].map((i) => mix(floor, css(`--chart-${i}`), dark ? 0.32 : 0.26)),

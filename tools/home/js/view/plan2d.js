@@ -16,8 +16,9 @@ export function createPlan2D(host, { onFrame } = {}) {
   let view = { scale: 40, ox: 0, oy: 0 };
 
   function pickFloor(vis) {
-    const solid = house.floors.filter((f) => vis.get(f.id) === "solid");
-    return solid.length === 1 ? solid[0] : house.floors[0] || null;
+    const solid = house.floors.filter((f) => vis.get(f.id) === "solid" && !f.shell);
+    const living = house.floors.filter((f) => !f.shell);
+    return solid.length === 1 ? solid[0] : living[0] || house.floors[0] || null;
   }
 
   function draw() {

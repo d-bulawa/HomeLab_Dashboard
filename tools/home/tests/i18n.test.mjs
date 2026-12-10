@@ -21,6 +21,12 @@ function strings() {
     for (const m of src.matchAll(new RegExp(String.raw`\btn\([^,]+,\s*` + S + String.raw`\s*,\s*` + S, "g"))) { out.add(m[1]); out.add(m[2]); }
   });
   walk(root);
+  // strings that reach t() through tables: the editor's TOOLS and HINT, main.js LOAD_ERRORS
+  for (const f of ["editor/editor.js", "main.js"]) {
+    const src = fs.readFileSync(path.join(root, f), "utf8");
+    for (const m of src.matchAll(/\["\w+", "([^"]+)", "\w+"\]/g)) out.add(m[1]);
+    for (const m of src.matchAll(/^\s+\w+: "([^"]+)",$/gm)) out.add(m[1]);
+  }
   out.add(SAMPLE_HOUSE.name);
   for (const f of SAMPLE_HOUSE.floors) { out.add(f.name); for (const r of f.rooms) out.add(r.name); }
   return out;

@@ -1,12 +1,16 @@
 // House data model (pure, unit tested). One document per house:
 // {
 //   v: 1, name,
-//   floors: [{ id, name, elevation (m above ground, top of the floor), height (floor to floor),
+//   floors: [{ id, name, elevation (m above ground, top of the floor), height (floor to floor), shell (only
+//              the outer walls as context, e.g. a floor of the house that is not ours: no rooms, no devices),
 //              wallHeight, walls: [{ id, a: [x, y], b: [x, y], thickness, height? }],
 //              openings: [{ id, wall, kind: "door" | "window" | "passage", offset, width, height, sill }],
 //              rooms: [{ id, name, polygon: [[x, y], …], tint (0 none, 1–7 chart colour) }],
-//              roof?: { kind: "gable", axis: "x" | "y", rise, overhang } }],
-//   devices: [{ id, entity, floor, at: [x, y], z (m above the floor), icon, label }]
+//              roof?: { kind: "gable", axis: "x" | "y", rise, overhang },
+//              plan?: { file, name, width, height (px), scale (m/px), origin: [x, y] (plan metres of the
+//                       picture's top-left corner), rotation (rad), opacity, ratio?, renderScale? } }],
+//   devices: [{ id, entity, floor, at: [x, y], z (m above the floor), icon, label }],
+//   files: { [id]: { id, name, type } }   (plan pictures stored in the backend)
 // }
 // Plan metres, x right, y down. Openings: offset = centre in metres from the wall's point a.
 
@@ -35,7 +39,11 @@ export function normalizeHouse(raw) {
       at: pt(d?.at) || [0, 0], z: num(d?.z, 1.2), icon: d?.icon ? String(d.icon) : "", label: d?.label ? String(d.label) : "",
     }))
     .filter((d) => d.entity && floorIds.has(d.floor));
-  return { v: MODEL_VERSION, name: String(src.name || "Home"), floors: floors.sort((a, b) => a.elevation - b.elevation), devices };
+  const files = {};
+  for (const [id, f] of Object.entries(src.files && typeof src.files === "object" ? src.files : {})) {
+    if (/^[a-f0-9]{32}$/.test(id) || /^m[\w-]+$/.test(id)) files[id] = { id, name: String(f?.name || "plan"), type: String(f?.type || "") };
+  }
+  return { schema: 1, v: MODEL_VERSION, name: String(src.name || "Home"), floors: floors.sort((a, b) => a.elevation - b.elevation), devices, files };
 }
 
 function normalizeFloor(f, i) {
@@ -64,8 +72,17 @@ function normalizeFloor(f, i) {
   const roof = f?.roof && f.roof.kind === "gable"
     ? { kind: "gable", axis: f.roof.axis === "y" ? "y" : "x", rise: Math.max(0.2, num(f.roof.rise, 2.5)), overhang: Math.max(0, num(f.roof.overhang, 0.3)) }
     : null;
-  return { id: String(f?.id || `f${i + 1}`), name: String(f?.name || `Floor ${i + 1}`), elevation: num(f?.elevation, i * height), height, wallHeight, walls, openings, rooms, roof };
+  const pl = f?.plan;
+  const plan = pl && typeof pl === "object" && pl.file
+    ? { file: String(pl.file), name: String(pl.name || ""), width: num(pl.width, 0), height: num(pl.height, 0), scale: Math.max(1e-5, num(pl.scale, 0.01)),
+        origin: pt(pl.origin) || [0, 0], rotation: num(pl.rotation, 0), opacity: Math.max(0.05, Math.min(1, num(pl.opacity, 0.6))),
+        ratio: pl.ratio == null ? null : num(pl.ratio, null), renderScale: pl.renderScale == null ? null : num(pl.renderScale, null) }
+    : null;
+  return { id: String(f?.id || `f${i + 1}`), name: String(f?.name || `Floor ${i + 1}`), elevation: num(f?.elevation, i * height), height, wallHeight, shell: f?.shell === true, walls, openings, rooms, roof, plan };
 }
+
+/** Floors one can pick and place devices on (not the shell floors). */
+export const livingFloors = (house) => house.floors.filter((f) => !f.shell);
 
 export const wallHeightOf = (floor, wall) => wall.height ?? floor.wallHeight;
 export const openingsOf = (floor, wallId) => floor.openings.filter((o) => o.wall === wallId);
@@ -97,7 +114,8 @@ export function roomAt(floor, p, pointIn) {
 /**
  * Which floors are drawn, and how, for a floor selection.
  * sel = "all" → every floor solid. sel = floor id → that floor solid, floors below as context (ghost),
- * floors above hidden unless showAbove (then ghost). Returns Map floorId → "solid" | "ghost" | "hidden".
+ * floors above hidden unless showAbove (then ghost). A shell floor below stays solid: it is the base the
+ * chosen floor stands on. Returns Map floorId → "solid" | "ghost" | "hidden".
  */
 export function floorVisibility(house, sel, { showAbove = false } = {}) {
   const out = new Map();
@@ -105,7 +123,7 @@ export function floorVisibility(house, sel, { showAbove = false } = {}) {
   const cur = house.floors.find((f) => f.id === sel);
   for (const f of house.floors) {
     if (f.id === sel) out.set(f.id, "solid");
-    else if (f.elevation < cur.elevation) out.set(f.id, "ghost");
+    else if (f.elevation < cur.elevation) out.set(f.id, f.shell ? "solid" : "ghost");
     else out.set(f.id, showAbove ? "ghost" : "hidden");
   }
   return out;

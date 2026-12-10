@@ -125,7 +125,7 @@ test("normalizeHouse: defaults, dangling references and clamped openings", () =>
   assert.deepEqual(f.rooms.map((r) => r.name), ["Y"]);
   assert.deepEqual(h.devices.map((d) => d.entity), ["light.x"]);
   assert.equal(h.devices[0].z, 1.2);
-  assert.deepEqual(normalizeHouse(null), { v: 1, name: "Home", floors: [], devices: [] });
+  assert.deepEqual(normalizeHouse(null), { schema: 1, v: 1, name: "Home", floors: [], devices: [], files: {} });
 });
 
 test("sample house: valid, rooms inside the footprint, every opening kept", () => {
@@ -149,4 +149,8 @@ test("floorVisibility: all, one floor, upper floors as ghost", () => {
   assert.deepEqual(Object.fromEntries(floorVisibility(h, "uf")), { gf: "ghost", uf: "solid", at: "hidden" });
   assert.deepEqual(Object.fromEntries(floorVisibility(h, "uf", { showAbove: true })), { gf: "ghost", uf: "solid", at: "ghost" });
   assert.deepEqual([...floorVisibility(h, "nope").values()], ["solid", "solid", "solid"]);
+  // a shell floor (not lived in) below the chosen floor stays solid as its base
+  const s = normalizeHouse({ ...SAMPLE_HOUSE, floors: SAMPLE_HOUSE.floors.map((f) => (f.id === "gf" ? { ...f, shell: true } : f)) });
+  assert.equal(s.floors[0].shell, true);
+  assert.deepEqual(Object.fromEntries(floorVisibility(s, "at")), { gf: "solid", uf: "ghost", at: "solid" });
 });

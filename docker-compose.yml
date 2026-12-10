@@ -46,7 +46,8 @@ services:
   # Gateway (Caddy): ein Port für Dashboard und Music Assistant. /ma/… geht an
   # MA_UPSTREAM (Music Assistant, auch WebSocket), /pdf/… an STIRLING_UPSTREAM (PDF-Backend
   # des PDF Editors, nur wenn das Profil "pdf" läuft), /music-api/… an das Datei-Backend von Mace
-  # Music (Profil "music"), /guns-api/… an das Backend von Mace Guns, alles andere an Homepage. Damit reicht
+  # Music (Profil "music"), /guns-api/… an das Backend von Mace Guns, /home-api/… an das von Mace Home,
+  # alles andere an Homepage. Damit reicht
   # für HTTPS ein einziges `tailscale serve` auf GATEWAY_PORT, und der Music Player nimmt
   # als Adresse einfach "/ma", der PDF Editor "/pdf". Nur im LAN/VPN; Music Assistant verlangt weiter sein Token.
   gateway:
@@ -59,6 +60,7 @@ services:
       - STIRLING_UPSTREAM=${STIRLING_UPSTREAM:-stirling-pdf:8080}
       - MUSIC_API_UPSTREAM=${MUSIC_API_UPSTREAM:-music-api:8790}
       - GUNS_API_UPSTREAM=${GUNS_API_UPSTREAM:-guns-api:8791}
+      - HOME_API_UPSTREAM=${HOME_API_UPSTREAM:-home-api:8792}
     ports:
       - "${GATEWAY_PORT:-3080}:80"
     volumes:
@@ -178,6 +180,44 @@ services:
     volumes:
       - ./money-api:/app:ro
       - ./money-data:/data
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:          # nur für den Start: Datenordner übernehmen, dann Rechte abgeben
+      - CHOWN
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  # Mace Home: Backend für Grundriss, Wände und Geräte-Platzierungen (tools/home/). Dasselbe server.mjs
+  # wie family-api mit MACE_COLLECTION=home, eigener Port und Datenordner ./home-data (house.json,
+  # files/ = Planbilder, backups/, changes.jsonl). Sensibel (Aufbau, Zugänge): nur im LAN/VPN.
+  # Das Tool erreicht es über den Gateway-Pfad /home-api (gleicher Ursprung, kein CORS nötig).
+  home-api:
+    image: node:22-alpine
+    container_name: home-api
+    working_dir: /app
+    command: ["node", "server.mjs"]
+    environment:
+      - TZ=${TZ:-Europe/Berlin}
+      - MACE_COLLECTION=home
+      - HOME_UID=${PUID:-1000}
+      - HOME_GID=${PGID:-1000}
+      - HOME_PORT=8792
+      - HOME_DATA_DIR=/data
+      - HOME_ALLOWED_ORIGINS=${HOME_ALLOWED_ORIGINS:-http://localhost:3000}
+      - HOME_AUTH=${HOME_AUTH:-homeassistant}
+      - HOME_PASSWORD=${HOME_PASSWORD:-}
+      - HOME_HA_URL=${HOME_HA_URL:-}
+      - HOME_HA_USERS=${HOME_HA_USERS:-}
+      - HOME_MAX_FILE_MB=${HOME_MAX_FILE_MB:-15}
+    ports:
+      - "${HOME_API_PORT:-8792}:8792"
+    volumes:
+      - ./family-api:/app:ro
+      - ./home-data:/data
     read_only: true
     cap_drop:
       - ALL
