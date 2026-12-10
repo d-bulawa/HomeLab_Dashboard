@@ -95,3 +95,47 @@ test("rights mirror and helpers", () => {
   assert.equal(addDays("2026-02-27", 2), "2026-03-01");
   assert.equal(daysBetween("2026-01-01", "2026-03-01"), 59);
 });
+
+// ── stage 2: sessions ──
+import { putSession, sessionParts, seriesTotal, seriesAverage, bookingOf, lastDefaults, usedValues } from "../js/model/sessions.js";
+
+test("session books its ammunition out and counts the rounds of the gun", () => {
+  const b = book();
+  let n = 0; const nb = () => `b_s${++n}`;
+  const s = { id: "s_1", date: "2026-03-05", kind: "training", gunId: "g_a", ammoId: "m_a", shots: 60, series: [92, 94.5, 91, 95] };
+  putSession(b, s, nb);
+  assert.equal(stockOf(b, "m_a"), 1345 - 60);
+  assert.equal(roundsOf(b, "g_a"), 560);
+  assert.equal(bookingOf(b, "s_1").qty, 60);
+  putSession(b, { ...s, shots: 40 }, nb);                                     // change: same booking, new amount
+  assert.equal(Object.values(b.bookings).filter((x) => x.sessionId === "s_1").length, 1);
+  assert.equal(stockOf(b, "m_a"), 1345 - 40);
+  putSession(b, { ...s, shots: 40, ammoId: "m_b" }, nb);                      // other ammunition: moves the booking
+  assert.equal(stockOf(b, "m_a"), 1345); assert.equal(stockOf(b, "m_b"), -40);
+  putSession(b, { ...s, shots: 40, ammoId: "" }, nb);                         // no ammunition: booking gone
+  assert.equal(bookingOf(b, "s_1"), null);
+  assert.equal(roundsOf(b, "g_a"), 540);                                      // rounds still count
+  putSession(b, { ...s, shots: 0 }, nb);
+  assert.equal(bookingOf(b, "s_1"), null);
+  assert.equal(seriesTotal(s), 372.5); assert.equal(seriesAverage(s), 93.13);
+  assert.equal(seriesTotal({ series: [] }), null);
+});
+
+test("removing a session takes its booking and targets with it", () => {
+  const b = book();
+  b.targets = { t_1: { id: "t_1", sessionId: "s_1" }, t_2: { id: "t_2", sessionId: "s_2" } };
+  putSession(b, { id: "s_1", date: "2026-03-05", gunId: "g_a", ammoId: "m_a", shots: 10, series: [] }, () => "b_x1");
+  const parts = sessionParts(b, "s_1");
+  assert.deepEqual(parts, [["bookings", "b_x1"], ["targets", "t_1"], ["sessions", "s_1"]]);
+});
+
+test("defaults for a new session come from the last one with that gun", () => {
+  const b = book();
+  b.guns.g_a = { ...b.guns.g_a, caliber: "9 mm Luger", disciplines: ["25 m Precision"], archived: false };
+  let d = lastDefaults(b);
+  assert.deepEqual([d.gunId, d.discipline, d.ammoId], ["g_a", "25 m Precision", "m_a"]);      // ammo by caliber
+  b.sessions = { s_1: { id: "s_1", date: "2026-03-01", gunId: "g_a", ammoId: "m_a", shots: 30, venue: "Club A", discipline: "Pistol 1" }, s_2: { id: "s_2", date: "2026-03-08", gunId: "g_a", ammoId: "m_a", shots: 40, venue: "Club B", discipline: "Pistol 1" } };
+  d = lastDefaults(b, "g_a");
+  assert.deepEqual([d.venue, d.discipline, d.shots], ["Club B", "Pistol 1", 40]);
+  assert.deepEqual(usedValues(b, "venue"), ["Club B", "Club A"]);
+});

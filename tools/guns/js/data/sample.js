@@ -26,5 +26,21 @@ export function sampleBook() {
     b_sample0004: { id: "b_sample0004", ammoId: "m_sample0002", date: d(150), kind: "purchase", qty: 200, cents: 21000, sessionId: "", note: "" },
     b_sample0005: { id: "b_sample0005", ammoId: "m_sample0001", date: d(100), kind: "use", qty: 150, cents: 0, sessionId: "", note: "" },
   };
-  return { guns, accessories, ammo, bookings, sessions: {}, targets: {} };
+  // sessions with their use bookings (as putSession would make them)
+  const sessions = {};
+  const plan = [
+    [3, "training", "g_sample0001", "m_sample0001", "BDS 25 m Precision", 30, [88, 91, 90], "Sample Club Range"],
+    [10, "training", "g_sample0002", "m_sample0002", "BDS 100 m Rifle", 20, [92.4, 94.1], "Sample Club Range"],
+    [17, "competition", "g_sample0001", "m_sample0001", "BDS Pistol 1", 40, [86, 89, 92, 90], "District Range"],
+    [31, "training", "g_sample0001", "m_sample0001", "BDS 25 m Precision", 30, [85, 87, 89], "Sample Club Range"],
+    [45, "training", "g_sample0002", "m_sample0002", "BDS 100 m Rifle", 20, [90.8, 91.5], "Sample Club Range"],
+    [52, "training", "g_sample0001", "m_sample0001", "BDS 25 m Precision", 40, [84, 86, 88, 85], "Sample Club Range"],
+  ];
+  plan.forEach(([ago, kind, gunId, ammoId, discipline, shots, series, venue], i) => {
+    const id = `s_sample000${i + 1}`;
+    sessions[id] = { id, date: d(ago), kind, venue, gunId, ammoId, discipline, shots, series, weather: i % 2 ? "Sunny, light wind" : "", notes: "",
+      organizer: kind === "competition" ? "Sample District" : "", event: kind === "competition" ? "District Championship" : "", place: kind === "competition" ? 4 : null, field: kind === "competition" ? 23 : null };
+    bookings[`b_samples00${i + 1}`] = { id: `b_samples00${i + 1}`, ammoId, date: d(ago), kind: "use", qty: shots, cents: 0, sessionId: id, note: "" };
+  });
+  return { guns, accessories, ammo, bookings, sessions, targets: {} };
 }

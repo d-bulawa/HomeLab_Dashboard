@@ -40,6 +40,31 @@ async function run(viewport, tag, extra = "") {
 try {
   // ── phone, writer ──
   let { ctx, page } = await run({ width: 390, height: 844 }, "phone");
+  // sessions (start tab): add one at the range, ammunition goes down, the gun's rounds go up
+  await page.getByRole("heading", { name: /Sessions/ }).waitFor();
+  await shot(page, "phone-sessions");
+  await page.locator(".gn-tabbar").getByRole("button", { name: "Ammo" }).click();
+  const stockOf = async (name) => Number((await page.getByRole("button", { name }).locator(".gn-stock b").textContent()).replace(/\D/g, ""));
+  const stock0 = await stockOf(/Kestrel/);
+  await page.locator(".gn-tabbar").getByRole("button", { name: "Guns" }).click();
+  const rounds0 = Number((await page.getByRole("button", { name: /Nordwerk/ }).locator(".gn-rounds").textContent()).replace(/\D/g, ""));
+  await page.locator(".gn-tabbar").getByRole("button", { name: "Sessions" }).click();
+  await page.locator(".gn-fab").click();
+  const ss = page.getByRole("dialog", { name: "Add Session" });
+  await ss.getByLabel("Gun").selectOption({ label: "Nordwerk NP 9 Sport · 9 mm Luger" });
+  await ss.getByRole("button", { name: "30", exact: true }).click();
+  await ss.getByLabel("Series 1").fill("91");
+  await ss.getByRole("button", { name: "Add Series" }).click();
+  await ss.getByLabel("Series 2").fill("93,5");
+  await ss.getByText("Total 184.5 · 2 series").waitFor();
+  await shot(page, "phone-add-session");
+  await ss.getByRole("button", { name: "Save Session" }).click();
+  await page.getByText("Session saved").waitFor();
+  await shot(page, "phone-session-detail");
+  await page.locator(".gn-tabbar").getByRole("button", { name: "Ammo" }).click();
+  assert.equal(await stockOf(/Kestrel/), stock0 - 30, "session books the ammunition out");
+  await page.locator(".gn-tabbar").getByRole("button", { name: "Guns" }).click();
+  assert.equal(Number((await page.getByRole("button", { name: /Nordwerk/ }).locator(".gn-rounds").textContent()).replace(/\D/g, "")), rounds0 + 30, "rounds counted");
   await page.getByRole("button", { name: /Nordwerk NP 9 Sport/ }).click();
   await page.getByText("••••••••").waitFor();
   assert.equal(await page.getByText("NW-000000-X").count(), 0, "serial hidden by default");
@@ -93,6 +118,8 @@ try {
   await page.reload();
   await page.getByText("Nur Lesen").first().waitFor();
   assert.equal(await page.getByRole("button", { name: "Waffe hinzufügen" }).count(), 0, "no add button for readers");
+  await shot(page, "desktop-de-sessions");
+  await page.locator(".gn-tabs").getByRole("button", { name: "Waffen" }).click();
   await page.getByRole("button", { name: /Falkner/ }).click();
   assert.equal(await page.getByRole("button", { name: "Bearbeiten", exact: true }).count(), 0, "no edit for readers");
   await shot(page, "desktop-de-readonly");
@@ -102,6 +129,7 @@ try {
   ({ ctx, page } = await run({ width: 1280, height: 860 }, "desktop-dark"));
   await page.evaluate(() => { localStorage.setItem("theme-mode", "dark"); localStorage.setItem("np-lang", "en"); });
   await page.reload();
+  await page.locator(".gn-tabs").getByRole("button", { name: "Guns" }).click();
   await page.getByRole("button", { name: /Nordwerk/ }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await shot(page, "desktop-dark-edit");

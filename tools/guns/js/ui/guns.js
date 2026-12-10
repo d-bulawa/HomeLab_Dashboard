@@ -9,6 +9,8 @@ import { mentionsStorage, maskSerial } from "../model/privacy.js";
 import { todayIso } from "../model/dates.js";
 import * as F from "./fmt.js";
 import { t, tn } from "../i18n.js";
+import { sessionForm } from "./sessions.js";
+import { sortedSessions, seriesTotal } from "../model/sessions.js";
 
 export const GUN_KINDS = [["pistol", "Pistol"], ["revolver", "Revolver"], ["rifle", "Rifle"], ["shotgun", "Shotgun"], ["air", "Air Gun"], ["other", "Other"]];
 export const ACC_KINDS = [["sight", "Sight"], ["optic", "Optic"], ["magazine", "Magazine"], ["suppressor", "Suppressor (Note)"], ["cleaning", "Cleaning Kit"], ["case", "Case"], ["other", "Other"]];
@@ -128,6 +130,7 @@ function detail(app, g, photoUrls) {
         btn(t("Delete"), () => deleteGun(app, g), { iconName: "trash", variant: "ghost", cls: "gn-small" })) : null),
     m.due ? h("div", { class: "m-notice", "data-level": "warn", role: "status" }, t("Service due: {n} rounds since the last service (interval {i}).", { n: F.int(m.since), i: F.int(m.interval) })) : null,
     h("section", { class: "gn-card gn-pane" }, h("h3", { class: "m-section-title" }, t("Details")), facts),
+    gunSessions(app, g),
     h("section", { class: "gn-card gn-pane" }, h("h3", { class: "m-section-title" }, t("Photos")),
       g.photos.length || app.writable ? photos : h("p", { class: "m-hint" }, t("No photos")),
       app.writable ? h("p", { class: "m-hint" }, t("Photos are made small on this device and lose their location and camera data before upload.")) : null),
@@ -137,6 +140,19 @@ function detail(app, g, photoUrls) {
 }
 
 const row = (k, v) => [h("dt", {}, k), h("dd", {}, v)];
+
+/** The last sessions with this gun, and "Add Session" with the gun preset. */
+function gunSessions(app, g) {
+  const list = sortedSessions(app.book).filter((s) => s.gunId === g.id);
+  return h("section", { class: "gn-card gn-pane" },
+    h("h3", { class: "m-section-title" }, tn(list.length, "{n} session", "{n} sessions"), app.writable && !g.archived ? btn(t("Add Session"), () => sessionForm(app, null, { gunId: g.id }), { iconName: "plus", variant: "ghost", cls: "gn-small" }) : null),
+    list.length ? h("ul", { class: "gn-list" }, list.slice(0, 5).map((s) => {
+      const tot = seriesTotal(s);
+      return h("li", { class: "gn-li" }, h("button", { type: "button", class: "gn-lirow", onclick: () => { app.open("sessions", s.id); app.setTab("sessions"); } },
+        h("span", { class: "gn-litext" }, h("b", {}, s.discipline || F.date(s.date)), h("span", { class: "gn-meta" }, [F.date(s.date), s.venue].filter(Boolean).join(" · "))),
+        h("span", { class: "gn-sessnums" }, tot != null ? h("b", {}, F.dec(tot, tot % 1 ? 1 : 0)) : null, h("span", {}, tn(s.shots, "{n} shot", "{n} shots")))));
+    })) : h("p", { class: "m-hint" }, t("No sessions with this gun yet")));
+}
 
 function accRow(app, a) {
   return h("li", { class: "gn-li" },

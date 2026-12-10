@@ -67,4 +67,18 @@ export const DE = {
   "Booked stock: {n}": "Gebuchter Bestand: {n}", "Booked stock {a}, counted {b}: correction {d}": "Gebucht {a}, gezählt {b}: Korrektur {d}",
   "The stock already matches.": "Der Bestand stimmt bereits.", "Enter the number of rounds you counted.": "Gib die gezählte Schusszahl ein.",
   "Enter a quantity greater than zero.": "Gib eine Menge größer als null ein.", "The price must be an amount like 12,50.": "Der Preis muss ein Betrag wie 12,50 sein.",
+  // sessions (stage 2)
+  "Sessions": "Termine", "{n} session": "{n} Termin", "{n} sessions": "{n} Termine", "Add Session": "Termin erfassen", "Edit Session": "Termin bearbeiten",
+  "{n} shot": "{n} Schuss", "{n} shots": "{n} Schuss", "No sessions with this gun yet": "Noch keine Termine mit dieser Waffe", "No sessions yet": "Noch keine Termine",
+  "Log a training or competition: the shots are booked out of the ammunition and counted for the gun.": "Erfasse ein Training oder einen Wettkampf: Die Schüsse werden von der Munition abgebucht und der Waffe angerechnet.",
+  "Add a gun first, then log your sessions.": "Lege zuerst eine Waffe an, dann erfasse deine Termine.",
+  "Sessions {year}": "Termine {year}", "Shots {year}": "Schüsse {year}", "Competitions": "Wettkämpfe", "Competition": "Wettkampf", "Training": "Training",
+  "Place {n}": "Platz {n}", "Place": "Platz", "All Sessions": "Alle Termine", "Session deleted": "Termin gelöscht", "Session saved": "Termin gespeichert",
+  "Shots": "Schüsse", "Result": "Ergebnis", "Per Series": "Je Serie", "Series": "Serien", "Series {n}": "Serie {n}", "Not booked out": "Nicht abgebucht",
+  "Event": "Veranstaltung", "Organizer": "Veranstalter", "Weather": "Wetter", "e.g. sunny, wind from left": "z. B. sonnig, Wind von links", "Participants": "Teilnehmer",
+  "No booking": "Keine Abbuchung", "Other Calibers": "Andere Kaliber", "Only {n} in stock: the stock will go below zero.": "Nur {n} im Bestand: Der Bestand wird negativ.",
+  "Stock after: {n}": "Bestand danach: {n}", "Shots are not booked out of any ammunition.": "Die Schüsse werden von keiner Munition abgebucht.",
+  "Total {t} · {n} series": "Gesamt {t} · {n} Serien", "Range or Club": "Schießstätte oder Verein", "Discipline": "Disziplin", "Results per Series": "Ergebnis je Serie",
+  "Add Series": "Serie hinzufügen", "Save Session": "Termin speichern", "Choose a gun.": "Wähle eine Waffe.", "Enter the number of shots.": "Gib die Schusszahl ein.",
+  "Each series result must be a number from 0 to 1000.": "Jedes Serienergebnis muss eine Zahl von 0 bis 1000 sein.",
 };

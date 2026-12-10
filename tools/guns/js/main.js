@@ -16,6 +16,7 @@ import { mountHeader, TABS } from "./ui/header.js";
 import { mountStatus } from "./ui/status.js";
 import { mountGuns } from "./ui/guns.js";
 import { mountAmmo } from "./ui/ammo.js";
+import { mountSessions } from "./ui/sessions.js";
 
 const params = new URLSearchParams(location.search);
 const MOCK = params.get("mock") === "1";
@@ -36,7 +37,7 @@ async function start() {
   document.body.append(h("div", { class: "gn-verbadge", "aria-hidden": "true", title: `Mace Guns ${VERSION}` }, `v${VERSION}`));
   const config = await loadConfig();
   const root = document.getElementById("app");
-  const startTab = TABS.some(([id]) => id === params.get("tab")) ? params.get("tab") : "guns";
+  const startTab = TABS.some(([id]) => id === params.get("tab")) ? params.get("tab") : "sessions";
   const store = createStore({ tab: startTab, view: {}, status: "loading", error: "", user: null, role: "read", book: null, version: "0" });
   let backend = MOCK ? new MockBackend({ state: MOCK_STATE, role: params.get("role") || "write" }) : null;
   let views = [];
@@ -108,7 +109,7 @@ async function start() {
     },
   };
 
-  const MOUNTS = { guns: mountGuns, ammo: mountAmmo };
+  const MOUNTS = { sessions: mountSessions, guns: mountGuns, ammo: mountAmmo };
 
   function mount() {
     closePopover({ restoreFocus: false });

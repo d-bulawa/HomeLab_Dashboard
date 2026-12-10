@@ -7,6 +7,7 @@ export const int = (n) => Number(n || 0).toLocaleString(locale(), { maximumFract
 export const dec = (n, digits = 1) => n == null || !Number.isFinite(n) ? "–" : Number(n).toLocaleString(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
 export const date = (iso) => fmtDate(iso, getLang());
 export const shortDate = (iso) => fmtDate(iso, getLang(), { day: "numeric", month: "short" });
+export const monthShort = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), { month: "short" });
 export const month = (ym, style) => monthLabel(ym, getLang(), style);
 /** Parses "12,50" or "12.50" (euros) into cents; null when empty or not a number. */
 export function parseMoney(s) {

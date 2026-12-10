@@ -6,7 +6,7 @@ import { DE } from "../js/i18n-de.js";
 import { uiStrings } from "./i18n-strings.mjs";
 
 const EXTRA = [
-  "Guns", "Ammo",                                                                              // header TABS
+  "Sessions", "Guns", "Ammo",                                                                  // header TABS
   "Pistol", "Revolver", "Rifle", "Shotgun", "Air Gun", "Other",                               // GUN_KINDS
   "Sight", "Optic", "Magazine", "Suppressor (Note)", "Cleaning Kit", "Case",                  // ACC_KINDS
   "Purchase", "Use", "Correction", "Book Purchase", "Book Use", "Count Stock",                // booking kinds and sheet titles
