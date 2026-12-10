@@ -1,5 +1,5 @@
 // Floor choice (m-floors, top floor first like a building section) and the view toggles: upper floors as
-// a ghost, roof. On phones the same control sits in one row at the bottom.
+// a ghost, roof, temperature colours. On phones the same control sits in one row at the bottom.
 
 import { h, icon } from "./dom.js";
 import { t } from "../i18n.js";
@@ -34,6 +34,7 @@ export function floorPanel(app) {
   const chip = (name, label, on, onclick, disabled) => h("button", { type: "button", class: "m-chip", "aria-pressed": String(!!on), onclick, disabled: disabled || null }, icon(name, { cls: "" }), label);
   const toggles = h("div", { class: "hm-toggles" },
     chip("layers", t("Upper Floors"), state.showAbove && hasAbove, () => app.setOption("showAbove", !state.showAbove), !hasAbove || app.flat),
-    hasRoof ? chip("roof", t("Roof"), state.roof, () => app.setOption("roof", !state.roof), app.flat || state.mode === "top" || !roofShown) : null);
+    hasRoof ? chip("roof", t("Roof"), state.roof, () => app.setOption("roof", !state.roof), app.flat || state.mode === "top" || !roofShown) : null,
+    house.devices.length ? chip("temperature", t("Temperature"), state.tempMode, () => app.setOption("tempMode", !state.tempMode)) : null);
   return h("div", { class: "hm-floorpanel" }, list, toggles);
 }

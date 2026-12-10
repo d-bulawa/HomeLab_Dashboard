@@ -63,7 +63,7 @@ async function open(q = "", viewport = { width: 1280, height: 800 }, theme = "li
   return { page, ctx, errors };
 }
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: path.join(shots, `${name}.png`) }); };
-const visibleLabels = (page) => page.$$eval(".m-roomlabel", (els) => els.filter((e) => !e.hidden).map((e) => e.textContent));
+const visibleLabels = (page) => page.$$eval(".m-roomlabel", (els) => els.filter((e) => !e.hidden).map((e) => (e.firstElementChild || e).textContent));
 
 try {
   // 1. WebGL with software rendering
@@ -391,6 +391,57 @@ try {
     check(await page.evaluate(() => window.__hm.app.ha.states.get("cover.kids_blind").attributes.current_position) === 60, "phone: blind position set to 60");
     await shot(page, "phone-control-sheet-de");
     check(errors.length === 0, `no console errors ${errors.join(" | ")}`);
+    await ctx.close();
+  }
+  // 12. rooms: label → room popover, Lights Off, status chips, temperature colours, list view (keyboard)
+  {
+    const { page, ctx, errors } = await open();
+    await page.waitForFunction(() => window.__hm.app.ha?.status === "ready");
+    await page.waitForTimeout(200);
+    const chips = await page.$$eval(".hm-statuschip", (e) => e.map((x) => x.textContent));
+    check(chips.some((c) => c === "2 Windows Open"), `status chip counts open windows (${chips.join(", ")})`);
+    check((await page.$eval('.m-roomlabel[data-interactive]:has-text("Living Room") .m-roomlabel-val', (e) => e.textContent)).includes("21"), "room label shows the temperature");
+    await page.click('.m-roomlabel[data-interactive]:has-text("Living Room")');
+    await page.waitForSelector(".hm-room");
+    check((await page.textContent(".hm-room .hm-rfacts")).includes("1 of 2 lights on"), "room popover shows the facts");
+    await shot(page, "desktop-room");
+    await page.click('.hm-room button:has-text("Lights Off")');
+    await page.waitForFunction(() => window.__hm.app.ha.states.get("light.living_ceiling").state === "off", null, { timeout: 3000 }).catch(() => {});
+    check(await page.evaluate(() => window.__hm.app.ha.states.get("light.living_ceiling").state) === "off", "Lights Off turns the room's lights off");
+    check(!(await page.textContent(".hm-room")).includes("Lights Off"), "the room popover updates (no lights left on)");
+    await page.keyboard.press("Escape");
+    await page.click('.hm-toggles .m-chip:has-text("Temperature")');
+    await page.waitForTimeout(150);
+    await shot(page, "desktop-temperature");
+    // list view
+    await page.click('.hm-viewseg button[data-v="list"]');
+    await page.waitForSelector(".hm-list");
+    const rooms = await page.$$eval(".hm-lroom", (e) => e.length);
+    check(rooms >= 12, `list view shows the rooms (${rooms})`);
+    const sw = '.hm-lroom:has-text("Kitchen") .m-switch[aria-label="Coffee Machine"]';
+    await page.focus(sw);
+    await page.keyboard.press("Space");
+    await page.waitForFunction(() => window.__hm.app.ha.states.get("switch.coffee_machine").state === "on", null, { timeout: 3000 }).catch(() => {});
+    check(await page.evaluate(() => window.__hm.app.ha.states.get("switch.coffee_machine").state) === "on", "list view: Space on a switch toggles the device");
+    await page.waitForTimeout(100);
+    check(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")) === "Coffee Machine", "list view: focus stays on the switch after the update");
+    check(await page.$eval(sw, (e) => e.getAttribute("aria-checked")) === "true", "list view: switch shows HA's new state");
+    await shot(page, "desktop-list");
+    await page.click('.hm-viewseg button[data-v="3d"]');
+    await page.waitForSelector(".hm-view[data-renderer]");
+    check(errors.length === 0, `no console errors ${errors.join(" | ")}`);
+    await ctx.close();
+  }
+  {
+    const { page, ctx, errors } = await open("&gl=0", { width: 390, height: 844 }, "dark");
+    await page.waitForFunction(() => window.__hm.app.ha?.status === "ready");
+    await page.click('.hm-toggles .m-chip:has-text("Temperature")');
+    await page.waitForTimeout(200);
+    await shot(page, "phone-2d-temperature-dark");
+    await page.click('.hm-viewseg button[data-v="list"]');
+    await page.waitForSelector(".hm-list");
+    await shot(page, "phone-list-dark");
+    check(errors.length === 0, `phone 2D/list without errors ${errors.join(" | ")}`);
     await ctx.close();
   }
 } finally {

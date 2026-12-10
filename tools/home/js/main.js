@@ -2,7 +2,7 @@
 // home-api backend), shows it in the viewer (three.js, or the 2D SVG plan when WebGL is missing, lost or
 // ?gl=0) or in the editor, and keeps the HTML overlays (room names, later the device buttons) in place.
 
-import { initLang, initTheme, applyTheme, t, num } from "./i18n.js";
+import { initLang, initTheme, applyTheme, t, num, tn } from "./i18n.js";
 import * as S from "./settings.js";
 import { VERSION } from "./version.js";
 import { normalizeHouse, floorVisibility, roomLabelPoint, livingFloors } from "./model/house.js";
@@ -21,6 +21,8 @@ import { createHaClient } from "./ha/client.js";
 import { createMockHa, mockDevices, stressDevices } from "./ha/mock.js";
 import { createDeviceLayer } from "./ha/devices.js";
 import { openDetails } from "./ui/details.js";
+import { summaries } from "./model/rooms.js";
+import { openRoom, renderList, roomFacts } from "./ui/rooms.js";
 
 const params = new URLSearchParams(location.search);
 const MOCK_PARAM = params.get("mock") === "1";
@@ -65,6 +67,8 @@ async function start() {
     roof: false,
     showAbove: false,
     editing: false,
+    list: S.get("view") === "list",          // the accessible list instead of the plan
+    tempMode: S.get("temp") === "1",          // room floors coloured by temperature
   };
 
   let view = null, overlay = null, headerRef = null, notice = null, panelHost = null, viewHost = null, layer = null, editor = null;
@@ -79,9 +83,17 @@ async function start() {
     get flat() { return !!view && !view.canvas; },
     remount: () => mount(),
     recolor: () => view?.recolor(),
-    setMode(m) { state.mode = m; S.set("view", m); view?.setMode(m); renderPanel(); headerRef?.render(); },
+    setMode(m) {
+      S.set("view", m);
+      if (m === "list" || state.list) { state.list = m === "list"; if (m !== "list") state.mode = m; mount(); return; }
+      state.mode = m; view?.setMode(m); renderPanel(); headerRef?.render();
+    },
     setFloor(id) { state.floor = id; S.set("floor", id); applyHouse(true); renderPanel(); focusFloor(id); },
-    setOption(k, v) { state[k] = v; applyHouse(true); renderPanel(); if (lastFrame) onFrame(lastFrame); },
+    setOption(k, v) {
+      state[k] = v;
+      if (k === "tempMode") { S.set("temp", v ? "1" : ""); renderPanel(); updateRooms(); return; }
+      applyHouse(true); renderPanel(); if (lastFrame) onFrame(lastFrame);
+    },
     resetView: () => view?.reset(),
     connect() { app.store = makeStore(); connectHa(); return load(); },
     /** registry (areas, names) for the entity list; cached per connection */
@@ -126,7 +138,7 @@ async function start() {
   let details = null;
   const devices = createDeviceLayer({
     getHa: () => app.ha, getNames: () => app.haNames, fmt: app.fmt,
-    onDetails: (dev, el) => { details = openDetails(app, dev, el); },
+    onDetails: (dev, el) => { showDetails(dev, el); },
   });
 
   function connectHa() {
@@ -138,8 +150,8 @@ async function start() {
       url = "/mock-ha"; token = "demo"; transport = app.mockHa.transport;
     }
     app.ha = createHaClient({ url, token, transport,
-      onStatus: (s) => { haNotice(); devices.refresh(); details?.update(); if (s === "ready") app.registry().then(() => { devices.refresh(); editor?.refresh(); }).catch(() => {}); editor?.refresh(); },
-      onStates: (ids) => { devices.refresh(ids); details?.update(); app.onStates?.(ids); } });
+      onStatus: (s) => { haNotice(); devices.refresh(); details?.update(); scheduleRooms(); if (s === "ready") app.registry().then(() => { devices.refresh(); editor?.refresh(); }).catch(() => {}); editor?.refresh(); },
+      onStates: (ids) => { devices.refresh(ids); details?.update(); scheduleRooms(); app.onStates?.(ids); } });
     app.ha.connect();
   }
 
@@ -178,14 +190,57 @@ async function start() {
     return (it) => v.get(it.floor) === "solid" && (it.kind !== "room" && it.kind !== "device" || (it.floor === top && !roofOn));
   }
 
+  // ── rooms: summaries, shading, label values, status chips, room popover, list view ──
+  let sum = null, roomPop = null, roomQueued = false, statusHost = null, listHost = null;
+  const labelVals = new Map();
+  const getSum = () => sum || (sum = summaries(app.house, app.ha?.status === "ready" ? app.ha.states : new Map()));
+  function scheduleRooms() {
+    if (roomQueued) return;
+    roomQueued = true;
+    requestAnimationFrame(() => { roomQueued = false; updateRooms(); });
+  }
+  function updateRooms() {
+    if (!app.house || state.editing) return;
+    sum = null;
+    const x = getSum();
+    const shades = new Map(x.rooms.map((r) => [r.key, { glow: r.lightsOn.length > 0, level: r.level }]));
+    view?.shade?.(shades, state.tempMode);
+    for (const r of x.rooms) {
+      const v = labelVals.get(r.key);
+      if (!v) continue;
+      v.val.textContent = r.temp != null ? `${num(r.temp, 1)}°` : "";
+      v.el.setAttribute("aria-label", [t(r.room.name), ...roomFacts(r)].join(", "));
+    }
+    if (statusHost) {
+      const chips = [];
+      if (x.windowsOpen) chips.push(h("button", { type: "button", class: "m-chip hm-statuschip", "data-level": "warn", onclick: () => app.setMode("list") }, tn(x.windowsOpen, "{n} Window Open", "{n} Windows Open")));
+      if (x.lightsOn) chips.push(h("button", { type: "button", class: "m-chip hm-statuschip", onclick: () => app.setMode("list") }, tn(x.lightsOn, "{n} Light On", "{n} Lights On")));
+      statusHost.replaceChildren(...chips);
+    }
+    roomPop?.update();
+    if (listHost) {
+      const k = document.activeElement?.dataset?.key;
+      const y = listHost.scrollTop;
+      listHost.replaceChildren(renderList(app, x, showDetails));
+      listHost.scrollTop = y;
+      if (k) listHost.querySelector(`[data-key="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
+    }
+  }
+  function showDetails(dev, el) { details = openDetails(app, dev, el); }
+
   function roomLabels() {
     const items = [];
+    labelVals.clear();
     for (const f of livingFloors(app.house)) {
       for (const r of f.rooms) {
         if (!r.name) continue;
         const [x, y] = roomLabelPoint(r);
-        items.push({ key: `room:${f.id}:${r.id}`, kind: "room", floor: f.id, world: [x, f.elevation + 0.05, y], occlude: false,
-          el: h("span", { class: "m-roomlabel", "data-tint": String(r.tint) }, t(r.name)) });
+        const key = `${f.id}:${r.id}`;
+        const val = h("span", { class: "m-roomlabel-val" });
+        const el = h("button", { type: "button", class: "m-roomlabel", "data-tint": String(r.tint), "data-interactive": "", "aria-haspopup": "dialog",
+          onclick: () => { roomPop = openRoom(app, key, el, getSum, showDetails); } }, h("span", {}, t(r.name)), val);
+        labelVals.set(key, { el, val });
+        items.push({ key: `room:${key}`, kind: "room", floor: f.id, world: [x, f.elevation + 0.05, y], occlude: false, el });
       }
     }
     return items;
@@ -202,6 +257,7 @@ async function start() {
     lastFloor = null;
     view.setMode(state.mode);
     applyHouse(false);
+    if (sum) updateRooms();
     window.__hm = { view, overlay, app, devices };    // for tests and the performance check
   }
 
@@ -221,6 +277,7 @@ async function start() {
 
   function mount() {
     closePopover({ restoreFocus: false });
+    statusHost = null; listHost = null; labelVals.clear();
     view?.dispose(); view = null;
     editor?.destroy(); editor = null;
     overlay = null;
@@ -249,6 +306,13 @@ async function start() {
         h("button", { type: "button", class: "m-btn", onclick: () => app.toggleEditor() }, t("Start Drawing")));
     }
 
+    if (state.list) {
+      listHost = h("div", { class: "hm-listhost" });
+      clear(main, listHost);
+      updateRooms();
+      headerRef.render();
+      return;
+    }
     // the chosen floor must be one we live on (a floor may have become a shell in the editor)
     if (state.floor !== "all" && !livingFloors(app.house).some((f) => f.id === state.floor)) state.floor = livingFloors(app.house)[0]?.id || "all";
     viewHost = h("div", { class: "m-viewport hm-view", tabindex: "0", role: "application",
@@ -263,12 +327,14 @@ async function start() {
       if (e.target !== viewHost || e.altKey || e.ctrlKey || e.metaKey) return;
       if (view?.key(e)) e.preventDefault();
     });
-    clear(main, h("div", { class: "hm-stage" }, viewHost, layer, panelHost, zoom));
+    statusHost = h("div", { class: "hm-status", role: "status" });
+    clear(main, h("div", { class: "hm-stage" }, viewHost, layer, panelHost, statusHost, zoom));
     overlay = createOverlay(layer, { occluded: (w) => view?.occluded(w) ?? false, isMoving: () => viewHost.hasAttribute("data-moving") });
     overlay.set([...roomLabels(), ...devices.items(app.house, new Map(livingFloors(app.house).map((f) => [f.id, f])))]);
     if (FORCE_FLAT || !hasWebGL()) fallBack("none"); else makeView(false);
     renderPanel();
     headerRef.render();
+    updateRooms();
   }
 
   window.addEventListener("storage", (e) => {

@@ -7,7 +7,7 @@ import * as THREE from "../../vendor/three/three.module.min.js";
 import { OrbitControls } from "../../vendor/three/OrbitControls.min.js";
 import { wallFrame, cutWall, bounds, project } from "../model/geometry.js";
 import { wallHeightOf, openingsOf, houseBounds } from "../model/house.js";
-import { palette } from "./colors.js";
+import { palette, roomColor } from "./colors.js";
 
 export const MAX_PIXEL_RATIO = 1.75;
 export const toWorld = (floor, [x, y], z = 0) => [x, floor.elevation + z, y];
@@ -49,6 +49,7 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
   let controls = null;
 
   const houseGroup = new THREE.Group();
+  let shades = new Map(), tempMode = false;
   scene.add(houseGroup);
   let house = null, vis = new Map(), showRoof = false, colors = palette();
   let solids = [];          // meshes used for the "behind a wall" test
@@ -174,9 +175,11 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
       const g = new THREE.ShapeGeometry(shape);
       g.rotateX(Math.PI / 2);              // shape xy → world xz (plan y → +z)
       g.translate(0, floor.elevation + 0.002, 0);
-      const color = r.tint ? colors.tints[r.tint - 1] : colors.floor;
+      const color = roomColor(colors, r, shades.get(`${floor.id}:${r.id}`), tempMode);
       const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, transparent: ghost, opacity: ghost ? 0.12 : 1, depthWrite: !ghost }));
       mesh.userData.room = r.id;
+      mesh.userData.key = `${floor.id}:${r.id}`;
+      mesh.userData.r = r;
       out.push(mesh);
     }
     return out;
@@ -324,6 +327,12 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
       if (!keepCamera) reset(); else requestRender();
     },
     setMode, reset, key, zoom, occluded, requestRender,
+    /** room floors: lights on glow, temperature bands in the temperature view (recoloured in place) */
+    shade(next, temp) {
+      shades = next; tempMode = temp;
+      houseGroup.traverse((o) => { if (o.userData.key) o.material.color.set(roomColor(colors, o.userData.r, shades.get(o.userData.key), tempMode)); });
+      requestRender();
+    },
     recolor() { colors = palette(); build(); requestRender(); },
     get mode() { return mode; },
     get info() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, pixelRatio: renderer.getPixelRatio() }; },

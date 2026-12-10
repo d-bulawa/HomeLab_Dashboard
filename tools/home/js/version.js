@@ -9,4 +9,6 @@
 // 0.4.0  Stage 4: control in the device details (long press, right click): switch, brightness, colour
 //        temperature, colour, blind position and buttons, thermostat, scenes, media; hold-to-confirm for
 //        locks, garage doors and the alarm; rejections inline and as a toast.
-export const VERSION = "0.4.0";
+// 0.5.0  Stage 5: rooms: room names as buttons with temperature and a room popover (facts, Lights Off,
+//        devices), light glow, temperature colours, status chips (windows open, lights on), list view.
+export const VERSION = "0.5.0";

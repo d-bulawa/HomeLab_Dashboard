@@ -4,7 +4,7 @@
 
 import { wallFrame, cutWall, fitView, labelPoint } from "../model/geometry.js";
 import { wallHeightOf, openingsOf, floorBounds } from "../model/house.js";
-import { palette } from "./colors.js";
+import { palette, roomColor } from "./colors.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const el = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
@@ -14,6 +14,7 @@ export function createPlan2D(host, { onFrame } = {}) {
   host.append(svg);
   let house = null, floor = null, colors = palette();
   let view = { scale: 40, ox: 0, oy: 0 };
+  let shades = new Map(), tempMode = false;
 
   function pickFloor(vis) {
     const solid = house.floors.filter((f) => vis.get(f.id) === "solid" && !f.shell);
@@ -26,7 +27,7 @@ export function createPlan2D(host, { onFrame } = {}) {
     if (!floor) { frame(); return; }
     const g = el("g", { transform: `translate(${view.ox} ${view.oy}) scale(${view.scale})` });
     for (const r of floor.rooms) {
-      g.append(el("polygon", { points: r.polygon.map((p) => p.join(",")).join(" "), fill: r.tint ? colors.tints[r.tint - 1] : colors.floor }));
+      g.append(el("polygon", { points: r.polygon.map((p) => p.join(",")).join(" "), fill: roomColor(colors, r, shades.get(`${floor.id}:${r.id}`), tempMode), "data-room": r.id }));
     }
     for (const wall of floor.walls) {
       const { length, dir } = wallFrame(wall);
@@ -105,6 +106,7 @@ export function createPlan2D(host, { onFrame } = {}) {
       if (keepCamera && same) draw(); else reset();
     },
     setMode() { reset(); },
+    shade(next, temp) { shades = next; tempMode = temp; draw(); },
     reset,
     key(e) {
       switch (e.key) {
