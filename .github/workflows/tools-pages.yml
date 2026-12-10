@@ -5,7 +5,7 @@
 # sowie Mace PDF (läuft komplett im Browser; Office nach PDF und Zertifikatssignatur sind ohne
 # Backend aus) und Mace Money (nur Demo mit selbst erzeugten Beispieldaten; echte Finanzdaten liegen
 # nur im Backend money-api im Heimnetz und gehören nie auf diese Seite).
-# Veröffentlicht NUR Code (tools/family, tools/meals, tools/music-player, tools/library, tools/status, tools/health, tools/pdf-editor, tools/money, tools/guns, tools/shared, tools/design, images, Demo), keine
+# Veröffentlicht NUR Code (tools/family, tools/meals, tools/music-player, tools/library, tools/status, tools/health, tools/pdf-editor, tools/money, tools/guns, tools/home, tools/shared, tools/design, images, Demo), keine
 # Daten: Auf der Pages-Seite laufen die Tools im lokalen Modus ("storage": "local")
 # und speichern alles im Browser des jeweiligen Geräts (IndexedDB). Sicherung = Archiv-Export.
 # Meals: ohne Server kein Web-Import (nur Text/Quelltext einfügen).
@@ -26,6 +26,7 @@ on:
       - "tools/pdf-editor/**"
       - "tools/money/**"
       - "tools/guns/**"
+      - "tools/home/**"
       - "tools/shared/**"
       - "tools/design/**"
       - "images/**"
@@ -59,7 +60,7 @@ jobs:
         run: |
           set -eu
           mkdir -p _site/tools _site/images
-          cp -r tools/family tools/meals tools/music-player tools/library tools/status tools/health tools/pdf-editor tools/money tools/guns tools/shared tools/design _site/tools/
+          cp -r tools/family tools/meals tools/music-player tools/library tools/status tools/health tools/pdf-editor tools/money tools/guns tools/home tools/shared tools/design _site/tools/
           cp -r images/. _site/images/
           # Startseite: Demo des Dashboards (Beispieldaten)
           python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pyyaml
@@ -93,15 +94,19 @@ jobs:
           # öffentlich (guns-api liegt im Heimnetz); Scheibenfotos bleiben ohnehin im Browser
           rm -f _site/tools/guns/config.json _site/tools/guns/config.example.json
           printf '{ "demo": true, "dashboardUrl": "../../" }\n' > _site/tools/guns/config.json
+          # Mace Home (Karte Smart Home): nur Demo mit dem selbst gezeichneten Beispielhaus und einem Mock-Home-Assistant;
+          # der echte Grundriss, Wände und Gerätepositionen liegen nur im Backend home-api im Heimnetz und nie hier
+          rm -f _site/tools/home/config.json _site/tools/home/config.example.json
+          printf '{ "demo": true, "dashboardUrl": "../../" }\n' > _site/tools/home/config.json
           # Tests gehören nicht auf die Seite
-          rm -rf _site/tools/guns/tests _site/tools/meals/tests _site/tools/library/tests _site/tools/status/tests _site/tools/health/tests _site/tools/pdf-editor/tests _site/tools/money/tests
+          rm -rf _site/tools/guns/tests _site/tools/meals/tests _site/tools/library/tests _site/tools/status/tests _site/tools/health/tests _site/tools/pdf-editor/tests _site/tools/money/tests _site/tools/home/tests
           # interne Entwicklerdoku gehört nicht auf die öffentliche Seite
           find _site -name CLAUDE.md -delete
           # nicht in Suchmaschinen (index.html des Tools hat bereits noindex)
           printf 'User-agent: *\nDisallow: /\n' > _site/robots.txt
           touch _site/.nojekyll
           # Sicherheitsnetz: keine Daten oder Tokens veröffentlichen
-          if find _site -name '*.jsonl' -o -name '.env' -o -path '*family-data*' -o -path '*meals-data*' -o -path '*money-data*' -o -path '*money-api*' -o -path '*guns-data*' -o -path '*guns-api*' | grep -q .; then echo "Daten im Paket" >&2; exit 1; fi
+          if find _site -name '*.jsonl' -o -name '.env' -o -path '*family-data*' -o -path '*meals-data*' -o -path '*money-data*' -o -path '*money-api*' -o -path '*guns-data*' -o -path '*guns-api*' -o -path '*home-data*' | grep -q .; then echo "Daten im Paket" >&2; exit 1; fi
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

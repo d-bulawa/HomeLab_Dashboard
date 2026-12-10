@@ -16,6 +16,7 @@
   // MINOR für eine Runde neuer Funktionen, PATCH für Korrekturen und Kleinigkeiten; bei jeder
   // Änderung am Dashboard (custom.js/css, Karten, Layout) hochzählen und unten eine Zeile ergänzen.
   //
+  // 0.18.0 Karte Smart Home öffnet Mace Home (3D-Grundriss mit Home Assistant) und wandert nach Lifestyle; Mace Home in der Demo
   // 0.17.1 Neues Kartenbild für Guns
   // 0.17.0 New tool Mace Guns (stage 1: inventory, ammunition bookings; card hidden by default, not in the demo)
   // 0.16.2 Links zu Tools und Diensten öffnen im selben Fenster
@@ -45,7 +46,7 @@
   // 0.3.0  Header mit Tabs, Wetter-Pille, Suche und Hinweisen
   // 0.2.0  Neues Design (graue Fläche, weiße Karten, Orange, Hell/Dunkel)
   // 0.1.0  Erste Version: Homepage mit HA-, FRITZ!Box- und Tool-Karten
-  const VERSION = "0.17.1";
+  const VERSION = "0.18.0";
 
   const CONFIG = {
     brandBold: "Mace",               // Titel im Header: fett + normal ("Mace Toolbox")
@@ -155,8 +156,8 @@
       "Flow-based automation close to Home Assistant.": "Flow-basierte Automation nah an Home Assistant.",
       "Manage containers, stacks and logs in the browser.": "Container, Stacks und Logs im Browser verwalten.",
       "Sync folders between your PC and the NAS.": "Ordner zwischen PC und NAS synchronisieren.",
-      "Central control for lights, scenes and automations.": "Zentrale Steuerung für Licht, Szenen und Automationen.",
-      "Central control for lights, scenes and automations": "Zentrale Steuerung für Licht, Szenen und Automationen.",
+      "Your home as a 3D floor plan, with every device where it is.": "Dein Zuhause als 3D-Grundriss, jedes Gerät dort, wo es steht.",
+      "Your home as a 3D floor plan, with every device where it is": "Dein Zuhause als 3D-Grundriss, jedes Gerät dort, wo es steht.",
             "Browse the library, build playlists and control playback.": "Bibliothek durchsuchen, Playlists bauen und Wiedergabe steuern.",
       "Family tree with photos, documents and dates.": "Stammbaum mit Fotos, Dokumenten und Daten.",
       "Family Tree": "Stammbaum", "Meals": "Rezepte", "Health": "Gesundheit", "Money": "Finanzen", "Guns": "Waffen",

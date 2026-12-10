@@ -20,7 +20,8 @@ const OWN = [
   ["Family Tree", "Stammbaum", "family", "family-tree"], ["Health", "Gesundheit", "health", "health"],
   ["Library", "Library", "library", "library"], ["Meals", "Rezepte", "meals", "meals"],
   ["Money", "Finanzen", "money", "money"], ["Music Player", "Music Player", "music-player", "music-player"],
-  ["PDF Editor", "PDF Editor", "pdf-editor", "pdf-editor"], ["Status", "Status", "status", "status"],
+  ["PDF Editor", "PDF Editor", "pdf-editor", "pdf-editor"], ["Smart Home", "Smart Home", "home", "smart-home"],
+  ["Status", "Status", "status", "status"],
 ];
 const here = (p) => new URL(p, import.meta.url).href;
 

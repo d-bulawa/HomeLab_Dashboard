@@ -31,7 +31,7 @@ e = html.escape
 def href_of(h):
     # Demo ohne echte Adressen: nur die eigenen Tools (relativ) und öffentliche Doku-Links bleiben Links
     h = h or ''
-    if h.startswith(('/tools/family/', '/tools/meals/', '/tools/music-player/', '/tools/library/', '/tools/status/', '/tools/health/', '/tools/pdf-editor/', '/tools/money/', '/tools/guns/')): return h[1:]   # diese Tools stehen auf der Seite (Music Player, Library, Status, Health und Guns mit Beispieldaten; PDF Editor im Browser-Modus ohne Backend; Money nur mit selbst erzeugten Beispieldaten)
+    if h.startswith(('/tools/family/', '/tools/meals/', '/tools/music-player/', '/tools/library/', '/tools/status/', '/tools/health/', '/tools/pdf-editor/', '/tools/money/', '/tools/guns/', '/tools/home/')): return h[1:]   # diese Tools stehen auf der Seite (Music Player, Library, Status, Health und Guns mit Beispieldaten; PDF Editor im Browser-Modus ohne Backend; Money nur mit selbst erzeugten Beispieldaten; Smart Home = Mace Home nur mit dem selbst gezeichneten Beispielhaus und Mock-HA)
     if h.startswith('https://gethomepage.dev'): return h
     return '#'
 def card(name, c):

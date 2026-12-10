@@ -117,6 +117,26 @@
         #   key: "{{HOMEPAGE_VAR_PAPERLESS_TOKEN}}"
         #   fields: ["total", "inbox"]
 
+    # Mace Home (tools/home): 3D-Grundriss mit Geräten aus Home Assistant; der Link zu HA selbst liegt im Tool
+    - Smart Home:
+        icon: home-assistant.png
+        href: /tools/home/index.html
+        description: Your home as a 3D floor plan, with every device where it is.
+        siteMonitor: "{{HOMEPAGE_VAR_HA_URL}}"
+        widget:
+          type: homeassistant
+          url: "{{HOMEPAGE_VAR_HA_URL}}"
+          key: "{{HOMEPAGE_VAR_HA_TOKEN}}"
+          custom:
+            - template: "{{ states.person | selectattr('state','equalto','home') | list | length }}"
+              label: Home
+            - template: "{{ states.light | selectattr('state','equalto','on') | list | length }}"
+              label: Lights on
+            - template: "{{ states.update | selectattr('state','equalto','on') | list | length }}"
+              label: Updates
+            - state: update.home_assistant_core_update
+              label: Core
+              value: "{attributes.installed_version}"
 
 - Media:
     # Audiobookshelf, Immich, Jellyfin und Plex sind Platzhalter: ohne "href" zeigt custom.js einen
@@ -323,26 +343,6 @@
               label: Version
             - template: "{{ 'Yes' if is_state('update.tailscale_update','on') else 'No' }}"
               label: Update
-
-    - Smart Home:
-        icon: home-assistant.png
-        href: "{{HOMEPAGE_VAR_HA_LINK}}/home/overview"
-        description: Central control for lights, scenes and automations.
-        siteMonitor: "{{HOMEPAGE_VAR_HA_URL}}"
-        widget:
-          type: homeassistant
-          url: "{{HOMEPAGE_VAR_HA_URL}}"
-          key: "{{HOMEPAGE_VAR_HA_TOKEN}}"
-          custom:
-            - template: "{{ states.person | selectattr('state','equalto','home') | list | length }}"
-              label: Home
-            - template: "{{ states.light | selectattr('state','equalto','on') | list | length }}"
-              label: Lights on
-            - template: "{{ states.update | selectattr('state','equalto','on') | list | length }}"
-              label: Updates
-            - state: update.home_assistant_core_update
-              label: Core
-              value: "{attributes.installed_version}"
 
     - Smart Home Code:
         icon: visual-studio-code.png
