@@ -28,3 +28,5 @@ tools/money/config.json
 # Mace Guns: Bestand, Termine, Fotos (sensibel, verrät was wo liegt) und lokale Tool-Konfiguration, nie einchecken
 guns-data/
 tools/guns/config.json
+# Mace Home: lokale Tool-Konfiguration, nie einchecken (Grundriss und Geräte liegen nur im Backend)
+tools/home/config.json

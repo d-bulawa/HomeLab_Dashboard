@@ -547,3 +547,21 @@ button.m-qty { border: 0; background: none; padding: 0; font: inherit; font-weig
 .m-target-group { fill: none; stroke: var(--chart-3); stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
 .m-target-center { fill: none; stroke: var(--chart-3); stroke-width: 2.4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .m-target-heat { fill: var(--accent); }
+
+/* Floor choice (Mace Home): a vertical group of radio buttons, top floor first like a building section;
+   the chosen floor is ink like m-seg. Add data-row for one horizontal, scrollable row (phones). */
+.m-floors { display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-soft); }
+.m-floors button { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 14px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-2); font: 600 12.5px/1.2 var(--font-sans); text-align: left; cursor: pointer; white-space: nowrap; }
+.m-floors button:hover { background: var(--accent-soft); color: var(--accent-text); }
+.m-floors button[aria-checked="true"] { background: var(--ink); color: var(--on-ink); }
+.m-floors[data-row] { flex-direction: row; overflow-x: auto; scrollbar-width: none; border-radius: var(--radius-pill); }
+.m-floors[data-row] button { border-radius: var(--radius-pill); }
+
+/* Room label on a floor plan (Mace Home): a small pill over the room, placed by the tool (transform).
+   data-tint 1–7 gives a dot in that chart colour; data-behind dims it. Never catches the pointer. */
+.m-roomlabel { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--surface); color: var(--text); font: 650 11.5px/1.2 var(--font-sans); white-space: nowrap; box-shadow: var(--shadow-soft); pointer-events: none; user-select: none; opacity: .92; }
+.m-roomlabel[data-tint]:not([data-tint="0"])::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--muted)); }
+.m-roomlabel[data-tint="1"] { --c: var(--chart-1); } .m-roomlabel[data-tint="2"] { --c: var(--chart-2); } .m-roomlabel[data-tint="3"] { --c: var(--chart-3); }
+.m-roomlabel[data-tint="4"] { --c: var(--chart-4); } .m-roomlabel[data-tint="5"] { --c: var(--chart-5); } .m-roomlabel[data-tint="6"] { --c: var(--chart-6); }
+.m-roomlabel[data-tint="7"] { --c: var(--chart-7); }
+.m-roomlabel[data-behind] { opacity: .4; }

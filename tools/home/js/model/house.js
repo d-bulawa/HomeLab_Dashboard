@@ -1,0 +1,112 @@
+// House data model (pure, unit tested). One document per house:
+// {
+//   v: 1, name,
+//   floors: [{ id, name, elevation (m above ground, top of the floor), height (floor to floor),
+//              wallHeight, walls: [{ id, a: [x, y], b: [x, y], thickness, height? }],
+//              openings: [{ id, wall, kind: "door" | "window" | "passage", offset, width, height, sill }],
+//              rooms: [{ id, name, polygon: [[x, y], …], tint (0 none, 1–7 chart colour) }],
+//              roof?: { kind: "gable", axis: "x" | "y", rise, overhang } }],
+//   devices: [{ id, entity, floor, at: [x, y], z (m above the floor), icon, label }]
+// }
+// Plan metres, x right, y down. Openings: offset = centre in metres from the wall's point a.
+
+import { wallFrame, clampOpening, bounds, labelPoint, area } from "./geometry.js";
+
+export const MODEL_VERSION = 1;
+const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+const pt = (p) => (Array.isArray(p) && p.length >= 2 ? [num(p[0], 0), num(p[1], 0)] : null);
+let seq = 0;
+export const newId = (prefix) => `${prefix}${Date.now().toString(36)}${(seq++).toString(36)}`;
+
+export const OPENING_DEFAULTS = {
+  door: { width: 0.9, height: 2.05, sill: 0 },
+  window: { width: 1.2, height: 1.3, sill: 0.9 },
+  passage: { width: 1.0, height: 2.1, sill: 0 },
+};
+
+/** Defaults, types and dangling references fixed; never throws on user data. */
+export function normalizeHouse(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const floors = (Array.isArray(src.floors) ? src.floors : []).map((f, i) => normalizeFloor(f, i));
+  const floorIds = new Set(floors.map((f) => f.id));
+  const devices = (Array.isArray(src.devices) ? src.devices : [])
+    .map((d, i) => ({
+      id: String(d?.id || `d${i + 1}`), entity: String(d?.entity || ""), floor: String(d?.floor || ""),
+      at: pt(d?.at) || [0, 0], z: num(d?.z, 1.2), icon: d?.icon ? String(d.icon) : "", label: d?.label ? String(d.label) : "",
+    }))
+    .filter((d) => d.entity && floorIds.has(d.floor));
+  return { v: MODEL_VERSION, name: String(src.name || "Home"), floors: floors.sort((a, b) => a.elevation - b.elevation), devices };
+}
+
+function normalizeFloor(f, i) {
+  const height = Math.max(1, num(f?.height, 2.8));
+  const wallHeight = Math.max(0.3, Math.min(height, num(f?.wallHeight, 2.5)));
+  const walls = (Array.isArray(f?.walls) ? f.walls : [])
+    .map((w, j) => ({ id: String(w?.id || `w${j + 1}`), a: pt(w?.a), b: pt(w?.b), thickness: Math.max(0.05, num(w?.thickness, 0.2)), height: w?.height == null ? null : Math.max(0.1, num(w.height, wallHeight)) }))
+    .filter((w) => w.a && w.b && wallFrame(w).length > 0.01);
+  const wallById = new Map(walls.map((w) => [w.id, w]));
+  const openings = (Array.isArray(f?.openings) ? f.openings : [])
+    .map((o, j) => {
+      const kind = ["door", "window", "passage"].includes(o?.kind) ? o.kind : "door";
+      const def = OPENING_DEFAULTS[kind];
+      const wall = wallById.get(String(o?.wall));
+      if (!wall) return null;
+      const L = wallFrame(wall).length;
+      const c = clampOpening(L, num(o?.offset, L / 2), Math.max(0.2, num(o?.width, def.width)));
+      if (!c) return null;
+      const sill = Math.max(0, num(o?.sill, def.sill));
+      return { id: String(o?.id || `o${j + 1}`), wall: wall.id, kind, offset: c.offset, width: c.width, sill, height: Math.max(0.2, num(o?.height, def.height)) };
+    })
+    .filter(Boolean);
+  const rooms = (Array.isArray(f?.rooms) ? f.rooms : [])
+    .map((r, j) => ({ id: String(r?.id || `r${j + 1}`), name: String(r?.name || ""), polygon: (Array.isArray(r?.polygon) ? r.polygon : []).map(pt).filter(Boolean), tint: Math.max(0, Math.min(7, Math.round(num(r?.tint, 0)))) }))
+    .filter((r) => r.polygon.length >= 3 && area(r.polygon) > 0.05);
+  const roof = f?.roof && f.roof.kind === "gable"
+    ? { kind: "gable", axis: f.roof.axis === "y" ? "y" : "x", rise: Math.max(0.2, num(f.roof.rise, 2.5)), overhang: Math.max(0, num(f.roof.overhang, 0.3)) }
+    : null;
+  return { id: String(f?.id || `f${i + 1}`), name: String(f?.name || `Floor ${i + 1}`), elevation: num(f?.elevation, i * height), height, wallHeight, walls, openings, rooms, roof };
+}
+
+export const wallHeightOf = (floor, wall) => wall.height ?? floor.wallHeight;
+export const openingsOf = (floor, wallId) => floor.openings.filter((o) => o.wall === wallId);
+
+/** Bounds of one floor (walls and rooms) in plan metres. */
+export function floorBounds(floor) {
+  const pts = [...floor.walls.flatMap((w) => [w.a, w.b]), ...floor.rooms.flatMap((r) => r.polygon)];
+  return bounds(pts);
+}
+export function houseBounds(house, floorIds = null) {
+  const pts = [];
+  for (const f of house.floors) {
+    if (floorIds && !floorIds.includes(f.id)) continue;
+    const b = floorBounds(f);
+    if (b.w || b.h) pts.push([b.minX, b.minY], [b.maxX, b.maxY]);
+  }
+  return bounds(pts);
+}
+
+export const roomLabelPoint = (room) => labelPoint(room.polygon);
+
+/** The room of a floor that contains plan point p (smallest one when rooms overlap), or null. */
+export function roomAt(floor, p, pointIn) {
+  let best = null, bestA = Infinity;
+  for (const r of floor.rooms) if (pointIn(p, r.polygon)) { const a = area(r.polygon); if (a < bestA) { bestA = a; best = r; } }
+  return best;
+}
+
+/**
+ * Which floors are drawn, and how, for a floor selection.
+ * sel = "all" → every floor solid. sel = floor id → that floor solid, floors below as context (ghost),
+ * floors above hidden unless showAbove (then ghost). Returns Map floorId → "solid" | "ghost" | "hidden".
+ */
+export function floorVisibility(house, sel, { showAbove = false } = {}) {
+  const out = new Map();
+  if (sel === "all" || !house.floors.some((f) => f.id === sel)) { for (const f of house.floors) out.set(f.id, "solid"); return out; }
+  const cur = house.floors.find((f) => f.id === sel);
+  for (const f of house.floors) {
+    if (f.id === sel) out.set(f.id, "solid");
+    else if (f.elevation < cur.elevation) out.set(f.id, "ghost");
+    else out.set(f.id, showAbove ? "ghost" : "hidden");
+  }
+  return out;
+}

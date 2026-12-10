@@ -1,0 +1,81 @@
+/* Mace Home: layout and the pieces the design system has no class for.
+   Only design-system tokens (tools/design/tokens.css); light and dark come from them.
+   Red (--alert) only for real warnings, errors and alarms. */
+
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; }
+* { -webkit-tap-highlight-color: transparent; }
+button { font-family: var(--font-sans); }
+[hidden] { display: none !important; }
+button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hm-ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+/* ── header ── */
+.hm-header { flex: none; padding: 14px var(--space-8); min-height: 84px; }
+.hm-header .m-title { margin: 0; }
+.hm-brandtext { min-width: 0; }
+.hm-subtitle { overflow: hidden; text-overflow: ellipsis; }
+.hm-logofallback { position: absolute; inset: 0; border-radius: var(--radius-round); }
+.m-avatar svg, .m-actions .m-circle svg { width: 20px; height: 20px; }
+.hm-viewseg button { padding: 7px 14px; }
+.hm-viewseg button:disabled { opacity: .45; cursor: default; }
+
+/* ── stage: the view fills the rest of the screen ── */
+.hm-noticehost { flex: none; padding: 0 var(--space-8); }
+.hm-notice { margin-bottom: var(--space-4); align-items: center; flex-wrap: wrap; }
+.hm-notice span { flex: 1 1 260px; }
+.hm-main { flex: 1 1 auto; min-height: 0; padding: 0 var(--space-8) var(--space-6); display: flex; }
+.hm-stage { position: relative; flex: 1 1 auto; min-height: 0; }
+.hm-view { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, var(--surface), var(--plan-ground)); touch-action: none; outline: none; }
+.hm-view:focus-visible { box-shadow: var(--shadow-soft), inset 0 0 0 2px var(--accent); }
+.hm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.hm-view[data-moving] .hm-canvas { cursor: grabbing; }
+.hm-plan2d { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+.hm-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: var(--radius-xl); }
+.hm-layer > * { pointer-events: auto; }
+.hm-layer > .m-roomlabel { pointer-events: none; }
+
+.hm-panelhost { position: absolute; left: var(--space-5); top: var(--space-5); z-index: 3; }
+.hm-floorpanel { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+.hm-toggles { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.hm-toggles .m-chip { background: var(--surface); box-shadow: var(--shadow-soft); }
+.hm-toggles .m-chip[aria-pressed="true"] { background: var(--accent-soft); box-shadow: var(--shadow-soft), inset 0 0 0 1.5px var(--accent); }
+.hm-toggles .m-chip:disabled { opacity: .45; cursor: default; }
+.hm-zoom { right: var(--space-5); bottom: var(--space-5); z-index: 3; }
+
+/* ── empty state ── */
+.hm-empty { margin: auto; max-width: 460px; padding: var(--space-8); }
+.hm-emptytitle { margin: 0; font: 700 20px/1.25 var(--font-sans); }
+.hm-emptytext { margin: 0; font: 500 13.5px/1.5 var(--font-sans); color: var(--text-2); }
+
+/* ── popovers ── */
+.hm-pop { position: absolute; z-index: 80; overflow-y: auto; overscroll-behavior: contain; max-height: calc(100vh - 24px); }
+.hm-backdrop { position: fixed; inset: 0; z-index: 79; background: var(--scrim); }
+.hm-sheet { position: fixed; z-index: 80; left: 0; right: 0; bottom: 0; max-height: 86vh; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding: 4px 10px calc(16px + env(safe-area-inset-bottom)); }
+#hm-toast { position: fixed; z-index: 90; left: 50%; bottom: 28px; transform: translate(-50%, 20px); max-width: min(480px, calc(100vw - 32px)); padding: 12px 18px; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-ink); font: 600 13px/1.3 var(--font-sans); box-shadow: var(--shadow-pop); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
+#hm-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+#hm-toast[data-error="true"] { box-shadow: var(--shadow-pop), inset 4px 0 0 var(--alert); }
+.hm-pnote { margin: 0; padding: 2px 12px 8px; font: 500 12px/1.45 var(--font-sans); color: var(--text-2); overflow-wrap: anywhere; }
+/* version number, bottom right of the screen (like the other tools; hidden on phones) */
+.hm-verbadge { position: fixed; right: 12px; bottom: 5px; z-index: 1; font: 500 10px/1 var(--font-sans); letter-spacing: .04em; color: var(--text-2); opacity: .55; pointer-events: none; user-select: none; }
+.hm-version { margin: 6px 12px 2px; font: 500 11px/1.2 var(--font-sans); color: var(--muted); text-align: right; }
+
+/* ── phones ── */
+@media (max-width: 760px) {
+  .hm-verbadge { display: none; }
+  .hm-header { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand actions" "center center"; row-gap: 10px; padding: 10px 12px; min-height: 0; }
+  .hm-header .m-brand { grid-area: brand; --t: 19px; --s: 12px; }
+  .hm-header .m-actions { grid-area: actions; gap: 8px; }
+  .hm-header .m-center { grid-area: center; justify-content: flex-start; }
+  .hm-header .m-actions .m-circle, .hm-header .m-avatar { width: 40px; height: 40px; }
+  .hm-noticehost { padding: 0 12px; }
+  .hm-main { padding: 0; }
+  .hm-view, .hm-layer { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+  .hm-panelhost { left: 10px; right: 10px; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .hm-floorpanel { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
+  .hm-floorpanel .m-floors { flex-direction: row; overflow-x: auto; scrollbar-width: none; border-radius: var(--radius-pill); align-self: flex-start; max-width: 100%; box-sizing: border-box; }
+  .hm-floorpanel .m-floors button { border-radius: var(--radius-pill); }
+  .hm-toggles { flex-direction: row; }
+  .hm-zoom { right: 10px; bottom: auto; top: 10px; }
+}

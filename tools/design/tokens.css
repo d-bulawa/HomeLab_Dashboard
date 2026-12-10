@@ -47,6 +47,11 @@
   --chart-7: #1a8fb5;
   --chart-other: #7b868d;
   --chart-grid: #11111426;
+  --plan-ground: #d9d9e1;
+  --plan-floor: #f4f4f7;
+  --plan-wall: #fdfdfe;
+  --plan-wall-cut: #3a3a44;
+  --plan-roof: #b9b3ad;
 
   --space-1: 4px; --space-2: 8px; --space-3: 10px; --space-4: 12px; --space-5: 16px; --space-6: 20px; --space-7: 22px; --space-8: 32px;
   --radius-sm: 9px; --radius-md: 14px; --radius-lg: 20px; --radius-tile: 22px; --radius-xl: 28px; --radius-pill: 999px; --radius-round: 50%;
@@ -83,6 +88,11 @@
   --chart-7: #55c3e6;
   --chart-other: #98a4ac;
   --chart-grid: #ffffff26;
+  --plan-ground: #1f282c;
+  --plan-floor: #3a464d;
+  --plan-wall: #56646d;
+  --plan-wall-cut: #c9d1d6;
+  --plan-roof: #6a6460;
 
   --shadow-soft: 0 6px 22px rgba(0, 0, 0, 0.22);
   --shadow-pop: 0 18px 44px rgba(0, 0, 0, 0.42);
