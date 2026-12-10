@@ -126,7 +126,7 @@ async function start() {
   let details = null;
   const devices = createDeviceLayer({
     getHa: () => app.ha, getNames: () => app.haNames, fmt: app.fmt,
-    onDetails: (dev, el) => { details = openDetails(app, dev, el, { controls: app.controls }); },
+    onDetails: (dev, el) => { details = openDetails(app, dev, el); },
   });
 
   function connectHa() {

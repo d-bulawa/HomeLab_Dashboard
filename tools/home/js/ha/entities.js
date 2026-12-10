@@ -139,3 +139,85 @@ export function stateWord(id, entity) {
   if (b && domainOf(id) === "binary_sensor" && (entity.state === "on" || entity.state === "off")) return b[entity.state === "on" ? 0 : 1];
   return WORDS[entity.state] || "";
 }
+
+// ── controls (stage 4) ────────────────────────────────────────────────────────────────────────────────
+// Feature bits from HA (CoverEntityFeature, MediaPlayerEntityFeature); unverified against Dennis's devices.
+const COVER = { OPEN: 1, CLOSE: 2, SET_POSITION: 4, STOP: 8 };
+const MEDIA = { VOLUME_SET: 4, PAUSE: 1, PLAY: 16384, TURN_ON: 128, TURN_OFF: 256 };
+const has = (a, bit) => ((Number(a.supported_features) || 0) & bit) === bit;
+const COLOR_MODES = ["hs", "xy", "rgb", "rgbw", "rgbww"];
+
+/** hs → #rrggbb (full value), for the colour well */
+export function hsToHex([hue, sat] = [0, 0]) {
+  const s = sat / 100, f = (n) => { const k = (n + hue / 60) % 6; return Math.round(255 * (1 - s * Math.max(0, Math.min(k, 4 - k, 1)))); };
+  return "#" + [f(5), f(3), f(1)].map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+export const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(String(hex).slice(i, i + 2), 16));
+
+/**
+ * The controls an entity offers, as plain descriptors (the UI draws them, call() turns a value into a
+ * service call): toggle, brightness, colorTemp, color, position, coverButtons, target, hvac, activate,
+ * media, volume, hold (critical: hold-to-confirm actions), codeNeeded.
+ */
+export function controlsFor(id, entity) {
+  if (!entity || entity.state === "unavailable") return [];
+  const a = entity.attributes || {}, s = entity.state, d = domainOf(id), k = kindOf(id, a);
+  const out = [];
+  if (k === "light") {
+    out.push({ type: "toggle", on: s === "on" });
+    const modes = a.supported_color_modes || [];
+    if (modes.some((m) => m !== "onoff")) out.push({ type: "brightness", value: s === "on" ? Math.round(((a.brightness ?? 255) / 255) * 100) : 0 });
+    if (modes.includes("color_temp")) out.push({ type: "colorTemp", value: a.color_temp_kelvin ?? a.min_color_temp_kelvin ?? 2700, min: a.min_color_temp_kelvin ?? 2000, max: a.max_color_temp_kelvin ?? 6500 });
+    if (modes.some((m) => COLOR_MODES.includes(m))) out.push({ type: "color", value: hsToHex(a.hs_color || [30, 0]) });
+  } else if (["switch", "plug", "fan"].includes(k) || d === "input_boolean") out.push({ type: "toggle", on: s === "on" });
+  else if (k === "cover") {
+    if (has(a, COVER.SET_POSITION)) out.push({ type: "position", value: a.current_position ?? (s === "open" ? 100 : 0) });
+    out.push({ type: "coverButtons", open: has(a, COVER.OPEN) || !a.supported_features, stop: has(a, COVER.STOP), close: has(a, COVER.CLOSE) || !a.supported_features });
+  } else if (k === "climate") {
+    if (a.temperature != null) out.push({ type: "target", value: Number(a.temperature), min: a.min_temp ?? 7, max: a.max_temp ?? 30, step: a.target_temp_step ?? 0.5 });
+    if (Array.isArray(a.hvac_modes) && a.hvac_modes.length > 1) out.push({ type: "hvac", value: s, modes: a.hvac_modes });
+  } else if (k === "scene" || k === "script") out.push({ type: "activate" });
+  else if (k === "media") {
+    if (s !== "off") out.push({ type: "media", playing: s === "playing" });
+    if (a.volume_level != null && s !== "off") out.push({ type: "volume", value: Math.round(a.volume_level * 100) });
+    if (s === "off" || has(a, MEDIA.TURN_OFF)) out.push({ type: "toggle", on: s !== "off" });
+  } else if (k === "lock") {
+    if (a.code_format) out.push({ type: "codeNeeded" });
+    else out.push({ type: "hold", actions: s === "locked" ? [{ label: "Hold to Unlock", service: "unlock" }] : [{ label: "Hold to Lock", service: "lock" }] });
+  } else if (k === "garage") {
+    out.push({ type: "hold", actions: s === "closed" || s === "closing" ? [{ label: "Hold to Open", service: "open_cover" }] : [{ label: "Hold to Close", service: "close_cover" }] });
+  } else if (k === "alarm") {
+    const armed = s.startsWith("armed") || s === "triggered" || s === "arming" || s === "pending";
+    if (armed ? a.code_format : a.code_arm_required) out.push({ type: "codeNeeded" });
+    else out.push({ type: "hold", actions: armed ? [{ label: "Hold to Disarm", service: "alarm_disarm" }] : [{ label: "Hold to Arm Home", service: "alarm_arm_home" }, { label: "Hold to Arm Away", service: "alarm_arm_away" }] });
+  }
+  return out;
+}
+
+/** A control value → { domain, service, data } for client.call (target is the entity). */
+export function serviceFor(id, control, value) {
+  const d = domainOf(id);
+  switch (control.type) {
+    case "toggle": return d === "media_player" ? { domain: d, service: value ? "turn_on" : "turn_off", data: {} } : { domain: d, service: value ? "turn_on" : "turn_off", data: {} };
+    case "brightness": return value > 0 ? { domain: "light", service: "turn_on", data: { brightness_pct: Math.round(value) } } : { domain: "light", service: "turn_off", data: {} };
+    case "colorTemp": return { domain: "light", service: "turn_on", data: { color_temp_kelvin: Math.round(value) } };
+    case "color": return { domain: "light", service: "turn_on", data: { rgb_color: hexToRgb(value) } };
+    case "position": return { domain: "cover", service: "set_cover_position", data: { position: Math.round(value) } };
+    case "coverButtons": return { domain: "cover", service: value, data: {} };
+    case "target": return { domain: "climate", service: "set_temperature", data: { temperature: Math.min(control.max, Math.max(control.min, Math.round(value / control.step) * control.step)) } };
+    case "hvac": return { domain: "climate", service: "set_hvac_mode", data: { hvac_mode: value } };
+    case "activate": return { domain: d, service: "turn_on", data: {} };
+    case "media": return { domain: "media_player", service: "media_play_pause", data: {} };
+    case "volume": return { domain: "media_player", service: "volume_set", data: { volume_level: Math.round(value) / 100 } };
+    case "hold": return { domain: d, service: value, data: {} };
+    default: return null;
+  }
+}
+
+/** [r, g, b] → [hue, saturation %] (HA's hs_color) */
+export function rgbToHs([r, g, b]) {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), c = mx - mn;
+  let hue = 0;
+  if (c) hue = mx === r ? ((g - b) / c) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4;
+  return [Math.round(((hue * 60) + 360) % 360), mx ? Math.round((c / mx) * 100) : 0];
+}

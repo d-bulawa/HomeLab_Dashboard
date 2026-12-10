@@ -202,3 +202,17 @@ button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-vis
 .hm-edrow .m-input { flex: 1 1 auto; min-width: 0; }
 .hm-plink { color: var(--text); text-decoration: none; border-radius: var(--radius-sm); }
 .hm-plink:hover { background: var(--chip-bg); }
+
+/* ── controls (details popover) ── */
+.hm-controls { display: flex; flex-direction: column; gap: var(--space-3); }
+.hm-crow { padding: 4px 0; }
+.hm-cfield { display: flex; flex-direction: column; gap: 2px; }
+.hm-chead { display: flex; justify-content: space-between; align-items: baseline; }
+.hm-cval { font: 650 12.5px/1 var(--font-sans); color: var(--text); font-variant-numeric: tabular-nums; }
+.hm-cbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+.hm-cbtns > * { flex: 1 1 auto; }
+.hm-cseg { align-self: flex-start; flex-wrap: wrap; }
+.hm-stepper { display: inline-flex; align-items: center; gap: 10px; }
+.hm-ctarget { min-width: 64px; text-align: center; font: 700 15px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.hm-ccolor { width: 44px; height: 30px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; }
+[data-pending] { opacity: .6; }

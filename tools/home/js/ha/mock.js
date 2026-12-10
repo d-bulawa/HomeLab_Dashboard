@@ -6,6 +6,8 @@
 // One entity is unavailable (sensor.attic_temperature), one placement points to an entity HA does not
 // know (light.removed_lamp), and switch.broken_plug rejects every service call.
 
+import { rgbToHs } from "./entities.js";
+
 const now = () => new Date().toISOString();
 
 /** Sample entities: [entity_id, state, attributes, area_id] */
@@ -46,6 +48,7 @@ const SAMPLE = [
   ["sensor.attic_temperature", "unavailable", { friendly_name: "Attic Temperature", device_class: "temperature", unit_of_measurement: "°C" }, "attic"],
   ["scene.movie_night", "2026-12-01T20:00:00+00:00", { friendly_name: "Movie Night" }, "living_room"],
   ["scene.all_off", "2026-12-01T23:00:00+00:00", { friendly_name: "Good Night" }, null],
+  ["cover.garage_door", "closed", { friendly_name: "Garage Door", device_class: "garage", current_position: 0, supported_features: 11 }, "utility_room"],
   ["device_tracker.router", "home", { friendly_name: "Router", source_type: "router" }, "utility_room"],
 ];
 
@@ -68,7 +71,7 @@ const PLACED = [
   ["light.hall_gf", "gf", 5.25, 7.2, 2.4], ["binary_sensor.front_door", "gf", 5.75, 8.7, 2.1], ["lock.front_door", "gf", 5.2, 8.7, 1.1],
   ["alarm_control_panel.home", "gf", 4.4, 8.6, 1.5], ["binary_sensor.hall_presence", "gf", 9.5, 5.5, 2.4],
   ["sensor.utility_humidity", "gf", 9.8, 7.8, 1.5], ["switch.broken_plug", "gf", 10.5, 8.5, 0.9],
-  ["device_tracker.router", "gf", 9, 8.6, 1.2, "router"],
+  ["device_tracker.router", "gf", 9, 8.6, 1.2, "router"], ["cover.garage_door", "gf", 10.6, 6.9, 1.4],
   ["light.bedroom", "uf", 2.5, 3.2, 2.4], ["sensor.bedroom_temperature", "uf", 4.6, 5, 1.5], ["binary_sensor.bedroom_window", "uf", 0.25, 6, 1.6],
   ["light.kids_room", "uf", 6.7, 2.2, 2.4], ["sensor.kids_temperature", "uf", 8.1, 3.8, 1.5], ["cover.kids_blind", "uf", 6.7, 0.25, 2.2],
   ["light.bathroom", "uf", 9.7, 2.2, 2.4], ["sensor.bathroom_humidity", "uf", 10.6, 3.8, 1.5],
@@ -135,6 +138,7 @@ export function createMockHa({ mode = "", stress = 0, delay = 30 } = {}) {
         const a = {};
         if (data.brightness_pct != null) a.brightness = Math.round(data.brightness_pct * 2.55);
         if (data.hs_color) a.hs_color = data.hs_color;
+        if (data.rgb_color) a.hs_color = rgbToHs(data.rgb_color);
         if (data.color_temp_kelvin) a.color_temp_kelvin = data.color_temp_kelvin;
         if (!e.a.brightness && a.brightness == null && e.a.supported_color_modes?.some((m) => m !== "onoff")) a.brightness = 255;
         setState(id, "on", a);

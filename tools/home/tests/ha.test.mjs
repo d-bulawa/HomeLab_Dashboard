@@ -124,3 +124,37 @@ test("mock placements are valid on the sample house", () => {
   const house = normalizeHouse({ ...SAMPLE_HOUSE, devices: mockDevices() });
   assert.equal(house.devices.length, mockDevices().length);
 });
+
+test("controlsFor and serviceFor", async () => {
+  const { controlsFor, serviceFor, hsToHex, hexToRgb, rgbToHs } = await import("../js/ha/entities.js");
+  const types = (id, e) => controlsFor(id, e).map((c) => c.type);
+  assert.deepEqual(types("light.a", { state: "on", attributes: { supported_color_modes: ["onoff"] } }), ["toggle"]);
+  assert.deepEqual(types("light.a", { state: "on", attributes: { supported_color_modes: ["color_temp", "hs"], brightness: 128 } }), ["toggle", "brightness", "colorTemp", "color"]);
+  assert.equal(controlsFor("light.a", { state: "off", attributes: { supported_color_modes: ["brightness"], brightness: 200 } })[1].value, 0);
+  assert.deepEqual(types("cover.b", { state: "open", attributes: { supported_features: 15, current_position: 40 } }), ["position", "coverButtons"]);
+  assert.deepEqual(types("cover.b", { state: "open", attributes: { supported_features: 3 } }), ["coverButtons"]);
+  assert.deepEqual(types("climate.c", { state: "heat", attributes: { temperature: 21, hvac_modes: ["off", "heat"] } }), ["target", "hvac"]);
+  assert.deepEqual(types("scene.s", { state: "x", attributes: {} }), ["activate"]);
+  assert.deepEqual(types("media_player.m", { state: "playing", attributes: { volume_level: 0.4 } }), ["media", "volume"]);
+  assert.deepEqual(types("sensor.t", { state: "1", attributes: {} }), []);
+  assert.deepEqual(types("light.a", { state: "unavailable", attributes: {} }), []);
+  // critical: only hold, or a note when a code is needed
+  assert.equal(controlsFor("lock.f", { state: "locked", attributes: {} })[0].actions[0].service, "unlock");
+  assert.equal(controlsFor("lock.f", { state: "unlocked", attributes: {} })[0].actions[0].service, "lock");
+  assert.deepEqual(types("lock.f", { state: "locked", attributes: { code_format: "^\\d{4}$" } }), ["codeNeeded"]);
+  assert.deepEqual(controlsFor("alarm_control_panel.h", { state: "disarmed", attributes: {} })[0].actions.map((a) => a.service), ["alarm_arm_home", "alarm_arm_away"]);
+  assert.deepEqual(types("alarm_control_panel.h", { state: "disarmed", attributes: { code_arm_required: true } }), ["codeNeeded"]);
+  assert.equal(controlsFor("cover.g", { state: "closed", attributes: { device_class: "garage" } })[0].type, "hold");
+  // service calls
+  assert.deepEqual(serviceFor("light.a", { type: "brightness" }, 40), { domain: "light", service: "turn_on", data: { brightness_pct: 40 } });
+  assert.deepEqual(serviceFor("light.a", { type: "brightness" }, 0), { domain: "light", service: "turn_off", data: {} });
+  assert.deepEqual(serviceFor("switch.a", { type: "toggle" }, true), { domain: "switch", service: "turn_on", data: {} });
+  assert.deepEqual(serviceFor("light.a", { type: "color" }, "#ff8000").data, { rgb_color: [255, 128, 0] });
+  assert.equal(serviceFor("climate.c", { type: "target", min: 7, max: 30, step: 0.5 }, 31).data.temperature, 30);
+  assert.equal(serviceFor("climate.c", { type: "target", min: 7, max: 30, step: 0.5 }, 21.3).data.temperature, 21.5);
+  assert.deepEqual(serviceFor("media_player.m", { type: "volume" }, 35).data, { volume_level: 0.35 });
+  assert.deepEqual(serviceFor("lock.f", { type: "hold" }, "unlock"), { domain: "lock", service: "unlock", data: {} });
+  assert.equal(hsToHex([0, 100]), "#ff0000");
+  assert.deepEqual(hexToRgb("#00ff80"), [0, 255, 128]);
+  assert.deepEqual(rgbToHs([255, 0, 0]), [0, 100]);
+});

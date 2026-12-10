@@ -30,6 +30,7 @@ function strings() {
   }
   // state words and icon names (ha/entities.js) reach t() as data
   for (const w of [...Object.values(WORDS), ...Object.values(BINARY_WORDS).flat(), ...Object.values(ICON_NAMES), "Unknown Entity"]) out.add(w);
+  for (const m of fs.readFileSync(path.join(root, "ha/entities.js"), "utf8").matchAll(/label: "(Hold to [^"]+)"/g)) out.add(m[1]);
   out.add(SAMPLE_HOUSE.name);
   for (const f of SAMPLE_HOUSE.floors) { out.add(f.name); for (const r of f.rooms) out.add(r.name); }
   return out;

@@ -6,4 +6,7 @@
 //        floors, shell floors, undo/redo, SVG/DXF wall proposals), storage in home-api, connection settings.
 // 0.3.0  Stage 3: Home Assistant connection (WebSocket, mock HA), device buttons with live state on the
 //        plan, tap toggles, details, device placement in the editor, link to Home Assistant.
-export const VERSION = "0.3.0";
+// 0.4.0  Stage 4: control in the device details (long press, right click): switch, brightness, colour
+//        temperature, colour, blind position and buttons, thermostat, scenes, media; hold-to-confirm for
+//        locks, garage doors and the alarm; rejections inline and as a toast.
+export const VERSION = "0.4.0";

@@ -2,14 +2,15 @@
 // overlay, showing the live state from Home Assistant. A tap runs the entity's tap action (toggle, scene)
 // and waits for HA's new state (data-busy until it arrives, never set optimistically); a rejection shows a
 // toast and leaves the state as HA reports it. Entities without a tap action, and critical ones (locks,
-// garage, alarm), open the details instead (stage 4 adds the controls there).
+// garage, alarm), open the details instead. Long press, right click or the context menu key open the
+// details with every control (ui/controls.js) for any device.
 
 import { h, icon } from "../ui/dom.js";
 import { t } from "../i18n.js";
 import { toast } from "../ui/popover.js";
 import { kindOf, defaultIcon, displayState, tapAction, isCritical, entityName, stateWord } from "./entities.js";
 
-const BUSY_MS = 8000;
+const BUSY_MS = 8000, LONG_MS = 500;
 
 export function createDeviceLayer({ getHa, getNames, onDetails, fmt }) {
   const btns = new Map();          // device id → { dev, el, ico, val, busy timer }
@@ -37,7 +38,13 @@ export function createDeviceLayer({ getHa, getNames, onDetails, fmt }) {
     const val = h("span", { class: "m-device-val" });
     const el = h("button", { type: "button", class: "m-device", dataset: { entity: dev.entity } }, ico, val);
     const b = { dev, el, ico, val, timer: 0, icon: "" };
-    el.addEventListener("click", () => tap(b));
+    // long press (touch) or right click / context menu key: the details with all controls
+    let lp = 0, long = false;
+    el.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") return; long = false; clearTimeout(lp); lp = setTimeout(() => { long = true; onDetails(b.dev, el); }, LONG_MS); });
+    const cancel = () => clearTimeout(lp);
+    el.addEventListener("pointerup", cancel); el.addEventListener("pointercancel", cancel); el.addEventListener("pointerleave", cancel);
+    el.addEventListener("contextmenu", (e) => { e.preventDefault(); if (!long) onDetails(b.dev, el); });
+    el.addEventListener("click", () => { if (long) { long = false; return; } tap(b); });
     return b;
   }
 
@@ -58,6 +65,7 @@ export function createDeviceLayer({ getHa, getNames, onDetails, fmt }) {
     const parts = [name, word, st.text].filter(Boolean);
     b.el.setAttribute("aria-label", parts.join(", "));
     b.el.title = parts.join(" · ");
+    b.el.setAttribute("aria-description", t("Long press or context menu for more"));
   }
 
   /** ids: entity ids that changed (null = all) */
