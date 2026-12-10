@@ -503,14 +503,14 @@ button.m-qty { border: 0; background: none; padding: 0; font: inherit; font-weig
 .m-chart-grid { stroke: var(--chart-grid); stroke-width: 1; stroke-dasharray: 2 4; }
 .m-chart-axis { stroke: var(--chart-grid); stroke-width: 1; }
 .m-chart-tick { fill: var(--text-2); font: 500 11px var(--font-sans); font-variant-numeric: tabular-nums; }
-.m-chart [data-c="1"], .m-chart-key[data-c="1"] { --c: var(--chart-1); }
-.m-chart [data-c="2"], .m-chart-key[data-c="2"] { --c: var(--chart-2); }
-.m-chart [data-c="3"], .m-chart-key[data-c="3"] { --c: var(--chart-3); }
-.m-chart [data-c="4"], .m-chart-key[data-c="4"] { --c: var(--chart-4); }
-.m-chart [data-c="5"], .m-chart-key[data-c="5"] { --c: var(--chart-5); }
-.m-chart [data-c="6"], .m-chart-key[data-c="6"] { --c: var(--chart-6); }
-.m-chart [data-c="7"], .m-chart-key[data-c="7"] { --c: var(--chart-7); }
-.m-chart [data-c="other"], .m-chart-key[data-c="other"] { --c: var(--chart-other); }
+.m-chart [data-c="1"], .m-target [data-c="1"], .m-chart-key[data-c="1"] { --c: var(--chart-1); }
+.m-chart [data-c="2"], .m-target [data-c="2"], .m-chart-key[data-c="2"] { --c: var(--chart-2); }
+.m-chart [data-c="3"], .m-target [data-c="3"], .m-chart-key[data-c="3"] { --c: var(--chart-3); }
+.m-chart [data-c="4"], .m-target [data-c="4"], .m-chart-key[data-c="4"] { --c: var(--chart-4); }
+.m-chart [data-c="5"], .m-target [data-c="5"], .m-chart-key[data-c="5"] { --c: var(--chart-5); }
+.m-chart [data-c="6"], .m-target [data-c="6"], .m-chart-key[data-c="6"] { --c: var(--chart-6); }
+.m-chart [data-c="7"], .m-target [data-c="7"], .m-chart-key[data-c="7"] { --c: var(--chart-7); }
+.m-chart [data-c="other"], .m-target [data-c="other"], .m-chart-key[data-c="other"] { --c: var(--chart-other); }
 .m-chart-bar { fill: var(--c, var(--chart-1)); }
 .m-chart-line { fill: none; stroke: var(--c, var(--chart-1)); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
 .m-chart-dot { fill: var(--surface); stroke: var(--c, var(--chart-1)); stroke-width: 2.2; }
@@ -524,3 +524,26 @@ button.m-qty { border: 0; background: none; padding: 0; font: inherit; font-weig
 .m-meter { display: block; height: 8px; border-radius: var(--radius-pill); background: var(--surface-2); overflow: hidden; }
 .m-meter > span { display: block; height: 100%; width: var(--v, 0%); border-radius: inherit; background: linear-gradient(90deg, var(--accent-from), var(--accent-to)); }
 .m-meter[data-level="warn"] > span { background: var(--warn); }
+
+/* Target (SVG in millimetres, Mace Guns): the face uses the paper tokens (light paper, dark aiming mark, line
+   colours that read on each), so a target looks like paper in light and dark mode. Hits take --c from
+   data-c (series) or the accent; never red. Suggestions (automatic detection, to be confirmed) are dashed, the
+   group circle and the centre cross use chart-3, a heat map cell is the accent with its opacity from the count.
+   Strokes do not scale with the zoom (non-scaling-stroke). data-show on .m-target-photo shows the photo. */
+.m-target { display: block; width: 100%; height: auto; max-width: 100%; user-select: none; -webkit-user-select: none; }
+.m-target-paper { fill: var(--paper-light); }
+.m-target-black { fill: var(--paper-dark); }
+.m-target-line { fill: none; stroke: var(--paper-light-text); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .7; }
+.m-target-line[data-in-black] { stroke: var(--paper-dark-text); }
+.m-target-num { fill: var(--paper-light-text); font-family: var(--font-sans); font-weight: 600; opacity: .7; }
+.m-target-num[data-in-black] { fill: var(--paper-dark-text); }
+.m-target-photo { opacity: 0; }
+.m-target-photo[data-show] { opacity: 1; }
+.m-target-overlay .m-target-line { stroke: var(--accent); stroke-width: 1.4; opacity: .85; }
+.m-target-hit { fill: var(--c, var(--accent)); fill-opacity: .88; stroke: var(--paper-light); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.m-target-hit[data-selected] { stroke: var(--text); stroke-width: 3; fill-opacity: 1; }
+.m-target-suggest { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.m-target-suggest[data-low] { stroke: var(--warn); }
+.m-target-group { fill: none; stroke: var(--chart-3); stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.m-target-center { fill: none; stroke: var(--chart-3); stroke-width: 2.4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.m-target-heat { fill: var(--accent); }

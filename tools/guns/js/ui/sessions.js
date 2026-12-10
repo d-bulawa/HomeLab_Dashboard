@@ -5,6 +5,7 @@ import { h, icon, btn, iconButton, clear, seg } from "./dom.js";
 import { openSheet, field, input } from "./sheet.js";
 import { fab, guardedNotes, gunName } from "./guns.js";
 import { ammoName } from "./ammo.js";
+import { sessionTargets } from "./targets.js";
 import { newId } from "../model/ids.js";
 import { putSession, sessionParts, seriesTotal, seriesAverage, sortedSessions, lastDefaults, usedValues } from "../model/sessions.js";
 import { stockOf } from "../model/stock.js";
@@ -99,7 +100,8 @@ function detail(app, s) {
         row(t("Ammunition"), m ? h("button", { type: "button", class: "gn-link", onclick: () => { app.open("ammo", m.id); app.setTab("ammo"); } }, `${m.caliber} · ${ammoName(m)}`) : t("Not booked out")),
         s.kind === "competition" ? [row(t("Event"), s.event || "–"), row(t("Organizer"), s.organizer || "–")] : null,
         row(t("Weather"), s.weather || "–"),
-        s.notes ? row(t("Notes"), h("span", { class: "gn-notes" }, s.notes)) : null)));
+        s.notes ? row(t("Notes"), h("span", { class: "gn-notes" }, s.notes)) : null)),
+    sessionTargets(app, s.id));
 }
 
 /** The form, also used from a gun's page (gunId preset). */

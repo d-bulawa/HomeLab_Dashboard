@@ -42,5 +42,15 @@ export function sampleBook() {
       organizer: kind === "competition" ? "Sample District" : "", event: kind === "competition" ? "District Championship" : "", place: kind === "competition" ? 4 : null, field: kind === "competition" ? 23 : null };
     bookings[`b_samples00${i + 1}`] = { id: `b_samples00${i + 1}`, ammoId, date: d(ago), kind: "use", qty: shots, cents: 0, sessionId: id, note: "" };
   });
-  return { guns, accessories, ammo, bookings, sessions, targets: {} };
+  // two evaluated 25 m targets (hits in mm, invented): group a little low and left
+  let seed = 42;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const normal = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd());
+  const targets = {};
+  [["t_sample0001", "s_sample0001", 3, 26], ["t_sample0002", "s_sample0004", 31, 32]].forEach(([id, sessionId, ago, sd]) => {
+    const hits = [];
+    for (let i = 0; i < 30; i++) hits.push({ x: Math.round((-11 + normal() * sd) * 10) / 10, y: Math.round((-16 + normal() * sd) * 10) / 10, s: Math.floor(i / 10) });
+    targets[id] = { id, sessionId, typeId: "issf-25m-precision", date: d(ago), caliber: 9.65, hits, note: "" };
+  });
+  return { guns, accessories, ammo, bookings, sessions, targets };
 }

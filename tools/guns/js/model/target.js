@@ -178,3 +178,52 @@ export function hintKey(hint) {
   if (!hint || (!hint.h && !hint.v)) return "centered";
   return [hint.v, hint.h].filter(Boolean).join("-");      // "high", "low-left", …
 }
+
+// ── helpers for the UI ──
+/**
+ * Gauge (hole diameter) for a target type and a gun caliber: the rule's gauge when the type names one for that
+ * kind of cartridge, otherwise the nominal bullet diameter (NOT a scoring rule: marked "bullet", unverified).
+ * → { mm, from: "rule" | "bullet" | "default", key }
+ */
+const BULLET = [[/\b9\s*mm|9x19|9×19|\.38|\.357|\.380/i, 9.0], [/\.223|5[.,]56/i, 5.7], [/\.22\b|\.22 ?l/i, 5.6], [/\.45/i, 11.5], [/4[.,]5|\.177/i, 4.5]];
+export function defaultGauge(type, caliber = "") {
+  const g = type?.gauges || {};
+  const c = String(caliber);
+  const kind = /4[.,]5|\.177|air|luft/i.test(c) ? "air" : /\.22\b|\.22 ?l|rimfire|kk/i.test(c) && !/\.223/.test(c) ? "rimfire" : c ? "centrefire" : "";
+  if (kind && g[kind]) return { mm: g[kind], from: "rule", key: kind };
+  const b = BULLET.find(([re]) => re.test(c));
+  if (b) return { mm: b[1], from: "bullet", key: "" };
+  const first = Object.entries(g)[0];
+  return first ? { mm: first[1], from: "rule", key: first[0] } : { mm: 9, from: "default", key: "" };
+}
+
+/** Per series (hit.s, 0-based) totals: [{ s, count, rings, decimal }] in series order. */
+export function seriesSums(type, hits, gauge) {
+  const by = new Map();
+  for (const h of hits) {
+    const x = by.get(h.s || 0) || { s: h.s || 0, count: 0, rings: 0, decimal: 0 };
+    const sc = scoreHit(type, h, gauge);
+    x.count += 1; x.rings += sc.ring; x.decimal = Math.round((x.decimal + sc.decimal) * 10) / 10;
+    by.set(x.s, x);
+  }
+  return [...by.values()].sort((a, b) => a.s - b.s);
+}
+
+/** Heat map: counts of hits in square cells of `cell` mm → [{ x, y (cell centre), n }] and the maximum. */
+export function heatGrid(hits, cell) {
+  const m = new Map();
+  for (const h of hits) {
+    const i = Math.floor(h.x / cell), j = Math.floor(h.y / cell), k = `${i},${j}`;
+    const c = m.get(k) || { x: (i + 0.5) * cell, y: (j + 0.5) * cell, n: 0 };
+    c.n += 1; m.set(k, c);
+  }
+  const cells = [...m.values()];
+  return { cells, max: Math.max(0, ...cells.map((c) => c.n)) };
+}
+
+/** The radius that 4-point "ring" marking uses: the edge of the black if there is one, else the outer ring. */
+export function markRings(type) {
+  const list = ringsOf(type).map((g) => ({ value: g.value, r: g.r, label: "ring" }));
+  if (type.black) list.push({ value: null, r: type.black.d / 2, label: "black" });
+  return list.sort((a, b) => b.r - a.r);
+}

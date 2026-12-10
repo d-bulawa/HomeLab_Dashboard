@@ -6,13 +6,14 @@ import { DE } from "../js/i18n-de.js";
 import { uiStrings } from "./i18n-strings.mjs";
 
 const EXTRA = [
-  "Sessions", "Guns", "Ammo", "Statistics", "12 Months", "This Year", "All",                                                                  // header TABS
+  "Sessions", "Guns", "Ammo", "Targets", "Statistics", "12 Months", "This Year", "All",                                                                  // header TABS
   "Pistol", "Revolver", "Rifle", "Shotgun", "Air Gun", "Other",                               // GUN_KINDS
   "Sight", "Optic", "Magazine", "Suppressor (Note)", "Cleaning Kit", "Case",                  // ACC_KINDS
   "Purchase", "Use", "Correction", "Book Purchase", "Book Use", "Count Stock",                // booking kinds and sheet titles
   "This Home Assistant user is not on the list of Mace Guns users.", "Not Signed In", "Home Assistant rejected the token", "Home Assistant Unreachable",
   "Server Unreachable", "The server did not answer", "No server address", "HTTPS page cannot use an http server address", "Could not read the photo",
   "Only JPEG and PNG photos are accepted", "A photo was not uploaded",
+  "Top", "Right", "Bottom", "Left", "Top Left", "Top Right", "Bottom Right", "Bottom Left", "This file is not a photo",   // target marking points, editor errors
 ];
 
 test("every UI string has a German entry", () => {

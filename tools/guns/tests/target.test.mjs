@@ -108,3 +108,18 @@ test("homography: four points map exactly, inverse returns, perspective is remov
   const q = applyH(C, { x: 550, y: 400 });
   near(q.x, 25); near(q.y, 50);
 });
+
+test("gauge per caliber: rule gauge where the type names one, else the bullet diameter marked as such", async () => {
+  const { defaultGauge, seriesSums, heatGrid } = await import("../js/model/target.js");
+  assert.deepEqual(defaultGauge(P25, "9 mm Luger"), { mm: 9.65, from: "rule", key: "centrefire" });
+  assert.deepEqual(defaultGauge(P25, ".22 lr"), { mm: 5.6, from: "rule", key: "rimfire" });
+  assert.equal(defaultGauge(P25, ".223 Remington").key, "centrefire");     // .223 is not rimfire
+  const R50 = load("issf-50m-rifle");
+  assert.deepEqual(defaultGauge(R50, ".223 Remington"), { mm: 5.7, from: "bullet", key: "" });
+  assert.equal(defaultGauge(AR, "4.5 mm (.177)").mm, 4.5);
+  const sums = seriesSums(P25, [{ x: 0, y: 0, s: 0 }, { x: 0, y: 60, s: 0 }, { x: 0, y: 0, s: 1 }], 9.65);
+  assert.deepEqual(sums.map((x) => [x.s, x.count, x.rings]), [[0, 2, 18], [1, 1, 10]]);
+  const heat = heatGrid([{ x: 1, y: 1 }, { x: 2, y: 3 }, { x: -1, y: 1 }], 5);
+  assert.equal(heat.max, 2);
+  assert.equal(heat.cells.length, 2);
+});

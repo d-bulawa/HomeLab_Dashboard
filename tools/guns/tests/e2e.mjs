@@ -125,6 +125,65 @@ try {
   await page.getByText(/^0 of 1,000 rounds/).waitFor();
   await ctx.close();
 
+  // ── phone, writer: targets (sample overlay, detail, evaluate a generated photo) ──
+  ({ ctx, page } = await run({ width: 390, height: 844 }, "phone-targets", "&tab=targets"));
+  await page.getByRole("heading", { name: /Targets/ }).waitFor();
+  await page.locator(".gn-overlay svg.m-target").waitFor();
+  await shot(page, "phone-targets");
+  const targets0 = await page.locator(".gn-targetcard").count();
+  await page.locator(".gn-targetcard").first().click();
+  await page.getByText("Group Centre").first().waitFor();
+  await shot(page, "phone-target-detail");
+  await page.getByRole("button", { name: "All Targets" }).click();
+  // a photo of a 25 m precision target, rotated and sheared (affine), with 6 holes (mm, y up)
+  const HOLES = [[4, -6], [-35, 20], [60, -15], [-90, -70], [130, 40], [10, 160]];
+  const A = { a: 1.55, b: 0.22, c: 0.12, d: 1.45, e: 640, f: 470 };     // canvas = A · (x, −y) + (e, f)
+  const P = (x, y) => ({ x: A.a * x + A.c * -y + A.e, y: A.b * x + A.d * -y + A.f });
+  const png = await page.evaluate(({ A, HOLES }) => {
+    const c = document.createElement("canvas"); c.width = 1300; c.height = 960;
+    const g = c.getContext("2d");
+    g.fillStyle = "#6e6e6e"; g.fillRect(0, 0, c.width, c.height);
+    g.setTransform(A.a, A.b, A.c, A.d, A.e, A.f);
+    g.fillStyle = "#f3f1ea"; g.fillRect(-260, -260, 520, 520);
+    g.fillStyle = "#151515"; g.beginPath(); g.arc(0, 0, 100, 0, 7); g.fill();
+    for (let r = 25; r <= 250; r += 25) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.lineWidth = 0.5; g.strokeStyle = r <= 100 ? "#d8d8d8" : "#222"; g.stroke(); }
+    for (const [x, y] of HOLES) { g.beginPath(); g.arc(x, -y, 4.6, 0, 7); g.fillStyle = Math.hypot(x, y) < 100 ? "#8c8c8c" : "#4a4a4a"; g.fill(); }
+    return c.toDataURL("image/png").split(",")[1];
+  }, { A, HOLES });
+  await page.getByRole("button", { name: "Evaluate Target" }).first().click();
+  await page.getByText("Step 1 of 3").waitFor();
+  await shot(page, "phone-target-setup");
+  await page.locator(".gn-editsetup input[type=file]").nth(1).setInputFiles({ name: "target.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await page.getByText("Step 2 of 3").waitFor();
+  const cv = page.locator("canvas.gn-markcanvas");
+  const box = await cv.boundingBox();
+  for (const [x, y] of [[0, 100], [100, 0], [0, -100], [-100, 0]]) {       // edge of the black: top, right, bottom, left
+    const q = P(x, y);
+    await page.mouse.click(box.x + q.x * box.width / 1300, box.y + q.y * box.height / 960);
+  }
+  await page.getByText("Check that the drawn rings sit").waitFor();
+  await shot(page, "phone-target-mark");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByText("Step 3 of 3").waitFor();
+  await page.getByRole("button", { name: "Suggest Hits" }).click();
+  await page.getByRole("button", { name: "Accept All" }).waitFor();
+  await shot(page, "phone-target-suggest");
+  await page.getByRole("button", { name: "Accept All" }).click();
+  const hits = Number(await page.locator(".gn-editkpis .m-kpi").nth(2).locator("b").textContent());
+  assert.equal(hits, HOLES.length, "every hole suggested and accepted");
+  // add one by tapping on the vector target, then delete it again
+  const sv = await page.locator("svg.gn-editsvg").boundingBox();
+  await page.locator("svg.gn-editsvg").click({ position: { x: sv.width * 0.8, y: sv.height * 0.2 } });
+  assert.equal(Number(await page.locator(".gn-editkpis .m-kpi").nth(2).locator("b").textContent()), HOLES.length + 1);
+  await page.getByRole("button", { name: "Delete Hit" }).click();
+  await page.getByRole("button", { name: "Save Target" }).click();
+  await page.getByRole("button", { name: "Edit Hits" }).waitFor();
+  await shot(page, "phone-target-saved");
+  await page.getByRole("button", { name: "All Targets" }).click();
+  assert.equal(await page.locator(".gn-targetcard").count(), targets0 + 1);
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll("canvas")].filter((c) => c.width > 1).length), 0, "no photo canvas left");
+  await ctx.close();
+
   // ── desktop, German, read-only ──
   ({ ctx, page } = await run({ width: 1280, height: 860 }, "desktop", "&role=read"));
   await page.evaluate(() => { localStorage.setItem("np-lang", "de"); });
@@ -150,6 +209,10 @@ try {
   await page.locator(".gn-tabs").getByRole("button", { name: "Statistics" }).click();
   await page.locator("svg.m-chart").first().waitFor();
   await shot(page, "desktop-dark-stats");
+  await page.locator(".gn-tabs").getByRole("button", { name: "Targets" }).click();
+  await page.locator(".gn-targetcard").first().click();
+  await page.getByText("Group Centre").first().waitFor();
+  await shot(page, "desktop-dark-target");
   await ctx.close();
   assert.deepEqual(errors, []);
   console.log(`ok: e2e (${OUT})`);

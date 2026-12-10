@@ -16,4 +16,11 @@
 //        spread, SD in the table), best values, shots and costs per month, per gun, ammunition range at the
 //        pace of the last six months, maintenance meters; every chart with a table twin. Service log per gun
 //        ("Log Service" stores the round count of that day). New design-system pieces m-chart-*, m-meter.
-export const VERSION = "0.3.0";
+//
+// 0.4.0  Stage 4: targets. Target types as JSON from the ISSF rules (sources in each file; BDS unverified),
+//        scoring with gauge (touch counts higher) and tenths, group (centre, extreme spread, enclosing circle,
+//        mean radius, correction hint), photo → mark 4 ring points or sheet corners → rectification in the
+//        browser → hits by tap/drag, series; automatic suggestions on request (zone-aware, ring-line mask,
+//        overlapping holes split, optional empty-target reference, "unsure" asks to check). Photos are never
+//        stored or uploaded. Heat-map overlay. New design-system pieces m-target-*.
+export const VERSION = "0.4.0";
