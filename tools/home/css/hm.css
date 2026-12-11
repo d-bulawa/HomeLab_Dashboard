@@ -261,3 +261,15 @@ button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-vis
 .hm-cluster .hm-cluster-n { font: 700 12px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
 .hm-cluster .hm-cluster-icons { display: inline-flex; align-items: center; gap: 3px; color: var(--text-2); }
 .hm-cluster .hm-cluster-icons svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* light moods (0.9.0): the view's background follows the time of day; the bar sits bottom centre */
+.hm-view[data-mood="golden"] { background: radial-gradient(ellipse at 50% 35%, var(--plan-sky-golden), color-mix(in srgb, var(--plan-sky-golden) 70%, var(--plan-ground))); }
+.hm-view[data-mood="blue"] { background: radial-gradient(ellipse at 50% 35%, var(--plan-sky-blue), color-mix(in srgb, var(--plan-sky-blue) 65%, var(--plan-sky-night))); }
+.hm-view[data-mood="night"] { background: radial-gradient(ellipse at 50% 35%, color-mix(in srgb, var(--plan-sky-night) 80%, var(--plan-sky-blue)), var(--plan-sky-night)); }
+.hm-view[data-mood="night"] ~ .hm-layer .hm-leaders line, .hm-view[data-mood="blue"] ~ .hm-layer .hm-leaders line { stroke: var(--plan-wall); }
+.hm-view[data-mood="night"] ~ .hm-layer .hm-leaders circle, .hm-view[data-mood="blue"] ~ .hm-layer .hm-leaders circle { fill: var(--plan-wall); }
+.hm-moodbar { position: absolute; left: 50%; bottom: var(--space-5); transform: translateX(-50%); z-index: 3; background: var(--surface); box-shadow: var(--shadow-soft); }
+.hm-moodbar button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; letter-spacing: .02em; }
+.hm-moodbar svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 1100px) { .hm-moodname { display: none; } .hm-moodbar button { padding: 6px 9px; } }
+@media (max-width: 760px) { .hm-moodbar { left: 10px; top: 10px; bottom: auto; transform: none; } }

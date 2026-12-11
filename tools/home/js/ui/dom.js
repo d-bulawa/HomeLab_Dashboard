@@ -52,6 +52,12 @@ const PATHS = {
   sensor: '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
   generic: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/>',
   house: '<path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
+  // light moods
+  auto: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+  sunset: '<path d="M7 16a5 5 0 0 1 10 0"/><path d="M3 16h18M12 6v3M5.6 9.6 7 11M18.4 9.6 17 11M7 20h10"/>',
+  dusk: '<path d="M8 15a4 4 0 0 1 8 0"/><path d="M3 15h18M6 19h12"/><path d="M17 4.5a3 3 0 0 0 2.5 4.5 3 3 0 0 1-2.5-4.5Z"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/><path d="M17 3v3M15.5 4.5h3"/>',
   turnleft: '<path d="M4 8h11a5 5 0 0 1 0 10H9"/><path d="m8 4-4 4 4 4"/>',
   turnright: '<path d="M20 8H9a5 5 0 0 0 0 10h6"/><path d="m16 4 4 4-4 4"/>',
   device: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="3"/>',

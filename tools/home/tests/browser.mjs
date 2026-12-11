@@ -416,6 +416,30 @@ try {
     check(errors.length === 0, `${tag}: clusters without errors ${errors.join(" | ")}`);
     await ctx.close();
   }
+  // 14. light moods (0.9.0): the bar sets the mood, lamps that are on glow, the choice is kept
+  {
+    const { page, ctx, errors } = await open();
+    await page.waitForFunction(() => window.__hm.app.ha?.status === "ready");
+    await page.waitForTimeout(300);
+    check(await page.$(".hm-moodbar button[data-mood='auto'][aria-pressed='true']") !== null, "mood bar starts on Auto");
+    await page.click(".hm-moodbar button[data-mood='night']");
+    await page.waitForTimeout(300);
+    const night = await page.evaluate(() => ({ mood: window.__hm.view.mood, attr: document.querySelector(".hm-view").dataset.mood, lamps: window.__hm.view.lampCount }));
+    check(night.mood === "night" && night.attr === "night", `Night sets the 3D light and the background (${night.mood}/${night.attr})`);
+    check(night.lamps === 2, `the two lamps that are on in the ground floor glow (${night.lamps})`);
+    await shot(page, "desktop-mood-night");
+    await page.evaluate(() => window.__hm.app.ha.call("light", "turn_off", {}, "light.office_desk"));
+    await page.waitForFunction(() => window.__hm.view.lampCount === 1, null, { timeout: 3000 }).catch(() => {});
+    check(await page.evaluate(() => window.__hm.view.lampCount) === 1, "a lamp switched off in HA stops glowing");
+    await page.reload();
+    await page.waitForSelector(".hm-view[data-renderer]");
+    await page.waitForTimeout(300);
+    check(await page.evaluate(() => window.__hm.view.mood) === "night", "the chosen mood is kept after a reload");
+    await page.click(".hm-moodbar button[data-mood='auto']");
+    check(await page.evaluate(() => localStorage.getItem("hm-mood")) === null || await page.evaluate(() => localStorage.getItem("hm-mood")) === "", "Auto clears the stored mood");
+    check(errors.length === 0, `moods without errors ${errors.join(" | ")}`);
+    await ctx.close();
+  }
 } finally {
   await browser.close();
   server.close();

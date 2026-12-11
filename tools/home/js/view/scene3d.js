@@ -9,8 +9,9 @@
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { OrbitControls } from "../../vendor/three/OrbitControls.min.js";
 import { wallFrame, cutWall, bounds, project, pointInPolygon } from "../model/geometry.js";
-import { wallHeightOf, openingsOf, houseBounds, wallLoop } from "../model/house.js";
+import { wallHeightOf, openingsOf, houseBounds, wallLoop, roomAt } from "../model/house.js";
 import { palette, roomColor } from "./colors.js";
+import { MOOD_LIGHT } from "./moods.js";
 
 export const MAX_PIXEL_RATIO = 1.75;
 // cutaway: outer walls that face the camera are cut to this height on the top shown floor (a doll's
@@ -64,6 +65,10 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
   const fill = new THREE.AmbientLight(0xfff4e6, 0.45);                // lint-ok lifts the wall sides
   scene.add(hemi, fill, sun, sun.target);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.13 }));
+  // light mood (moods.js) and the lamps that are on: pools of light on their room's floor plus a glow
+  let mood = "day", lamps = [], glassMats = [], sunBox = null;
+  const lampGroup = new THREE.Group();
+  scene.add(lampGroup);
   ground.rotateX(-Math.PI / 2);
   ground.receiveShadow = true;
   scene.add(ground);
@@ -199,7 +204,9 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
     }
     if (!geos.length) return null;
     const merged = mergeGeos(geos);
-    return new THREE.Mesh(merged, new THREE.MeshLambertMaterial({ color: colors.glass, transparent: true, opacity: 0.35, depthWrite: false }));
+    const m = new THREE.MeshLambertMaterial({ color: colors.glass, transparent: true, opacity: 0.35, depthWrite: false });
+    glassMats.push(m);
+    return new THREE.Mesh(merged, m);
   }
 
   function floorMeshes(floor, ghost) {
@@ -304,6 +311,7 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
   function build() {
     disposeGroup(houseGroup);
     solids = [];
+    glassMats = [];
     if (!house) return;
     const shown = [];
     // the cutaway applies to the top solid floor in 3D, unless the roof closes the house
@@ -336,11 +344,96 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
     const size = Math.max(hb.w, hb.h, 4) * 3;
     ground.scale.set(size, size, 1);
     ground.position.set(hb.cx, Math.min(0, house.floors[0]?.elevation ?? 0) - SLAB - 0.01, hb.cy);
-    const r = Math.max(hb.w, hb.h, hi - lo) * 0.9 + 2;
-    sun.position.set(hb.cx - r * 0.6, hi + r * 1.4, hb.cy - r * 0.9);
-    sun.target.position.set(hb.cx, lo, hb.cy);
-    Object.assign(sun.shadow.camera, { left: -r * 1.3, right: r * 1.3, top: r * 1.3, bottom: -r * 1.3, near: 0.5, far: r * 5 });
+    sunBox = { cx: hb.cx, cy: hb.cy, lo, hi, r: Math.max(hb.w, hb.h, hi - lo) * 0.9 + 2 };
+    applyMood();
+    buildLamps();
+  }
+
+  /** Sun (or moon) at the mood's elevation, always from the same side; a low sun gets a bigger shadow box. */
+  function placeSun() {
+    if (!sunBox) return;
+    const { cx, cy, lo, hi, r } = sunBox;
+    const e = MOOD_LIGHT[mood].sun[2] * Math.PI / 180, hx = -0.55, hz = -0.83;
+    const d = r * 1.7;
+    sun.position.set(cx + hx * Math.cos(e) * d, hi + Math.sin(e) * d, cy + hz * Math.cos(e) * d);
+    sun.target.position.set(cx, lo, cy);
+    const k = 1.3 / Math.max(Math.sin(e), 0.4);
+    Object.assign(sun.shadow.camera, { left: -r * k, right: r * k, top: r * k, bottom: -r * k, near: 0.5, far: r * 6 });
     sun.shadow.camera.updateProjectionMatrix();
+  }
+  /** Room floors: colour (tint, temperature, glow) and, in the evening, a warm glow of rooms with a light on. */
+  function paintRooms() {
+    const k = MOOD_LIGHT[mood].lamp * 0.32;
+    houseGroup.traverse((o) => {
+      if (!o.userData.key) return;
+      const sh = shades.get(o.userData.key);
+      o.material.color.set(roomColor(colors, o.userData.r, sh, tempMode));
+      o.material.emissive.setHex(sh?.glow ? 0xffb066 : 0x000000);   // lint-ok lamp light
+      o.material.emissiveIntensity = sh?.glow ? k : 0;
+    });
+  }
+  function applyMood() {
+    paintRooms();
+    const m = MOOD_LIGHT[mood];
+    hemi.color.setHex(m.sky); hemi.groundColor.setHex(m.ground); hemi.intensity = m.hemi;
+    fill.color.setHex(m.amb[0]); fill.intensity = m.amb[1];
+    sun.color.setHex(m.sun[0]); sun.intensity = m.sun[1];
+    ground.material.opacity = m.shadow;
+    for (const g of glassMats) { g.emissive.setHex(0xffc98a); g.emissiveIntensity = m.glass * 0.9; g.opacity = 0.35 + m.glass * 0.45; }   // lint-ok lit windows
+    placeSun();
+  }
+
+  // one soft round texture for the lamp pools and glows, made once
+  let poolTex = null;
+  function softTexture() {
+    if (poolTex) return poolTex;
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const x = c.getContext("2d");
+    const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.35, "rgba(255,255,255,.55)"); g.addColorStop(1, "rgba(255,255,255,0)");   // lint-ok alpha mask
+    x.fillStyle = g;
+    x.fillRect(0, 0, 128, 128);
+    poolTex = new THREE.CanvasTexture(c);
+    return poolTex;
+  }
+  function clearLamps() {
+    for (const o of lampGroup.children) { if (!o.isSprite) o.geometry.dispose(); o.material.dispose(); }   // sprites share one geometry
+    lampGroup.clear();
+  }
+  /** Lamps that are on (from main): a pool of light clipped to the lamp's room and a glow at the lamp. */
+  function buildLamps() {
+    clearLamps();
+    if (!house) return;
+    const strength = MOOD_LIGHT[mood].lamp;
+    for (const l of lamps) {
+      const f = house.floors.find((x) => x.id === l.floor);
+      if (!f || (vis.get(f.id) || "solid") !== "solid" || f.shell) continue;
+      const k = Math.min(1, strength * l.level);
+      if (k <= 0) continue;
+      const R = 3 + 0.8 * l.level, y = f.elevation + 0.012;
+      const room = roomAt(f, l.at, pointInPolygon);
+      const poly = room ? room.polygon : [[l.at[0] - R, l.at[1] - R], [l.at[0] + R, l.at[1] - R], [l.at[0] + R, l.at[1] + R], [l.at[0] - R, l.at[1] + R]];
+      const geo = new THREE.ShapeGeometry(new THREE.Shape(poly.map(([px, py]) => new THREE.Vector2(px, py))));
+      // shape xy → world xz; UVs centre the soft texture on the lamp
+      const pos = geo.attributes.position, uv = geo.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const px = pos.getX(i), py = pos.getY(i);
+        uv.setXY(i, (px - l.at[0]) / (2 * R) + 0.5, (py - l.at[1]) / (2 * R) + 0.5);
+        pos.setXYZ(i, px, y, py);
+      }
+      pos.needsUpdate = true; uv.needsUpdate = true;
+      geo.computeBoundingSphere();
+      const tex = softTexture();
+      const pool = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, color: l.color, transparent: true, opacity: 0.95 * k, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      pool.renderOrder = 2;
+      lampGroup.add(pool);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: l.color, transparent: true, opacity: 0.9 * k, blending: THREE.AdditiveBlending, depthWrite: false }));
+      glow.position.set(l.at[0], f.elevation + l.z, l.at[1]);
+      glow.scale.setScalar(0.5 + 0.5 * l.level);
+      glow.renderOrder = 3;
+      lampGroup.add(glow);
+    }
   }
   // the roof sits on the highest solid floor that has one; a floor above it (an attic) stays under it
   const roofFloor = () => [...house.floors].reverse().find((f) => f.roof && (vis.get(f.id) || "solid") === "solid") || null;
@@ -553,6 +646,12 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
       if (!keepCamera) reset(); else requestRender();
     },
     setMode, reset, key, zoom, turn, occluded, requestRender, focusRoom,
+    /** light mood: day | golden | blue | night (moods.js) */
+    setMood(m) { if (!MOOD_LIGHT[m] || m === mood) return; mood = m; applyMood(); buildLamps(); requestRender(); },
+    get mood() { return mood; },
+    /** lamps that are on: [{ floor, at: [x, y], z, level 0–1, color 0xRRGGBB }] */
+    setLamps(list) { lamps = list || []; buildLamps(); requestRender(); },
+    get lampCount() { return lampGroup.children.length / 2; },
     /** the button columns changed size: the start view (if still untouched) fills the new free area */
     refill() { if (fitted && !host.hasAttribute("data-moving")) reset(); },
     get quarter() { return quarter; },
@@ -561,14 +660,14 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
     /** room floors: lights on glow, temperature bands in the temperature view (recoloured in place) */
     shade(next, temp) {
       shades = next; tempMode = temp;
-      houseGroup.traverse((o) => { if (o.userData.key) o.material.color.set(roomColor(colors, o.userData.r, shades.get(o.userData.key), tempMode)); });
+      paintRooms();
       requestRender();
     },
     recolor() { colors = palette(); build(); requestRender(); },
     get mode() { return mode; },
     get info() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, pixelRatio: renderer.getPixelRatio() }; },
     loseContext() { renderer.getContext().getExtension("WEBGL_lose_context")?.loseContext(); },
-    dispose() { ro.disconnect(); controls?.dispose(); disposeGroup(houseGroup); Object.values(patterns).forEach((p) => p.dispose()); renderer.dispose(); canvas.remove(); },
+    dispose() { ro.disconnect(); controls?.dispose(); disposeGroup(houseGroup); clearLamps(); poolTex?.dispose(); Object.values(patterns).forEach((p) => p.dispose()); renderer.dispose(); canvas.remove(); },
   };
 }
 

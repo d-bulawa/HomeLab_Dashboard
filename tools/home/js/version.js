@@ -30,4 +30,7 @@
 // 0.8.0  Room clusters (Dennis: many buttons get confusing): a room with 3 or more devices shows one
 //        button (count, up to three icons, on/alert state) until it covers 7500 px² per device on
 //        screen; a tap zooms into the room. ?group=0 turns clusters off (tests).
-export const VERSION = "0.8.0";
+// 0.9.0  Light moods (after the "Andon" reference): Day, Golden Hour, Blue Hour, Night, or Auto from HA's
+//        sun.sun (clock fallback); lamps that are on in HA throw a pool of light on their room's floor
+//        and glow, lit rooms and windows glow in the evening. Mood bar bottom centre (phone top left).
+export const VERSION = "0.9.0";

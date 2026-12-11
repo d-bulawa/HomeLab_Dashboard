@@ -25,6 +25,8 @@ import { createDeviceLayer } from "./ha/devices.js";
 import { openDetails } from "./ui/details.js";
 import { summaries } from "./model/rooms.js";
 import { openRoom, renderList, roomFacts } from "./ui/rooms.js";
+import { MOODS, MOOD_NAMES, currentMood, lampColor, lampLevel } from "./view/moods.js";
+import { kindOf } from "./ha/entities.js";
 
 const params = new URLSearchParams(location.search);
 const MOCK_PARAM = params.get("mock") === "1";
@@ -72,10 +74,11 @@ async function start() {
     editing: false,
     list: S.get("view") === "list",          // the accessible list instead of the plan
     tempMode: S.get("temp") === "1",          // room floors coloured by temperature
+    moodChoice: ["auto", ...MOODS].includes(S.get("mood")) ? S.get("mood") : "auto",   // light mood of the 3D view
   };
 
   let view = null, overlay = null, headerRef = null, notice = null, panelHost = null, viewHost = null, layer = null, editor = null;
-  let lastFrame = null, lastFloor = null, turnBox = null, panelRO = null;
+  let lastFrame = null, lastFloor = null, turnBox = null, panelRO = null, moodBox = null;
 
   const app = {
     config, mock, state, house: null, version: "0", dirty: false, loadError: null, store: null,
@@ -98,6 +101,7 @@ async function start() {
       applyHouse(true); renderPanel(); if (lastFrame) onFrame(lastFrame);
     },
     resetView: () => view?.reset(),
+    setMood(m) { state.moodChoice = m; S.set("mood", m === "auto" ? "" : m); applyLight(); },
     connect() { app.store = makeStore(); connectHa(); return load(); },
     /** registry (areas, names) for the entity list; cached per connection */
     async registry() {
@@ -183,6 +187,7 @@ async function start() {
   function renderPanel() {
     if (panelHost && app.house) clear(panelHost, floorPanel(app, statusHost));
     if (turnBox) turnBox.hidden = !view?.canvas || state.mode === "top";
+    if (moodBox) moodBox.hidden = !view?.canvas;
   }
   function focusFloor(id) { panelHost?.querySelector(`[data-floor="${id}"]`)?.focus(); }
 
@@ -207,12 +212,33 @@ async function start() {
     roomQueued = true;
     requestAnimationFrame(() => { roomQueued = false; updateRooms(); });
   }
+  /** Light mood (auto: HA's sun.sun or the clock) and the lamps that are on, for the 3D view. */
+  function applyLight() {
+    if (!view?.setMood || !app.house) return;
+    const states = app.ha?.status === "ready" ? app.ha.states : new Map();
+    const mood = currentMood(state.moodChoice, states.get("sun.sun"));
+    view.setMood(mood);
+    viewHost?.setAttribute("data-mood", mood);
+    const lamps = [];
+    for (const d of app.house.devices) {
+      const e = states.get(d.entity);
+      if (!e || kindOf(d.entity, e.attributes) !== "light") continue;
+      const level = lampLevel(e);
+      if (level > 0) lamps.push({ floor: d.floor, at: d.at, z: d.z, level, color: lampColor(e.attributes) });
+    }
+    view.setLamps(lamps);
+    moodBox?.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mood === state.moodChoice)));
+  }
+  // auto follows the clock when HA has no sun.sun: look again every five minutes
+  setInterval(() => { if (state.moodChoice === "auto") applyLight(); }, 5 * 60 * 1000);
+
   function updateRooms() {
     if (!app.house || state.editing) return;
     sum = null;
     const x = getSum();
     const shades = new Map(x.rooms.map((r) => [r.key, { glow: r.lightsOn.length > 0, level: r.level }]));
     view?.shade?.(shades, state.tempMode);
+    applyLight();
     for (const r of x.rooms) {
       const v = labelVals.get(r.key);
       if (!v) continue;
@@ -283,9 +309,13 @@ async function start() {
     if (v.width < 760) {
       // phones: floor buttons along the bottom, zoom/turn buttons top right
       if (p?.height) ins.bottom = v.bottom - p.top;
+      const m = moodBox && !moodBox.hidden ? moodBox.getBoundingClientRect() : null;
+      if (m?.height) ins.top = m.bottom - v.top;
     } else {
       if (p?.width) ins.left = p.right - v.left;
       if (z?.width) ins.right = v.right - z.left;
+      const m = moodBox && !moodBox.hidden ? moodBox.getBoundingClientRect() : null;
+      if (m?.height) ins.bottom = v.bottom - m.top;
     }
     return ins;
   }
@@ -364,7 +394,12 @@ async function start() {
       if (view?.key(e)) e.preventDefault();
     });
     statusHost = h("div", { class: "hm-status", role: "status" });   // placed into the floor panel by renderPanel
-    clear(main, h("div", { class: "hm-stage" }, viewHost, layer, panelHost, turnBox, zoom));
+    // light moods (Andon-like): Auto follows the sun, or a fixed time of day
+    const MOOD_ICON = { auto: "auto", day: "sun", golden: "sunset", blue: "dusk", night: "moon" };
+    moodBox = h("div", { class: "m-seg hm-moodbar", role: "group", "aria-label": t("Light Mood") },
+      ...["auto", ...MOODS].map((m) => h("button", { type: "button", dataset: { mood: m }, title: t(MOOD_NAMES[m]), "aria-label": t(MOOD_NAMES[m]), "aria-pressed": String(m === state.moodChoice), onclick: () => app.setMood(m) },
+        icon(MOOD_ICON[m], { cls: "" }), h("span", { class: "hm-moodname" }, t(MOOD_NAMES[m])))));
+    clear(main, h("div", { class: "hm-stage" }, viewHost, layer, panelHost, turnBox, zoom, moodBox));
     overlay = createOverlay(layer, { occluded: (w) => view?.occluded(w) ?? false, isMoving: () => viewHost.hasAttribute("data-moving"), grouping: !NO_GROUPS });
     overlay.set([...roomLabels(), ...devices.items(app.house, new Map(livingFloors(app.house).map((f) => [f.id, f])))]);
     if (FORCE_FLAT || !hasWebGL()) fallBack("none"); else makeView(false);
