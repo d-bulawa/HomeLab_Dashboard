@@ -4,7 +4,7 @@
 import { h, icon } from "./dom.js";
 import { t } from "../i18n.js";
 
-export function floorPanel(app) {
+export function floorPanel(app, status = null) {
   const { house, state } = app;
   // shell floors (not ours) are only context: they show with "All Floors" and below the chosen floor
   const floors = [...house.floors].filter((f) => !f.shell).reverse();
@@ -35,6 +35,7 @@ export function floorPanel(app) {
   const toggles = h("div", { class: "hm-toggles" },
     chip("layers", t("Upper Floors"), state.showAbove && hasAbove, () => app.setOption("showAbove", !state.showAbove), !hasAbove || app.flat),
     hasRoof ? chip("roof", t("Roof"), state.roof, () => app.setOption("roof", !state.roof), app.flat || state.mode === "top" || !roofShown) : null,
-    house.devices.length ? chip("temperature", t("Temperature"), state.tempMode, () => app.setOption("tempMode", !state.tempMode)) : null);
+    house.devices.length ? chip("temperature", t("Temperature"), state.tempMode, () => app.setOption("tempMode", !state.tempMode)) : null,
+    status);
   return h("div", { class: "hm-floorpanel" }, list, toggles);
 }

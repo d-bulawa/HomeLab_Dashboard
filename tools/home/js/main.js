@@ -13,7 +13,7 @@ import { createMockStore, createHttpStore } from "./data/store.js";
 import { hasWebGL, createScene3D } from "./view/scene3d.js";
 import { createPlan2D } from "./view/plan2d.js";
 import { createOverlay } from "./view/overlay.js";
-import { h, clear, iconButton } from "./ui/dom.js";
+import { h, clear, icon, iconButton } from "./ui/dom.js";
 import { closePopover, toast } from "./ui/popover.js";
 import { mountHeader } from "./ui/header.js";
 import { floorPanel } from "./ui/floors.js";
@@ -74,7 +74,7 @@ async function start() {
   };
 
   let view = null, overlay = null, headerRef = null, notice = null, panelHost = null, viewHost = null, layer = null, editor = null;
-  let lastFrame = null, lastFloor = null, turnBox = null;
+  let lastFrame = null, lastFloor = null, turnBox = null, panelRO = null;
 
   const app = {
     config, mock, state, house: null, version: "0", dirty: false, loadError: null, store: null,
@@ -173,12 +173,12 @@ async function start() {
   function applyHouse(keepCamera) {
     if (!view || !app.house) return;
     // a new floor choice changes what is shown, so the camera is re-fitted; toggles keep it
-    view.setHouse(app.house, vis(), { roof: state.roof, keepCamera: keepCamera && lastFloor === state.floor });
+    view.setHouse(app.house, vis(), { roof: state.roof, keepCamera: keepCamera && lastFloor === state.floor, focus: state.floor });
     lastFloor = state.floor;
   }
 
   function renderPanel() {
-    if (panelHost && app.house) clear(panelHost, floorPanel(app));
+    if (panelHost && app.house) clear(panelHost, floorPanel(app, statusHost));
     if (turnBox) turnBox.hidden = !view?.canvas || state.mode === "top";
   }
   function focusFloor(id) { panelHost?.querySelector(`[data-floor="${id}"]`)?.focus(); }
@@ -218,8 +218,9 @@ async function start() {
     }
     if (statusHost) {
       const chips = [];
-      if (x.windowsOpen) chips.push(h("button", { type: "button", class: "m-chip hm-statuschip", "data-level": "warn", onclick: () => app.setMode("list") }, tn(x.windowsOpen, "{n} Window Open", "{n} Windows Open")));
-      if (x.lightsOn) chips.push(h("button", { type: "button", class: "m-chip hm-statuschip", onclick: () => app.setMode("list") }, tn(x.lightsOn, "{n} Light On", "{n} Lights On")));
+      // they sit in the left button column under the floor toggles (Dennis), not over the plan
+      if (x.windowsOpen) chips.push(h("button", { type: "button", class: "m-chip hm-statuschip", "data-level": "warn", onclick: () => app.setMode("list") }, icon("window", { cls: "" }), tn(x.windowsOpen, "{n} Window Open", "{n} Windows Open")));
+      if (x.lightsOn) chips.push(h("button", { type: "button", class: "m-chip hm-statuschip", onclick: () => app.setMode("list") }, icon("light", { cls: "" }), tn(x.lightsOn, "{n} Light On", "{n} Lights On")));
       statusHost.replaceChildren(...chips);
     }
     roomPop?.update();
@@ -260,7 +261,7 @@ async function start() {
     view?.dispose();
     view = null;
     if (!flat) {
-      view = createScene3D(viewHost, { onFrame, onLost: () => fallBack("lost") });
+      view = createScene3D(viewHost, { onFrame, onLost: () => fallBack("lost"), insets: viewInsets });
       if (!view) return makeView(true);
     } else view = createPlan2D(viewHost, { onFrame });
     viewHost.dataset.renderer = view.canvas ? "webgl" : "svg";
@@ -269,6 +270,21 @@ async function start() {
     applyHouse(false);
     if (sum) updateRooms();
     window.__hm = { view, overlay, app, devices };    // for tests and the performance check
+  }
+
+  /** Screen edges of the plan covered by the button columns: the start view fills the rest (px). */
+  function viewInsets() {
+    const v = viewHost.getBoundingClientRect(), ins = { left: 0, right: 0, top: 0, bottom: 0 };
+    const p = panelHost?.firstElementChild?.getBoundingClientRect();
+    const z = turnBox?.parentElement?.querySelector(".hm-zoom")?.getBoundingClientRect();
+    if (v.width < 760) {
+      // phones: floor buttons along the bottom, zoom/turn buttons top right
+      if (p?.height) ins.bottom = v.bottom - p.top;
+    } else {
+      if (p?.width) ins.left = p.right - v.left;
+      if (z?.width) ins.right = v.right - z.left;
+    }
+    return ins;
   }
 
   function fallBack(reason) {
@@ -330,6 +346,9 @@ async function start() {
       "aria-label": t("Floor plan of {name}. Left and right arrow keys turn the view, Shift and arrow keys move, plus and minus zoom.", { name: t(app.house.name) }) });
     layer = h("div", { class: "hm-layer" });
     panelHost = h("div", { class: "hm-panelhost" });
+    panelRO?.disconnect();
+    panelRO = new ResizeObserver(() => view?.refill?.());
+    panelRO.observe(panelHost);
     const zoom = h("div", { class: "m-zoom hm-zoom" },
       iconButton("plus", t("Zoom In"), () => view?.zoom(1.25), { size: "sm" }),
       iconButton("minus", t("Zoom Out"), () => view?.zoom(1 / 1.25), { size: "sm" }));
@@ -341,8 +360,8 @@ async function start() {
       if (e.target !== viewHost || e.altKey || e.ctrlKey || e.metaKey) return;
       if (view?.key(e)) e.preventDefault();
     });
-    statusHost = h("div", { class: "hm-status", role: "status" });
-    clear(main, h("div", { class: "hm-stage" }, viewHost, layer, panelHost, statusHost, turnBox, zoom));
+    statusHost = h("div", { class: "hm-status", role: "status" });   // placed into the floor panel by renderPanel
+    clear(main, h("div", { class: "hm-stage" }, viewHost, layer, panelHost, turnBox, zoom));
     overlay = createOverlay(layer, { occluded: (w) => view?.occluded(w) ?? false, isMoving: () => viewHost.hasAttribute("data-moving") });
     overlay.set([...roomLabels(), ...devices.items(app.house, new Map(livingFloors(app.house).map((f) => [f.id, f])))]);
     if (FORCE_FLAT || !hasWebGL()) fallBack("none"); else makeView(false);

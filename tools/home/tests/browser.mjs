@@ -338,6 +338,14 @@ try {
     await page.waitForTimeout(200);
     const chips = await page.$$eval(".hm-statuschip", (e) => e.map((x) => x.textContent));
     check(chips.some((c) => c === "2 Windows Open"), `status chip counts open windows (${chips.join(", ")})`);
+    check(await page.$(".hm-toggles .hm-status .hm-statuschip") !== null, "status chips sit in the left button column");
+    // the start view fills the free area: the house spans most of the width between the button columns
+    const span = await page.evaluate(() => {
+      const r = [...document.querySelectorAll(".m-roomlabel")].map((e) => e.getBoundingClientRect()).filter((b) => b.width);
+      const v = document.querySelector(".hm-view").getBoundingClientRect();
+      return { w: (Math.max(...r.map((b) => b.right)) - Math.min(...r.map((b) => b.left))) / v.width, h: (Math.max(...r.map((b) => b.bottom)) - Math.min(...r.map((b) => b.top))) / v.height, inside: r.every((b) => b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom) };
+    });
+    check((span.w > 0.55 || span.h > 0.6) && span.inside, `start view fills the screen, names stay inside (${span.w.toFixed(2)} × ${span.h.toFixed(2)})`);
     check((await page.$eval('.m-roomlabel[data-interactive]:has-text("Living Room") .m-roomlabel-val', (e) => e.textContent)).includes("21"), "room label shows the temperature");
     await page.click('.m-roomlabel[data-interactive]:has-text("Living Room")');
     await page.waitForSelector(".hm-room");

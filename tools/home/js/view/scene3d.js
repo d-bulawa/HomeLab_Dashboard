@@ -18,6 +18,8 @@ export const MAX_PIXEL_RATIO = 1.75;
 export const CUT_H = 0.9;
 // room names sit this far outside the house (main.js LABEL_MARGIN plus half a label); the view fits it
 export const NAME_RING = 1.6;
+// the start view fills the screen with the floor plus this much room for the names (labels may reach a bit further)
+const FILL_RING = 1.1;
 export const ISO_TILT = 50 * Math.PI / 180;            // 3/4 view from above: steeper than true isometric (35.26°), so walls hide less of the rooms
 const TURN_MS = 420, SLAB = 0.18;
 export const toWorld = (floor, [x, y], z = 0) => [x, floor.elevation + z, y];
@@ -31,10 +33,11 @@ export function hasWebGL() {
 }
 
 /**
- * createScene3D(host, { onFrame(view), onLost() }) → api or null (no WebGL).
+ * createScene3D(host, { onFrame(view), onLost(), insets() }) → api or null (no WebGL).
+ * insets() → { left, right, top, bottom } in px: screen edges covered by buttons; the start view fills the rest.
  * view passed to onFrame: { mode, width, height, project(world) → { x, y, depth, visible } }.
  */
-export function createScene3D(host, { onFrame, onLost } = {}) {
+export function createScene3D(host, { onFrame, onLost, insets } = {}) {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power", preserveDrawingBuffer: false });
@@ -73,9 +76,10 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
   const houseGroup = new THREE.Group();
   let shades = new Map(), tempMode = false;
   scene.add(houseGroup);
-  let house = null, vis = new Map(), showRoof = false, colors = palette();
+  let house = null, vis = new Map(), showRoof = false, colors = palette(), focus = null;
   let solids = [];          // meshes used for the "behind a wall" test
   let fitBox = null;        // bounds + height of what is shown, for reset()
+  let fitted = false;       // still the start view (not panned or zoomed by hand): turns and resizes re-fill it
 
   let lost = false;
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; onLost?.(); });
@@ -109,7 +113,7 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
     controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
     controls.addEventListener("change", requestRender);
-    controls.addEventListener("start", () => host.toggleAttribute("data-moving", true));
+    controls.addEventListener("start", () => { fitted = false; host.toggleAttribute("data-moving", true); });
     controls.addEventListener("end", () => { host.toggleAttribute("data-moving", false); requestRender(); });
   }
 
@@ -324,7 +328,10 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     const lo = shown.length ? Math.min(...shown.map((f) => f.elevation)) : 0;
     const hi = shown.length ? Math.max(...shown.map((f) => f.elevation + f.wallHeight)) : 3;
     // room names sit around the house (LABEL_MARGIN in main.js): fit that ring too
-    fitBox = { ...hb, w: hb.w + 2 * NAME_RING, h: hb.h + 2 * NAME_RING, lo, hi };
+    // the start view fills the screen with the chosen floor (lower floors may run off the bottom edge)
+    const ff = shown.find((f) => f.id === focus);
+    const fill = ff ? { ...houseBounds(house, [ff.id]), lo: ff.elevation, hi: ff.elevation + ff.wallHeight } : { ...hb, lo, hi };
+    fitBox = { ...hb, w: hb.w + 2 * NAME_RING, h: hb.h + 2 * NAME_RING, lo, hi, fill };
     // ground shadow catcher and the sun's shadow box follow the house
     const size = Math.max(hb.w, hb.h, 4) * 3;
     ground.scale.set(size, size, 1);
@@ -340,6 +347,7 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
 
   // ── camera ──
   function resize() {
+    if (fitted) { reset(); return; }
     fit(false);
     requestRender();
   }
@@ -380,14 +388,51 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     ortho.lookAt(target);
   }
 
+  /**
+   * Start view (Dennis): zoomed in so the shown floor fills the free part of the screen (between the
+   * button columns), seen from azimuth az. The frustum itself (fit) still covers every side at zoom 1.
+   */
+  function fillView(az) {
+    const hb = fitBox?.fill || { cx: 0, cy: 0, w: 10, h: 10, lo: 0, hi: 3 }, b = hb;
+    const w = Math.max(1, host.clientWidth), hgt = Math.max(1, host.clientHeight);
+    const c = new THREE.Vector3(hb.cx, mode === "top" ? b.lo : (b.lo + b.hi) / 2, hb.cy);
+    const d = dirFor(az).normalize();
+    const right = mode === "top" ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0).cross(d).normalize();
+    const up = d.clone().cross(right).normalize();
+    // the house plus a little room for the names around it (they sit LABEL_MARGIN outside)
+    const ring = FILL_RING, ys = mode === "top" ? [b.lo] : [b.lo - SLAB, b.hi];
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const x of [hb.cx - hb.w / 2 - ring, hb.cx + hb.w / 2 + ring]) for (const z of [hb.cy - hb.h / 2 - ring, hb.cy + hb.h / 2 + ring]) for (const y of ys) {
+      const v = new THREE.Vector3(x, y, z).sub(c);
+      const px = v.dot(right), py = v.dot(up);
+      x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+    }
+    const ins = { left: 0, right: 0, top: 0, bottom: 0, ...(insets?.() || {}) };
+    // padding for the name labels, which stick out of the ring by half their size
+    const px = w < 760 ? 44 : 60, py = w < 760 ? 18 : 28;
+    const fw = Math.max(40, w - ins.left - ins.right - 2 * px), fh = Math.max(40, hgt - ins.top - ins.bottom - 2 * py);
+    // world units per px at zoom 1 are (right - left) / w
+    const zx = fw / ((x1 - x0) * w / (ortho.right - ortho.left));
+    const zy = fh / ((y1 - y0) * hgt / (ortho.top - ortho.bottom));
+    const zoom = Math.max(controls.minZoom, Math.min(controls.maxZoom, Math.min(zx, zy)));
+    // the box centre goes to the middle of the free area
+    const perPx = (ortho.right - ortho.left) / w / zoom;
+    const dx = (ins.left + px + fw / 2 - w / 2) * perPx, dy = (hgt / 2 - (ins.top + py + fh / 2)) * perPx;
+    const target = c.clone().addScaledVector(right, (x0 + x1) / 2 - dx).addScaledVector(up, (y0 + y1) / 2 - dy);
+    return { target, zoom };
+  }
+
   /** Default camera for the current mode and what is shown. */
   function reset() {
-    const b = fitBox || { cx: 0, cy: 0, lo: 0, hi: 3 };
-    const target = new THREE.Vector3(b.cx, mode === "top" ? b.lo : (b.lo + b.hi) / 2, b.cy);
     fit(true);
-    placeCamera(target, azimuth(quarter));
+    const az = azimuth(quarter);
+    const { target, zoom } = fillView(az);
+    ortho.zoom = zoom;
+    ortho.updateProjectionMatrix();
+    placeCamera(target, az);
     controls.target.copy(target);
     controls.update();
+    fitted = true;
     requestRender();
   }
 
@@ -412,8 +457,13 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     const pivot = new THREE.Vector3(b.cx, start.y, b.cy);
     const offset = start.clone().sub(pivot);
     const Y = new THREE.Vector3(0, 1, 0);
-    const targetAt = (az) => pivot.clone().add(offset.clone().applyAxisAngle(Y, az - from));
-    const finish = () => { controls.target.copy(targetAt(to)); placeCamera(controls.target, to); controls.update(); requestRender(); };
+    const turned = (az) => pivot.clone().add(offset.clone().applyAxisAngle(Y, az - from));
+    // the start view stays filled: the other side of the house may be wider, so zoom and centre follow
+    const z0 = ortho.zoom, end = fitted ? fillView(to) : null;
+    const fix = end ? end.target.clone().sub(turned(to)) : new THREE.Vector3();
+    const targetAt = (az, e = 1) => turned(az).addScaledVector(fix, e);
+    const zoomAt = (e) => { if (end) { ortho.zoom = z0 + (end.zoom - z0) * e; ortho.updateProjectionMatrix(); } };
+    const finish = () => { zoomAt(1); controls.target.copy(targetAt(to)); placeCamera(controls.target, to); controls.update(); requestRender(); };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { build(); finish(); return; }
     host.toggleAttribute("data-moving", true);
     const t0 = performance.now();
@@ -422,7 +472,8 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
       const k = Math.min(1, (now - t0) / TURN_MS), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       if (k >= 0.5 && !rebuilt) { rebuilt = true; build(); }   // the cutaway follows the new front
       const az = from + (to - from) * e;
-      controls.target.copy(targetAt(az));
+      zoomAt(e);
+      controls.target.copy(targetAt(az, e));
       placeCamera(controls.target, az);
       renderNow();
       if (k < 1) turnAnim = requestAnimationFrame(step);
@@ -445,11 +496,12 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
       case "-": case "_": zoom(1 / 1.2); break;
       default: return false;
     }
+    if (pan || e.key === "ArrowUp" || e.key === "ArrowDown") fitted = false;
     controls.update();
     requestRender();
     return true;
   }
-  function zoom(f) { ortho.zoom = Math.max(controls.minZoom, Math.min(controls.maxZoom, ortho.zoom * f)); ortho.updateProjectionMatrix(); controls.update(); requestRender(); }
+  function zoom(f) { fitted = false; ortho.zoom = Math.max(controls.minZoom, Math.min(controls.maxZoom, ortho.zoom * f)); ortho.updateProjectionMatrix(); controls.update(); requestRender(); }
 
   // ── occlusion: is a world point hidden behind a solid wall? ──
   const ray = new THREE.Raycaster();
@@ -473,12 +525,14 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
   makeControls();
   return {
     canvas,
-    setHouse(h, visibility, { roof = false, keepCamera = false } = {}) {
-      house = h; vis = visibility; showRoof = roof;
+    setHouse(h, visibility, { roof = false, keepCamera = false, focus: f = null } = {}) {
+      house = h; vis = visibility; showRoof = roof; focus = f;
       build();
       if (!keepCamera) reset(); else requestRender();
     },
     setMode, reset, key, zoom, turn, occluded, requestRender,
+    /** the button columns changed size: the start view (if still untouched) fills the new free area */
+    refill() { if (fitted && !host.hasAttribute("data-moving")) reset(); },
     get quarter() { return quarter; },
     /** screen position of the building centre at floor level (tests: the turn pivot stays put) */
     get centreOnScreen() { const b = fitBox || { cx: 0, cy: 0, lo: 0 }; ortho.updateMatrixWorld(); const v = new THREE.Vector3(b.cx, controls.target.y, b.cy).project(ortho); return [Math.round((v.x + 1) / 2 * host.clientWidth), Math.round((1 - v.y) / 2 * host.clientHeight)]; },

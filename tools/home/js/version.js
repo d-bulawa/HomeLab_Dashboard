@@ -24,4 +24,7 @@
 // 0.7.4  Room names all around the house, outside the walls, with a dotted leader line to the room.
 // 0.7.5  Turning pivots on the centre of the building, not on the middle of the screen (a panned view
 //        keeps the building where it is).
-export const VERSION = "0.7.5";
+// 0.7.6  Start view fills the free screen with the chosen floor (zoom and centre between the button
+//        columns; turns and resizes keep it filled until panned or zoomed by hand). Status chips
+//        ("2 Lights On") moved from the top into the left button column.
+export const VERSION = "0.7.6";
