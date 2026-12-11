@@ -1,0 +1,169 @@
+// Furniture from code (0.10.0, after the "Andon" reference: walls, sofas and lamps are made in code there
+// too). Each piece of floor.furniture becomes a few boxes: local x = width, local z =
+// depth, y up, rotated by rot (degrees, clockwise seen from above) around its centre `at`. Colours come
+// from the house file (color, accent) or the kind's default; these are material colours of real
+// furniture, not UI colours. All boxes of a floor are merged into ONE vertex-coloured mesh (plus one for
+// the glass), so a furnished floor costs two draw calls.
+
+import * as THREE from "../../vendor/three/three.module.min.js";
+
+// default colour and accent per kind (material colours)
+const DEF = {
+  box: ["#9a9a9a", "#6f6f6f"],          // lint-ok
+  desk: ["#c9a06a", "#1d1d1f"],         // lint-ok oak top, black frame
+  table: ["#c9a06a", "#1d1d1f"],        // lint-ok
+  chair: ["#232325", "#2f2f33"],        // lint-ok
+  sofa: ["#8a8f96", "#6f747b"],         // lint-ok
+  bed: ["#e9e5de", "#9c8f80"],          // lint-ok linen, wooden frame
+  shelf: ["#26262a", "#d8c29c"],        // lint-ok black boards, birch edges
+  cabinet: ["#4a4b4f", "#4a4b4f"],      // lint-ok
+  drawers: ["#4a4b4f", "#35363a"],      // lint-ok
+  wardrobe: ["#e8e6e1", "#c9c4bb"],     // lint-ok
+  monitor: ["#121214", "#2a2a2e"],      // lint-ok
+  rug: ["#3b3d42", "#3b3d42"],          // lint-ok
+  radiator: ["#f2f2f0", "#f2f2f0"],     // lint-ok
+  plant: ["#4f7a45", "#b9a58c"],        // lint-ok leaves, pot
+  printer: ["#2b2c30", "#111113"],      // lint-ok
+};
+const GLASS = 0xbcd3dc;                 // lint-ok
+
+/** Group with every piece of furniture of a floor (y = 0 at the floor's surface; caller sets elevation). */
+export function furnitureGroup(floor) {
+  const g = new THREE.Group();
+  const solid = { pos: [], nor: [], col: [] }, clear = { pos: [], nor: [], col: [] };
+  const colors = new Map();
+  const mat = (hex) => colors.get(hex) || colors.set(hex, new THREE.Color(hex)).get(hex);
+  const glassCol = new THREE.Color(GLASS);
+  const M = new THREE.Matrix4(), N = new THREE.Matrix3(), v = new THREE.Vector3();
+  const add = (geo, color, into = solid) => {
+    const ng = geo.index ? geo.toNonIndexed() : geo;
+    ng.applyMatrix4(M);
+    const p = ng.getAttribute("position"), n = ng.getAttribute("normal");
+    for (let i = 0; i < p.count; i++) {
+      into.pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      v.fromBufferAttribute(n, i).normalize(); into.nor.push(v.x, v.y, v.z);
+      into.col.push(color.r, color.g, color.b);
+    }
+    if (ng !== geo) ng.dispose();
+    geo.dispose();
+  };
+  let count = 0;
+  for (const f of floor.furniture || []) {
+    count++;
+    const [c0, a0] = DEF[f.kind] || DEF.box;
+    const col = mat(f.color || c0), acc = mat(f.accent || a0);
+    const P = new THREE.Matrix4().compose(new THREE.Vector3(f.at[0], f.z || 0, f.at[1]), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -(f.rot || 0) * Math.PI / 180), new THREE.Vector3(1, 1, 1));
+    // box(x, y, z = centre offsets in local metres; w, h, d sizes)
+    const box = (x, y, z, w, h, d, c) => {
+      if (w <= 0 || h <= 0 || d <= 0) return;
+      M.multiplyMatrices(P, new THREE.Matrix4().makeTranslation(x, y, z));
+      add(new THREE.BoxGeometry(w, h, d), c);
+    };
+    const { w, d, h } = f;
+    switch (f.kind) {
+      case "desk": case "table": {
+        const t = 0.035;
+        box(0, h - t / 2, 0, w, t, d, col);
+        if (f.kind === "desk") {           // two T-legs
+          for (const sx of [-1, 1]) { box(sx * (w / 2 - 0.12), (h - t) / 2, 0, 0.06, h - t, 0.06, acc); box(sx * (w / 2 - 0.12), 0.015, 0, 0.07, 0.03, d * 0.85, acc); }
+          box(0, h - t - 0.05, -d / 2 + 0.08, w - 0.3, 0.06, 0.04, acc);
+        } else for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(sx * (w / 2 - 0.05), (h - t) / 2, sz * (d / 2 - 0.05), 0.05, h - t, 0.05, acc);
+        break;
+      }
+      case "chair": {
+        const seat = Math.min(0.5, h * 0.42);
+        box(0, seat, 0, w * 0.9, 0.08, d * 0.85, col);
+        box(0, seat + (h - seat) / 2, d / 2 - 0.05, w * 0.85, h - seat, 0.06, col);
+        box(0, seat / 2, 0, 0.06, seat, 0.06, acc);
+        box(0, 0.04, 0, w, 0.04, d, acc);
+        break;
+      }
+      case "sofa": {
+        const seat = Math.min(0.45, h * 0.55);
+        box(0, seat / 2, 0.04, w, seat, d - 0.08, col);
+        box(0, (h + seat) / 2 - 0.02, d / 2 - 0.1, w, h - seat + 0.04, 0.2, acc);
+        for (const sx of [-1, 1]) box(sx * (w / 2 - 0.09), seat * 0.75, 0.04, 0.18, seat * 1.5, d - 0.08, acc);
+        break;
+      }
+      case "bed": {
+        box(0, 0.15, 0, w, 0.3, d, acc);
+        box(0, 0.38, 0.03, w - 0.08, 0.18, d - 0.1, col);
+        box(0, Math.max(0.6, h) / 2, -d / 2 + 0.04, w, Math.max(0.6, h), 0.08, acc);   // headboard at the back (local −z)
+        for (const sx of w > 1.2 ? [-1, 1] : [0]) box(sx * w / 4, 0.52, -d / 2 + 0.3, w > 1.2 ? w / 2 - 0.2 : w - 0.2, 0.1, 0.35, mat("#f6f4f0"));   // lint-ok pillows
+        break;
+      }
+      case "shelf": {                      // open grid of boards, edges in the accent colour
+        const t = 0.022, rows = Math.max(1, Math.round(h / 0.36)), cols = Math.max(1, Math.round(w / 0.4));
+        box(0, h / 2, -d / 2 + 0.005, w, h, 0.01, col);                     // back
+        for (let r = 0; r <= rows; r++) box(0, Math.min(h - t / 2, r * h / rows + t / 2), 0, w, t, d, col);
+        for (let c = 0; c <= cols; c++) box(-w / 2 + Math.min(w - t / 2, c * w / cols + t / 2) , h / 2, d / 2 - 0.003, t, h, 0.006, acc);
+        for (let c = 0; c <= cols; c++) box(-w / 2 + Math.min(w - t / 2, c * w / cols + t / 2), h / 2, 0, t, h, d - 0.01, col);
+        break;
+      }
+      case "cabinet": {                    // closed body, optionally a glass case on top (glass = its height)
+        const gh = Math.min(f.glass || 0, h - 0.05), body = h - gh;
+        box(0, body / 2, 0, w, body, d, col);
+        if (gh > 0) {
+          const t = 0.025;
+          box(0, h - t / 2, 0, w, t, d, col);
+          box(0, body + gh / 2, -d / 2 + t / 2, w, gh, t, acc);
+          for (const sx of [-1, 1]) box(sx * (w / 2 - t / 2), body + gh / 2, 0, t, gh, d, col);
+          M.multiplyMatrices(P, new THREE.Matrix4().makeTranslation(0, body + (gh - t) / 2, d / 2 - 0.01));
+          add(new THREE.BoxGeometry(w - 2 * t, gh - t, 0.01), glassCol, clear);
+        }
+        break;
+      }
+      case "drawers": {                    // block with drawer fronts
+        box(0, h / 2, 0, w, h, d, col);
+        const n = Math.max(1, Math.round(h / 0.14));
+        for (let i = 1; i < n; i++) box(0, i * h / n, d / 2 + 0.002, w - 0.04, 0.012, 0.006, acc);
+        break;
+      }
+      case "wardrobe": {
+        box(0, h / 2, 0, w, h, d, col);
+        const doors = Math.max(1, Math.round(w / 0.5));
+        for (let i = 1; i < doors; i++) box(-w / 2 + i * w / doors, h / 2, d / 2 + 0.002, 0.012, h - 0.04, 0.006, acc);
+        break;
+      }
+      case "monitor": {                    // screen on a stand; h = screen height, z puts it on the desk
+        box(0, 0.11 + h / 2, 0, w, h, Math.max(0.02, d * 0.2), col);
+        box(0, 0.06, 0, 0.05, 0.12, 0.05, acc);
+        box(0, 0.008, 0, 0.25, 0.016, Math.max(0.12, d), acc);
+        break;
+      }
+      case "rug": box(0, h / 2, 0, w, h, d, col); break;
+      case "radiator": {
+        const n = Math.max(2, Math.round(w / 0.065));
+        for (let i = 0; i < n; i++) box(-w / 2 + (i + 0.5) * w / n, 0.1 + (h - 0.1) / 2, 0, w / n * 0.7, h - 0.1, d, col);
+        break;
+      }
+      case "plant": {
+        const pot = Math.min(0.35, h * 0.35);
+        box(0, pot / 2, 0, w * 0.6, pot, d * 0.6, acc);
+        M.multiplyMatrices(P, new THREE.Matrix4().compose(new THREE.Vector3(0, pot + (h - pot) / 2, 0), new THREE.Quaternion(), new THREE.Vector3(w, h - pot, d)));
+        add(new THREE.SphereGeometry(0.5, 10, 8), col);
+        break;
+      }
+      case "printer": {
+        box(0, h / 2, 0, w, h, d, col);
+        box(0, h * 0.55, d / 2 + 0.003, w * 0.7, h * 0.55, 0.006, acc);
+        break;
+      }
+      default: box(0, h / 2, 0, w, h, d, col);
+    }
+  }
+  const mesh = (a, material) => {
+    if (!a.pos.length) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(a.pos, 3));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(a.nor, 3));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(a.col, 3));
+    const m = new THREE.Mesh(geo, material);
+    m.castShadow = material.opacity === 1;
+    g.add(m);
+  };
+  mesh(solid, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  mesh(clear, new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.28, depthWrite: false }));
+  g.userData.furnitureCount = count;
+  return g;
+}

@@ -12,6 +12,7 @@ import { wallFrame, cutWall, bounds, project, pointInPolygon } from "../model/ge
 import { wallHeightOf, openingsOf, houseBounds, wallLoop, roomAt } from "../model/house.js";
 import { palette, roomColor } from "./colors.js";
 import { MOOD_LIGHT } from "./moods.js";
+import { furnitureGroup } from "./furniture.js";
 
 export const MAX_PIXEL_RATIO = 1.75;
 // cutaway: outer walls that face the camera are cut to this height on the top shown floor (a doll's
@@ -157,12 +158,26 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
     const bp = box.getAttribute("position"), bn = box.getAttribute("normal");
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), v = new THREE.Vector3(), n = new THREE.Vector3();
     const nm = new THREE.Matrix3();
+    const painted = ghost || floor.shell ? [] : floor.rooms.filter((r) => r.wallColor);
+    const paints = new Map(), paint = (hex) => paints.get(hex) || paints.set(hex, new THREE.Color(hex)).get(hex);
     for (const wall of floor.walls) {
       const { length, dir, angle } = wallFrame(wall);
       const H = cut?.has(wall.id) ? Math.min(CUT_H, wallHeightOf(floor, wall)) : wallHeightOf(floor, wall), T = wall.thickness;
-      for (const b of cutWall(length, H, openingsOf(floor, wall.id))) {
+      // painted rooms: split the wall's boxes where a room's corner meets the wall, so each piece faces one room
+      const cuts = [];
+      for (const r of painted) for (const [x, y] of r.polygon) {
+        const rx = x - wall.a[0], ry = y - wall.a[1], along = rx * dir[0] + ry * dir[1], off = Math.abs(rx * -dir[1] + ry * dir[0]);
+        if (off <= T && along > 0.01 && along < length - 0.01) cuts.push(along);
+      }
+      const boxes = cutWall(length, H, openingsOf(floor, wall.id)).flatMap((b) => {
+        const at = [...new Set(cuts.filter((c) => c > b.from + 0.01 && c < b.to - 0.01))].sort((x, y) => x - y);
+        if (!at.length) return [b];
+        const edges = [b.from, ...at, b.to];
+        return edges.slice(1).map((to, k) => ({ ...b, from: edges[k], to }));
+      });
+      for (const b of boxes) {
         // close corners: the end boxes reach half a thickness past the wall's end points
-        const from = b.from <= 1e-6 ? -T / 2 : b.from, to = b.to >= length - 1e-6 ? length + T / 2 : b.to;
+        const from = b.from <= 1e-6 ? -T / 2 : b.from, to = b.to >= length - 1e-6 ? length + T / 2 : b.to;   // (split pieces keep their exact ends)
         const mid = (from + to) / 2;
         const cx = wall.a[0] + dir[0] * mid, cz = wall.a[1] + dir[1] * mid;
         s.set(to - from, b.top - b.bottom, T);
@@ -170,11 +185,17 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
         q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -angle);
         m.compose(p, q, s);
         nm.getNormalMatrix(m);
-        for (let i = 0; i < bp.count; i++) {
-          v.fromBufferAttribute(bp, i).applyMatrix4(m); pos.push(v.x, v.y, v.z);
-          n.fromBufferAttribute(bn, i).applyMatrix3(nm).normalize(); nor.push(n.x, n.y, n.z);
-          const c = n.y > 0.9 && b.top >= H - 1e-6 ? top : side;
-          col.push(c.r, c.g, c.b);
+        for (let i = 0; i < bp.count; i += 3) {
+          // one triangle: a side face takes the paint of the room it faces (room.wallColor), if any
+          const tri = [0, 1, 2].map((k) => v.fromBufferAttribute(bp, i + k).applyMatrix4(m).clone());
+          n.fromBufferAttribute(bn, i).applyMatrix3(nm).normalize();
+          let c = n.y > 0.9 && b.top >= H - 1e-6 ? top : side;
+          if (painted.length && Math.abs(n.y) < 0.5) {
+            const cx = (tri[0].x + tri[1].x + tri[2].x) / 3 + n.x * 0.06, cz = (tri[0].z + tri[1].z + tri[2].z) / 3 + n.z * 0.06;
+            const r = painted.find((x) => pointInPolygon([cx, cz], x.polygon));
+            if (r) c = paint(r.wallColor);
+          }
+          for (const t of tri) { pos.push(t.x, t.y, t.z); nor.push(n.x, n.y, n.z); col.push(c.r, c.g, c.b); }
         }
       }
     }
@@ -328,6 +349,7 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
       const walls = wallMesh(f, ghost, cut);
       g.add(walls);
       if (!ghost) { solids.push(walls); const glass = glassMesh(f, cut); if (glass) g.add(glass); shown.push(f); }
+      if (!ghost && f.furniture?.length) { const fu = furnitureGroup(f); fu.position.y = f.elevation; g.add(fu); }
       if (showRoof && f.roof && !ghost && f === roofFloor()) g.add(roofMesh(f));
       houseGroup.add(g);
     }
@@ -652,6 +674,8 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
     /** lamps that are on: [{ floor, at: [x, y], z, level 0–1, color 0xRRGGBB }] */
     setLamps(list) { lamps = list || []; buildLamps(); requestRender(); },
     get lampCount() { return lampGroup.children.length / 2; },
+    /** pieces of furniture drawn (tests) */
+    get furnitureCount() { let n = 0; houseGroup.traverse((o) => { n += o.userData.furnitureCount || 0; }); return n; },
     /** the button columns changed size: the start view (if still untouched) fills the new free area */
     refill() { if (fitted && !host.hasAttribute("data-moving")) reset(); },
     get quarter() { return quarter; },

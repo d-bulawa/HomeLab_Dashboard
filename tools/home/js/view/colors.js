@@ -44,7 +44,8 @@ export function palette() {
  * value); rooms with a light on glow. */
 export function roomColor(c, room, shade, tempMode) {
   const plain = room.tint ? c.tints[room.tint - 1] : c.floor;
-  const base = room.floor && c.floorings?.[room.floor] ? (room.tint ? mix(c.floorings[room.floor], plain, 0.25) : c.floorings[room.floor]) : plain;
+  // a measured floor colour (house file) wins over the covering's token colour and the tint
+  const base = room.floorColor || (room.floor && c.floorings?.[room.floor] ? (room.tint ? mix(c.floorings[room.floor], plain, 0.25) : c.floorings[room.floor]) : plain);
   let col = tempMode ? (shade?.level ? c.temp[shade.level] : c.floor) : base;
   if (shade?.glow) col = mix(col, c.glow, 0.3);
   return col;

@@ -437,6 +437,8 @@ try {
     check(await page.evaluate(() => window.__hm.view.mood) === "night", "the chosen mood is kept after a reload");
     await page.click(".hm-moodbar button[data-mood='auto']");
     check(await page.evaluate(() => localStorage.getItem("hm-mood")) === null || await page.evaluate(() => localStorage.getItem("hm-mood")) === "", "Auto clears the stored mood");
+    const fu = await page.evaluate(() => window.__hm.view.furnitureCount);
+    check(fu >= 15, `the ground floor is furnished (${fu} pieces)`);
     check(errors.length === 0, `moods without errors ${errors.join(" | ")}`);
     await ctx.close();
   }

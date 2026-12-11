@@ -33,4 +33,8 @@
 // 0.9.0  Light moods (after the "Andon" reference): Day, Golden Hour, Blue Hour, Night, or Auto from HA's
 //        sun.sun (clock fallback); lamps that are on in HA throw a pool of light on their room's floor
 //        and glow, lit rooms and windows glow in the evening. Mood bar bottom centre (phone top left).
-export const VERSION = "0.9.0";
+// 0.10.0 Furniture from code (floor.furniture: desk, table, chair, sofa, bed, shelf, cabinet with glass
+//        top, drawers, wardrobe, monitor, rug, radiator, plant, printer, box), merged into one mesh per
+//        floor; rooms may carry wallColor (paint of their side of the walls) and floorColor. The sample
+//        house is furnished; Dennis's office is furnished privately from his photos.
+export const VERSION = "0.10.0";

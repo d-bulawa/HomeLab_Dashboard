@@ -5,7 +5,10 @@
 //              the outer walls as context, e.g. a floor of the house that is not ours: no rooms, no devices),
 //              wallHeight, walls: [{ id, a: [x, y], b: [x, y], thickness, height? }],
 //              openings: [{ id, wall, kind: "door" | "window" | "passage", offset, width, height, sill }],
-//              rooms: [{ id, name, polygon: [[x, y], …], tint (0 none, 1–7 chart colour), floor? wood|tile|stone }],
+//              rooms: [{ id, name, polygon: [[x, y], …], tint (0 none, 1–7 chart colour), floor? wood|tile|stone,
+//                        wallColor? "#rrggbb" (paint of the room's side of its walls), floorColor? "#rrggbb" }],
+//              furniture?: [{ id, kind (FURNITURE), at: [x, y] (centre), w, d, h (m), rot (deg), z (m above the
+//                             floor), color? "#rrggbb", accent? "#rrggbb", label? }],
 //              roof?: { kind: "gable", axis: "x" | "y", rise, overhang },
 //              plan?: { file, name, width, height (px), scale (m/px), origin: [x, y] (plan metres of the
 //                       picture's top-left corner), rotation (rad), opacity, ratio?, renderScale? } }],
@@ -31,6 +34,24 @@ export const OPENING_DEFAULTS = {
 /** Defaults, types and dangling references fixed; never throws on user data. */
 /** Floor coverings a room can have (3D texture and colour from --plan-wood|tile|stone). */
 export const FLOORINGS = ["wood", "tile", "stone"];
+
+/** Furniture kinds drawn by view/furniture.js (simple shapes from code, like the Andon reference). */
+export const FURNITURE = ["box", "desk", "table", "chair", "sofa", "bed", "shelf", "cabinet", "drawers", "wardrobe", "monitor", "rug", "radiator", "plant", "printer"];
+const hex = (v) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null);
+function normalizeFurniture(list) {
+  return (Array.isArray(list) ? list : []).map((x, i) => {
+    const at = pt(x?.at);
+    if (!at || !FURNITURE.includes(x?.kind)) return null;
+    const o = { id: String(x?.id || `fu${i + 1}`), kind: x.kind, at,
+      w: Math.max(0.02, Math.min(12, num(x?.w, 0.6))), d: Math.max(0.01, Math.min(12, num(x?.d, 0.6))), h: Math.max(0.005, Math.min(4, num(x?.h, 0.75))),
+      rot: num(x?.rot, 0), z: Math.max(0, Math.min(4, num(x?.z, 0))) };
+    if (hex(x?.color)) o.color = hex(x.color);
+    if (hex(x?.accent)) o.accent = hex(x.accent);
+    if (Number.isFinite(Number(x?.glass))) o.glass = Math.max(0, Math.min(o.h, Number(x.glass)));   // cabinet: glass part on top (m)
+    if (x?.label) o.label = String(x.label);
+    return o;
+  }).filter(Boolean);
+}
 
 export function normalizeHouse(raw) {
   const src = raw && typeof raw === "object" ? raw : {};
@@ -70,7 +91,8 @@ function normalizeFloor(f, i) {
     })
     .filter(Boolean);
   const rooms = (Array.isArray(f?.rooms) ? f.rooms : [])
-    .map((r, j) => ({ id: String(r?.id || `r${j + 1}`), name: String(r?.name || ""), polygon: (Array.isArray(r?.polygon) ? r.polygon : []).map(pt).filter(Boolean), tint: Math.max(0, Math.min(7, Math.round(num(r?.tint, 0)))), ...(FLOORINGS.includes(r?.floor) ? { floor: r.floor } : {}) }))
+    .map((r, j) => ({ id: String(r?.id || `r${j + 1}`), name: String(r?.name || ""), polygon: (Array.isArray(r?.polygon) ? r.polygon : []).map(pt).filter(Boolean), tint: Math.max(0, Math.min(7, Math.round(num(r?.tint, 0)))), ...(FLOORINGS.includes(r?.floor) ? { floor: r.floor } : {}),
+      ...(hex(r?.wallColor) ? { wallColor: hex(r.wallColor) } : {}), ...(hex(r?.floorColor) ? { floorColor: hex(r.floorColor) } : {}) }))
     .filter((r) => r.polygon.length >= 3 && area(r.polygon) > 0.05);
   const roof = f?.roof && f.roof.kind === "gable"
     ? { kind: "gable", axis: f.roof.axis === "y" ? "y" : "x", rise: Math.max(0.2, num(f.roof.rise, 2.5)), overhang: Math.max(0, num(f.roof.overhang, 0.3)) }
@@ -81,7 +103,7 @@ function normalizeFloor(f, i) {
         origin: pt(pl.origin) || [0, 0], rotation: num(pl.rotation, 0), opacity: Math.max(0.05, Math.min(1, num(pl.opacity, 0.6))),
         ratio: pl.ratio == null ? null : num(pl.ratio, null), renderScale: pl.renderScale == null ? null : num(pl.renderScale, null) }
     : null;
-  return { id: String(f?.id || `f${i + 1}`), name: String(f?.name || `Floor ${i + 1}`), elevation: num(f?.elevation, i * height), height, wallHeight, shell: f?.shell === true, walls, openings, rooms, roof, plan };
+  return { id: String(f?.id || `f${i + 1}`), name: String(f?.name || `Floor ${i + 1}`), elevation: num(f?.elevation, i * height), height, wallHeight, shell: f?.shell === true, walls, openings, rooms, roof, plan, furniture: f?.shell === true ? [] : normalizeFurniture(f?.furniture) };
 }
 
 /** Floors one can pick and place devices on (not the shell floors). */
