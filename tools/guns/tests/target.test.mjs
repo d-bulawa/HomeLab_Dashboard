@@ -23,7 +23,9 @@ test("target files: listed, complete, sources quoted, unverified ones marked", (
     assert.ok(t.name && t.source && typeof t.verified === "boolean", id);
     const ds = t.rings.map((r) => r.d);
     assert.deepEqual(ds, [...ds].sort((a, b) => a - b), `${id}: rings from the inside out`);
-    assert.deepEqual(t.rings.map((r) => r.value), t.rings.map((_, i) => t.rings[0].value - i), `${id}: values step by one`);
+    const vs = t.rings.map((r) => r.value);
+    if (t.tenths === false) assert.ok(vs.every((v, i) => i === 0 || v < vs[i - 1]), `${id}: values fall outwards`);
+    else assert.deepEqual(vs, vs.map((_, i) => vs[0] - i), `${id}: values step by one`);
     if (!t.verified) assert.match(t.source, /NOT checked|not checked/, `${id}: unverified types say so`);
   }
   // spot checks against ISSF GTR 6.3.4.5 (25 m precision): 10 = 50 mm, 1 = 500 mm, inner ten 25 mm

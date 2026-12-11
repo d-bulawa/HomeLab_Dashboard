@@ -1,0 +1,78 @@
+{
+ "id": "bds-z6-symbol",
+ "name": "BDS Z 6 · Symbol Target",
+ "distance": "50 m",
+ "source": "BDS Sporthandbuch Teil Z (Zielscheiben), version of the BVA approval of 27.06.2025, ed. 30.06.2025, page Z-6: small circles 79 mm, large circle 150 mm, triangle 147 mm high and 150 mm wide, oval 163 × 105 mm, sheet 550 × 550 mm. The POSITIONS of the symbols and hit/miss scoring are NOT checked (Teil Z states sizes only; L4.07 limits hits per symbol: large circle, triangle, oval 10 each, the 4 small circles 2 each)",
+ "verified": false,
+ "rings": [
+  {
+   "value": 1,
+   "d": 150
+  }
+ ],
+ "black": {
+  "d": 150,
+  "rings": "symbol"
+ },
+ "face": "symbol",
+ "shapes": [
+  {
+   "kind": "circle",
+   "d": 150,
+   "x": 0,
+   "y": 0,
+   "max": 10
+  },
+  {
+   "kind": "triangle",
+   "w": 150,
+   "h": 147,
+   "x": 275,
+   "y": 0,
+   "max": 10
+  },
+  {
+   "kind": "oval",
+   "w": 105,
+   "h": 163,
+   "x": 0,
+   "y": -275,
+   "max": 10
+  },
+  {
+   "kind": "circle",
+   "d": 79,
+   "x": 220,
+   "y": -220,
+   "max": 2
+  },
+  {
+   "kind": "circle",
+   "d": 79,
+   "x": 330,
+   "y": -220,
+   "max": 2
+  },
+  {
+   "kind": "circle",
+   "d": 79,
+   "x": 220,
+   "y": -330,
+   "max": 2
+  },
+  {
+   "kind": "circle",
+   "d": 79,
+   "x": 330,
+   "y": -330,
+   "max": 2
+  }
+ ],
+ "scoring": "touch-higher",
+ "scoringSource": "Hit = the hole touches the symbol (assumed); the tool scores the large circle, mark it by its edge",
+ "gauges": {},
+ "gaugeSource": "Bullet diameter (unverified)",
+ "tenths": false,
+ "sheet": null,
+ "sheetNote": "Sheet 550 × 550 mm with seven symbols; the tool scores the large circle (mark it by its edge)"
+}

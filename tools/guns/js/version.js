@@ -40,4 +40,10 @@
 //
 // 0.5.1  Gun page: the placeholder opens the upload dialog, any photo can be made the profile picture (moved to
 //        the front of photos[]), the profile picture is scaled to fit instead of cropped.
-export const VERSION = "0.5.1";
+//
+// 0.6.0  Disciplines from the full BDS rule set (Kennziffernliste 11/2026, Sporthandbuch parts A, K, L, Z, LR, S, P,
+//        F, IPSC, W, WS, SC, J): all 292 codes with programme, class rules, WBK colour, cartridge lists K8/L17 and
+//        references (part, section, page); a sheet per discipline (course of fire in own words, class rules, allowed
+//        cartridges, target faces, references); group by programme/distance/part/gun type/WBK, filters; fit uses
+//        cartridge lists and the 47 mm case limit. New vector target types Z6, Z10, Z11, Z12 (150/200), Z15.
+export const VERSION = "0.6.0";

@@ -14,8 +14,12 @@ const EXTRA = [
   "Server Unreachable", "The server did not answer", "No server address", "HTTPS page cannot use an http server address", "Could not read the photo",
   "Only JPEG and PNG photos are accepted", "A photo was not uploaded",
   "Top", "Right", "Bottom", "Left", "Top Left", "Top Right", "Bottom Right", "Bottom Left", "This file is not a photo",   // target marking points, editor errors
-  "Disciplines", "Short Gun", "Any Gun", "Rimfire (KK)", "Pistol Cartridge (KW)", "Centre Fire", "Self-Loading", "Lever Action",    // disciplines tab, requirement tags
+  "Disciplines", "Rimfire (KK)", "Pistol Cartridge (KW)", "Centre Fire", "Self-Loading", "Lever Action",    // disciplines tab, requirement tags
   "Open Sights", "Optical Sight", "Aperture Sight", "Not Given", "Bolt Action", "Pump Action", "Single Shot",                       // sights, GUN_ACTIONS
+  "Programme", "Distance", "Handbook Part", "Gun Type", "WBK", "Short Guns", "Rifles", "Shotguns", "Air Guns", "Other Guns",              // disciplines: group by, gun groups
+  "Muzzle Loader / Other", "Other Action", "Green WBK", "Yellow WBK", "Green or Yellow WBK",
+  "Gun type does not fit", "Check the caliber", "Check the bore", "Check the case length (47 mm limit)", "Gun has no action entered",    // fit reasons (WHY)
+  "Service gun rules: check the model", "Historic design: check the model and year", "Check the barrel length", "Single action only: check the gun", "Muzzle loader: check the gun",
 ];
 
 test("every UI string has a German entry", () => {

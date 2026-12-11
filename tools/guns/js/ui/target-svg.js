@@ -15,6 +15,32 @@ export const viewHalf = (type) => outerRadius(type) * 1.08;
 /** Series index → chart colour slot 1…7 (bundle.css data-c). */
 export const seriesColor = (sIdx) => String((sIdx % 7) + 1);
 
+/** One filled symbol of a zone target (mm, y up in the model → flipped here). */
+function shape(sh) {
+  const cx = sh.x || 0, cy = -(sh.y || 0);
+  if (sh.kind === "triangle") return s("path", { class: "m-target-black", d: `M${cx} ${cy - sh.h / 2}L${cx + sh.w / 2} ${cy + sh.h / 2}H${cx - sh.w / 2}Z` });
+  if (sh.kind === "oval") return s("ellipse", { class: "m-target-black", cx, cy, rx: sh.w / 2, ry: sh.h / 2 });
+  return s("circle", { class: "m-target-black", cx, cy, r: sh.d / 2 });
+}
+
+/**
+ * Whole sheet of a target type for previews (discipline sheet, type list): sheets with several symbols
+ * (Z 6) show every symbol, the rest the face. → svg
+ */
+export function faceSvg(type, { label } = {}) {
+  if (type.shapes?.length) {
+    const xs = type.shapes.flatMap((q) => { const w = (q.d || q.w) / 2, hh = (q.d || q.h) / 2; return [[q.x - w, -q.y - hh], [q.x + w, -q.y + hh]]; });
+    const pad = 20, x0 = Math.min(...xs.map((p) => p[0])) - pad, y0 = Math.min(...xs.map((p) => p[1])) - pad;
+    const x1 = Math.max(...xs.map((p) => p[0])) + pad, y1 = Math.max(...xs.map((p) => p[1])) + pad;
+    const svg = s("svg", { class: "m-target", viewBox: `${x0} ${y0} ${x1 - x0} ${y1 - y0}`, role: "img", "aria-label": label || type.name });
+    const g = s("g", { class: "m-target-face" }, s("rect", { class: "m-target-paper", x: x0, y: y0, width: x1 - x0, height: y1 - y0 }));
+    for (const q of type.shapes) g.append(shape(q));
+    svg.append(g);
+    return svg;
+  }
+  return targetSvg(type, { label, numbers: type.tenths !== false });
+}
+
 function drawFace(type, half, { numbers = true } = {}) {
   const g = s("g", { class: "m-target-face" });
   const rings = ringsOf(type);
@@ -22,6 +48,10 @@ function drawFace(type, half, { numbers = true } = {}) {
   const blackIn = type.black?.inner ? type.black.inner / 2 : 0;          // BDS: black ring, paper inside
   const inBlack = (r) => r < blackR && r >= blackIn;
   g.append(s("rect", { class: "m-target-paper", x: -half, y: -half, width: 2 * half, height: 2 * half }));
+  if (type.face === "symbol" || type.face === "plate") {          // zone targets: filled shapes, no ring lines
+    for (const sh of type.shapes || [{ kind: "circle", d: type.black?.d || rings[0].r * 2, x: 0, y: 0 }]) g.append(shape(sh));
+    return g;
+  }
   if (blackR) g.append(s("circle", { class: "m-target-black", r: blackR }));
   if (blackIn) g.append(s("circle", { class: "m-target-paper", r: blackIn }));
   const lines = [...rings.map((x) => x.r), ...(type.innerTen ? [type.innerTen / 2] : [])];

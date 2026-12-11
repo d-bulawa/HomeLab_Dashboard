@@ -1,0 +1,36 @@
+{
+ "id": "bds-z15-speed-small",
+ "name": "BDS Z 15 · Speed Small (10 m)",
+ "distance": "10 m",
+ "source": "BDS Sporthandbuch Teil Z (Zielscheiben), version of the BVA approval of 27.06.2025, ed. 30.06.2025, page Z-15 (mirror 40/80 mm, sheet 140 × 140 mm); values 10 / 7 from Sporthandbuch Teil J (BVA 30.08.2023) J4.04, page J-4",
+ "verified": true,
+ "rings": [
+  {
+   "value": 10,
+   "d": 40
+  },
+  {
+   "value": 7,
+   "d": 80
+  }
+ ],
+ "black": {
+  "d": 80,
+  "inner": 40,
+  "rings": "7 (10 on paper)"
+ },
+ "scoring": "touch-higher",
+ "scoringSource": "Teil J J4.04: torn scoring areas count up",
+ "gauges": {
+  "air": 4.5
+ },
+ "gaugeSource": "Air gun pellet 4.5 mm (unverified as a rule)",
+ "tenths": false,
+ "sheet": {
+  "w": 140,
+  "h": 140,
+  "cx": 70.0,
+  "cy": 70.0,
+  "note": "Sheet 140 × 140 mm (Teil Z); centre assumed in the middle"
+ }
+}

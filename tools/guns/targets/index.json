@@ -18,6 +18,12 @@
   "bds-z18-pg",
   "bds-z19-300m-pg",
   "bds-z20-25m-interval",
-  "bds-z21-25m-precision-rifle"
+  "bds-z21-25m-precision-rifle",
+  "bds-z6-symbol",
+  "bds-z10-speed",
+  "bds-z11-western",
+  "bds-z12-plate-200",
+  "bds-z12-plate-150",
+  "bds-z15-speed-small"
  ]
 }

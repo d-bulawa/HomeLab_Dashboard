@@ -1,0 +1,24 @@
+{
+ "id": "bds-z12-plate-150",
+ "name": "BDS Z 12 · Falling Plate 150 mm",
+ "distance": "25 m (KK) / 15 m",
+ "source": "BDS Sporthandbuch Teil Z (Zielscheiben), version of the BVA approval of 27.06.2025, ed. 30.06.2025, page Z-12 (falling plates 150 and 200 mm at 15 and 25 m). A plate counts when it falls (Teil K K5, Teil L L8): on paper the tool counts a hit inside the 150 mm disc",
+ "verified": true,
+ "rings": [
+  {
+   "value": 1,
+   "d": 150
+  }
+ ],
+ "black": {
+  "d": 150,
+  "rings": "plate"
+ },
+ "face": "plate",
+ "scoring": "touch-higher",
+ "scoringSource": "Paper stand-in for a steel plate: a hole touching the disc counts (assumption, the real rule is: the plate must fall)",
+ "gauges": {},
+ "gaugeSource": "Bullet diameter (unverified)",
+ "tenths": false,
+ "sheet": null
+}
