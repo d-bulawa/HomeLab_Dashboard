@@ -207,6 +207,7 @@ export const DE = {
   "{n} Windows Open": "{n} Fenster offen",
   "{n} Light On": "{n} Licht an",
   "{n} Lights On": "{n} Lichter an",
+  "{room}: {n} devices, {on} on. Zoom in to show them": "{room}: {n} Geräte, {on} an. Hineinzoomen, um sie zu zeigen",
   "List": "Liste",
   "{on} of {n} lights on": "{on} von {n} Lichtern an",
   "Someone is here": "Jemand ist da",

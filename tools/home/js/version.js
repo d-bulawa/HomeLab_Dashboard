@@ -27,4 +27,7 @@
 // 0.7.6  Start view fills the free screen with the chosen floor (zoom and centre between the button
 //        columns; turns and resizes keep it filled until panned or zoomed by hand). Status chips
 //        ("2 Lights On") moved from the top into the left button column.
-export const VERSION = "0.7.6";
+// 0.8.0  Room clusters (Dennis: many buttons get confusing): a room with 3 or more devices shows one
+//        button (count, up to three icons, on/alert state) until it covers 7500 px² per device on
+//        screen; a tap zooms into the room. ?group=0 turns clusters off (tests).
+export const VERSION = "0.8.0";

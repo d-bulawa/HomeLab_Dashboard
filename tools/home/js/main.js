@@ -30,6 +30,7 @@ const params = new URLSearchParams(location.search);
 const MOCK_PARAM = params.get("mock") === "1";
 const FORCE_FLAT = params.get("gl") === "0";
 const HA_MODE = params.get("ha") || "";                       // mock HA: offline | auth | slow
+const NO_GROUPS = params.get("group") === "0";                 // tests: every device button, no room clusters
 const STRESS = Math.min(400, Math.max(0, Number(params.get("devices")) || 0));   // performance check
 
 async function loadConfig() {
@@ -141,6 +142,8 @@ async function start() {
   const devices = createDeviceLayer({
     getHa: () => app.ha, getNames: () => app.haNames, fmt: app.fmt,
     onDetails: (dev, el) => { showDetails(dev, el); },
+    // a room's cluster button: zoom in until the room shows its devices
+    onCluster: (key, box) => { if (view?.focusRoom) view.focusRoom(box.poly, box.floor); },
   });
 
   function connectHa() {
@@ -192,7 +195,7 @@ async function start() {
     const solid = house.floors.filter((f) => v.get(f.id) === "solid");
     const top = solid[solid.length - 1]?.id;
     const roofOn = !!view?.canvas && state.roof && state.mode !== "top" && solid.some((f) => f.roof);
-    return (it) => v.get(it.floor) === "solid" && (it.kind !== "room" && it.kind !== "device" || (it.floor === top && !roofOn));
+    return (it) => v.get(it.floor) === "solid" && (it.kind !== "room" && it.kind !== "device" && it.kind !== "cluster" || (it.floor === top && !roofOn));
   }
 
   // ── rooms: summaries, shading, label values, status chips, room popover, list view ──
@@ -362,7 +365,7 @@ async function start() {
     });
     statusHost = h("div", { class: "hm-status", role: "status" });   // placed into the floor panel by renderPanel
     clear(main, h("div", { class: "hm-stage" }, viewHost, layer, panelHost, turnBox, zoom));
-    overlay = createOverlay(layer, { occluded: (w) => view?.occluded(w) ?? false, isMoving: () => viewHost.hasAttribute("data-moving") });
+    overlay = createOverlay(layer, { occluded: (w) => view?.occluded(w) ?? false, isMoving: () => viewHost.hasAttribute("data-moving"), grouping: !NO_GROUPS });
     overlay.set([...roomLabels(), ...devices.items(app.house, new Map(livingFloors(app.house).map((f) => [f.id, f])))]);
     if (FORCE_FLAT || !hasWebGL()) fallBack("none"); else makeView(false);
     renderPanel();

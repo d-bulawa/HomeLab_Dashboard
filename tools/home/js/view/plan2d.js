@@ -66,6 +66,16 @@ export function createPlan2D(host, { onFrame } = {}) {
     view = fitView({ ...b, minX: b.minX - r, minY: b.minY - r, maxX: b.maxX + r, maxY: b.maxY + r, w: b.w + 2 * r, h: b.h + 2 * r }, host.clientWidth, host.clientHeight, 32);
     draw();
   }
+  /** Zoom into a room (its cluster button was tapped): the room fills the view. */
+  function focusRoom(poly) {
+    const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]), r = 0.6;
+    const minX = Math.min(...xs) - r, maxX = Math.max(...xs) + r, minY = Math.min(...ys) - r, maxY = Math.max(...ys) + r;
+    const next = fitView({ minX, maxX, minY, maxY, w: maxX - minX, h: maxY - minY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 }, host.clientWidth, host.clientHeight, 48);
+    const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    // never zoom out on a tap: an already closer view only centres the room
+    view = next.scale > view.scale ? next : { ...view, ox: host.clientWidth / 2 - cx * view.scale, oy: host.clientHeight / 2 - cy * view.scale };
+    draw();
+  }
   function zoom(f, cx = host.clientWidth / 2, cy = host.clientHeight / 2) {
     const s = Math.max(4, Math.min(600, view.scale * f));
     const k = s / view.scale;
@@ -107,6 +117,7 @@ export function createPlan2D(host, { onFrame } = {}) {
       if (keepCamera && same) draw(); else reset();
     },
     setMode() { reset(); },
+    focusRoom,
     shade(next, temp) { shades = next; tempMode = temp; draw(); },
     reset,
     key(e) {

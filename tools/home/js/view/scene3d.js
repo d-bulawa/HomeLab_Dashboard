@@ -392,15 +392,15 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
    * Start view (Dennis): zoomed in so the shown floor fills the free part of the screen (between the
    * button columns), seen from azimuth az. The frustum itself (fit) still covers every side at zoom 1.
    */
-  function fillView(az) {
-    const hb = fitBox?.fill || { cx: 0, cy: 0, w: 10, h: 10, lo: 0, hi: 3 }, b = hb;
+  function fillView(az, box = null, ring = FILL_RING) {
+    const hb = box || fitBox?.fill || { cx: 0, cy: 0, w: 10, h: 10, lo: 0, hi: 3 }, b = hb;
     const w = Math.max(1, host.clientWidth), hgt = Math.max(1, host.clientHeight);
     const c = new THREE.Vector3(hb.cx, mode === "top" ? b.lo : (b.lo + b.hi) / 2, hb.cy);
     const d = dirFor(az).normalize();
     const right = mode === "top" ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0).cross(d).normalize();
     const up = d.clone().cross(right).normalize();
     // the house plus a little room for the names around it (they sit LABEL_MARGIN outside)
-    const ring = FILL_RING, ys = mode === "top" ? [b.lo] : [b.lo - SLAB, b.hi];
+    const ys = mode === "top" ? [b.lo] : [b.lo - SLAB, b.hi];
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const x of [hb.cx - hb.w / 2 - ring, hb.cx + hb.w / 2 + ring]) for (const z of [hb.cy - hb.h / 2 - ring, hb.cy + hb.h / 2 + ring]) for (const y of ys) {
       const v = new THREE.Vector3(x, y, z).sub(c);
@@ -420,6 +420,28 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
     const dx = (ins.left + px + fw / 2 - w / 2) * perPx, dy = (hgt / 2 - (ins.top + py + fh / 2)) * perPx;
     const target = c.clone().addScaledVector(right, (x0 + x1) / 2 - dx).addScaledVector(up, (y0 + y1) / 2 - dy);
     return { target, zoom };
+  }
+
+  /** Zoom into a room (its cluster button was tapped): the room fills the free area, animated. */
+  function focusRoom(poly, floor) {
+    const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const box = { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, w: maxX - minX, h: maxY - minY, lo: floor.elevation, hi: floor.elevation + Math.min(floor.wallHeight, 1.2) };
+    const end = fillView(azimuth(quarter), box, 0.6);
+    end.zoom = Math.max(end.zoom, ortho.zoom);           // never zoom out on a tap
+    const t0 = performance.now(), z0 = ortho.zoom, s0 = controls.target.clone(), az = azimuth(quarter);
+    fitted = false;
+    cancelAnimationFrame(turnAnim);
+    const step = (now) => {
+      const k = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : Math.min(1, (now - t0) / TURN_MS), e = 1 - Math.pow(1 - k, 3);
+      ortho.zoom = z0 + (end.zoom - z0) * e; ortho.updateProjectionMatrix();
+      controls.target.copy(s0).lerp(end.target, e);
+      placeCamera(controls.target, az);
+      host.toggleAttribute("data-moving", k < 1);
+      renderNow();
+      if (k < 1) turnAnim = requestAnimationFrame(step); else { controls.update(); requestRender(); }
+    };
+    turnAnim = requestAnimationFrame(step);
   }
 
   /** Default camera for the current mode and what is shown. */
@@ -530,7 +552,7 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
       build();
       if (!keepCamera) reset(); else requestRender();
     },
-    setMode, reset, key, zoom, turn, occluded, requestRender,
+    setMode, reset, key, zoom, turn, occluded, requestRender, focusRoom,
     /** the button columns changed size: the start view (if still untouched) fills the new free area */
     refill() { if (fitted && !host.hasAttribute("data-moving")) reset(); },
     get quarter() { return quarter; },

@@ -256,3 +256,8 @@ button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-vis
   .hm-status { flex-direction: row; flex-wrap: wrap; }
   .hm-lgrid { grid-template-columns: 1fr; }
 }
+
+/* room clusters (0.8.0): one button for a room's devices until the room is big enough on screen */
+.hm-cluster .hm-cluster-n { font: 700 12px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.hm-cluster .hm-cluster-icons { display: inline-flex; align-items: center; gap: 3px; color: var(--text-2); }
+.hm-cluster .hm-cluster-icons svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }

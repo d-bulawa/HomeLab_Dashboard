@@ -4,8 +4,11 @@
 // test runs only when the camera rests (not on every frame of a drag).
 
 const SVGNS = "http://www.w3.org/2000/svg";
+// A room shows its device buttons once its floor covers this many px² per device on screen; below that
+// (with a little hysteresis, so it does not flicker at the edge) its cluster button stands in for them.
+export const CELL_PX = 7500, CELL_HYST = 0.8;
 
-export function createOverlay(layer, { occluded, isMoving }) {
+export function createOverlay(layer, { occluded, isMoving, grouping = true }) {
   const items = new Map();   // key → { el, world, floor, occlude, target? }
   let last = null;
   // leader lines from room names (outside the house) to their rooms, under every overlay item
@@ -32,10 +35,19 @@ export function createOverlay(layer, { occluded, isMoving }) {
     last = { view, shown };
     const moving = isMoving();
     const vis = [];
+    // clusters: open (devices shown) when the room is big enough on screen
+    const open = new Map();
+    for (const it of items.values()) {
+      if (it.kind !== "cluster") continue;
+      const a = screenArea(view, it.poly), need = it.count * CELL_PX;
+      it.open = !grouping || (it.open ? a >= need * CELL_HYST : a >= need);
+      open.set(it.group, it.open);
+    }
     for (const it of items.values()) {
       const world = it.world;
       const p = view.project(world);
-      const show = p.visible && shown(it);
+      const grouped = it.kind === "device" ? open.get(it.group) === false : it.kind === "cluster" ? it.open : false;
+      const show = p.visible && shown(it) && !grouped;
       it.el.hidden = !show;
       if (!show) continue;
       it.x = p.x; it.y = p.y; it.depth = p.depth;
@@ -47,7 +59,7 @@ export function createOverlay(layer, { occluded, isMoving }) {
     outside(view, names);
     spread(names);
     outside(view, names);
-    declutter(vis.filter((it) => it.kind === "device"), names);
+    declutter(vis.filter((it) => it.kind === "device" || it.kind === "cluster"), names);
     drawLeaders(view, names);
     for (const it of vis) {
       it.el.style.transform = `translate(${Math.round(it.x)}px, ${Math.round(it.y)}px) translate(-50%, -50%)`;
@@ -75,6 +87,13 @@ export function createOverlay(layer, { occluded, isMoving }) {
       it.x = Math.max(hw, Math.min(view.width - hw, it.x));
       it.y = Math.max(hh, Math.min(view.height - hh, it.y));
     }
+  }
+  /** area in px² of a world polygon on screen (shoelace) */
+  function screenArea(view, poly) {
+    let a = 0;
+    const q = poly.map((w) => view.project(w));
+    for (let i = 0, j = q.length - 1; i < q.length; j = i++) a += (q[j].x + q[i].x) * (q[j].y - q[i].y);
+    return Math.abs(a) / 2;
   }
   /** convex hull of projected points (monotone chain) */
   function hull(pts) {

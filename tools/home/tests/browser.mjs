@@ -39,7 +39,8 @@ async function open(q = "", viewport = { width: 1280, height: 800 }, theme = "li
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-  await page.goto(`${base}?mock=1${q}`);
+  // the older checks need every device button: room clusters off unless a check asks for them (group=1)
+  await page.goto(`${base}?mock=1${q}${q.includes("group=") ? "" : "&group=0"}`);
   await page.waitForSelector(".hm-view[data-renderer]");
   await page.waitForTimeout(300);
   return { page, ctx, errors };
@@ -312,7 +313,7 @@ try {
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    await page.goto(`${base}?mock=1`);
+    await page.goto(`${base}?mock=1&group=0`);
     await page.waitForFunction(() => window.__hm?.app?.ha?.status === "ready");
     await page.waitForTimeout(300);
     const el = await page.$('.m-device[data-entity="cover.kids_blind"]');
@@ -388,6 +389,31 @@ try {
     await page.waitForSelector(".hm-list");
     await shot(page, "phone-list-dark");
     check(errors.length === 0, `phone 2D/list without errors ${errors.join(" | ")}`);
+    await ctx.close();
+  }
+  // 13. room clusters (0.8.0): one button per room until the room is big enough on screen; a tap zooms in
+  for (const q of ["&group=1", "&group=1&gl=0"]) {
+    const { page, ctx, errors } = await open(q);
+    const tag = q.includes("gl=0") ? "2D" : "3D";
+    await page.waitForFunction(() => window.__hm.app.ha?.status === "ready");
+    await page.waitForTimeout(300);
+    const state = () => page.evaluate(() => ({
+      clusters: [...document.querySelectorAll(".hm-cluster")].filter((e) => !e.hidden).map((e) => e.dataset.room),
+      living: [...document.querySelectorAll('.m-device[data-entity^="light.living"]')].filter((e) => !e.hidden).length,
+    }));
+    const s0 = await state();
+    check(s0.clusters.length > 0, `${tag}: start view groups devices per room (${s0.clusters.join(", ")})`);
+    const living = s0.clusters.includes("gf:living");
+    if (living) check(s0.living === 0, `${tag}: a grouped room hides its own device buttons`);
+    const label = await page.getAttribute('.hm-cluster[data-room="gf:living"]', "aria-label").catch(() => "");
+    if (living) check(/Living Room: 7 devices, \d+ on/.test(label || ""), `${tag}: cluster names room, count and how many are on (${label})`);
+    await page.click(`.hm-cluster[data-room="${living ? "gf:living" : s0.clusters[0]}"]`);
+    await page.waitForTimeout(800);
+    const s1 = await state();
+    check(!s1.clusters.includes(living ? "gf:living" : s0.clusters[0]), `${tag}: tapping a cluster zooms in until the room shows its devices`);
+    if (living) check(s1.living > 0, `${tag}: the living room's lights are buttons again (${s1.living})`);
+    await shot(page, `desktop-clusters-${tag}`);
+    check(errors.length === 0, `${tag}: clusters without errors ${errors.join(" | ")}`);
     await ctx.close();
   }
 } finally {
