@@ -107,6 +107,22 @@ export function houseBounds(house, floorIds = null) {
 
 export const roomLabelPoint = (room) => labelPoint(room.polygon);
 
+/** Where a room's name sits: the middle of the room's edge that is closest to the viewer (dir = plan
+ * direction towards the camera, e.g. [0, 1] for the top view), so the name stays clear of the device
+ * buttons inside the room. Edges whose middles are within 5 cm of the front count as tied; the longest
+ * of them wins. */
+export function roomFrontPoint(polygon, dir) {
+  if (!polygon?.length) return [0, 0];
+  const edges = polygon.map((a, i) => {
+    const b = polygon[(i + 1) % polygon.length];
+    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    return { m, score: m[0] * dir[0] + m[1] * dir[1], len: Math.hypot(b[0] - a[0], b[1] - a[1]) };
+  }).filter((e) => e.len > 0.3);
+  if (!edges.length) return labelPoint(polygon);
+  const top = Math.max(...edges.map((e) => e.score));
+  return edges.filter((e) => e.score >= top - 0.05).sort((a, b) => b.len - a.len)[0].m;
+}
+
 /** The room of a floor that contains plan point p (smallest one when rooms overlap), or null. */
 export function roomAt(floor, p, pointIn) {
   let best = null, bestA = Infinity;

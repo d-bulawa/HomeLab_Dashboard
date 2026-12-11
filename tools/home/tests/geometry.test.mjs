@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as G from "../js/model/geometry.js";
-import { normalizeHouse, floorVisibility, floorBounds, houseBounds, roomAt } from "../js/model/house.js";
+import { normalizeHouse, floorVisibility, floorBounds, houseBounds, roomAt, roomFrontPoint } from "../js/model/house.js";
 import { SAMPLE_HOUSE } from "../js/model/sample-house.js";
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
@@ -161,4 +161,14 @@ test("wallLoop: outline of a shell floor, null for inner walls", async () => {
   assert.deepEqual(wallLoop({ walls: sq }), [[0, 0], [4, 0], [4, 3], [0, 3]]);
   assert.equal(wallLoop({ walls: [...sq, { a: [2, 0], b: [2, 3] }] }), null);
   assert.equal(wallLoop({ walls: sq.slice(0, 3) }), null);
+});
+
+test("roomFrontPoint: middle of the edge towards the viewer; L-shaped rooms take the longest front edge", () => {
+  const sq = [[0, 0], [4, 0], [4, 3], [0, 3]];
+  assert.deepEqual(roomFrontPoint(sq, [0, 1]), [2, 3]);                 // top view: bottom edge
+  const s = Math.SQRT1_2;
+  assert.deepEqual(roomFrontPoint(sq, [s, s]), [4, 1.5]);               // seen from the south-east: the east edge (5.5·s) beats the south edge (5·s)
+  assert.deepEqual(roomFrontPoint(sq, [-s, -s]), [0, 1.5]);
+  const L = [[0, 0], [2, 0], [2, 2], [5, 2], [5, 4], [0, 4]];
+  assert.deepEqual(roomFrontPoint(L, [0, 1]), [2.5, 4]);
 });

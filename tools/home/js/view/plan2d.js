@@ -52,7 +52,7 @@ export function createPlan2D(host, { onFrame } = {}) {
 
   function frame() {
     const width = host.clientWidth, height = host.clientHeight;
-    onFrame?.({
+    onFrame?.({ front: [0, 1],
       mode: "top", width, height,
       // world [x, height, planY] → screen; only the shown floor is "visible"
       project: ([x, y, z]) => ({ x: view.ox + x * view.scale, y: view.oy + z * view.scale, depth: 0,

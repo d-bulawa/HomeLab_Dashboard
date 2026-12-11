@@ -26,26 +26,29 @@ export function createOverlay(layer, { occluded, isMoving }) {
     const moving = isMoving();
     const vis = [];
     for (const it of items.values()) {
-      const p = view.project(it.world);
+      const world = typeof it.world === "function" ? it.world(view) : it.world;   // room names follow the front edge
+      const p = view.project(world);
       const show = p.visible && shown(it);
       it.el.hidden = !show;
       if (!show) continue;
       it.x = p.x; it.y = p.y; it.depth = p.depth;
-      if (it.kind === "device" && (!it.w || !moving)) it.w = it.el.offsetWidth || 36;
+      if (!it.w || !moving) it.w = it.el.offsetWidth || 36;
+      it.at = world;
       vis.push(it);
     }
-    declutter(vis.filter((it) => it.kind === "device"));
+    declutter(vis.filter((it) => it.kind === "device"), vis.filter((it) => it.kind === "room"));
     for (const it of vis) {
       it.el.style.transform = `translate(${Math.round(it.x)}px, ${Math.round(it.y)}px) translate(-50%, -50%)`;
       it.el.style.zIndex = String(1000 - Math.round((it.depth + 1) * 400));
-      if (it.occlude && !moving) it.behind = occluded(it.world);
+      if (it.occlude && !moving) it.behind = occluded(it.at);
       it.el.toggleAttribute("data-behind", !!it.behind);
     }
   }
 
   // Device buttons whose points project close together (the iso view stacks a ceiling light and a
-  // thermostat on the same spot) are pushed apart a few times, so each stays tappable.
-  function declutter(list) {
+  // thermostat on the same spot) are pushed apart a few times, so each stays tappable; room names stay
+  // where they are and push the device buttons off them.
+  function declutter(list, fixed = []) {
     const gap = 4, hgt = 36;
     for (let pass = 0; pass < 4; pass++) {
       let moved = false;
@@ -65,6 +68,14 @@ export function createOverlay(layer, { occluded, isMoving }) {
             a.y -= s; b.y += s;
           }
         }
+      }
+      // last, so the names end up clear even when two buttons pushed each other onto one
+      for (const a of fixed) for (const b of list) {
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const ox = (a.w + b.w) / 2 + gap - Math.abs(dx), oy = (hgt + 30) / 2 + gap - Math.abs(dy);
+        if (ox <= 0 || oy <= 0) continue;
+        moved = true;
+        if (ox * 0.6 < oy) b.x += (dx < 0 ? -1 : 1) * ox; else b.y += (dy < 0 ? -1 : 1) * oy;
       }
       if (!moved) break;
     }

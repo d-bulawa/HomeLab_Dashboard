@@ -92,7 +92,7 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     camera.updateMatrixWorld();
     const m = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const width = host.clientWidth, height = host.clientHeight, el = m.elements;
-    onFrame?.({ mode, width, height, project: (w) => project(w, el, width, height) });
+    onFrame?.({ mode, width, height, front: frontDir(), project: (w) => project(w, el, width, height) });
   }
 
   function makeControls() {
@@ -341,6 +341,8 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     requestRender();
   }
 
+  /** plan direction towards the camera for the current quarter (top view: down the screen) */
+  const frontDir = () => mode === "top" ? [0, 1] : [Math.sin(azimuth(quarter)), Math.cos(azimuth(quarter))];
   const azimuth = (q) => Math.PI / 4 + q * (Math.PI / 2);
   /** camera direction (from the target) for an azimuth; the top view looks straight down */
   function dirFor(az) {

@@ -19,4 +19,6 @@
 //        light; the roof sits on the highest floor that has one (attic underneath).
 // 0.7.1  Load House File also takes home-api's house.json (the house inside { version, house }).
 // 0.7.2  The editor module is loaded with ?v= so a cached old editor cannot linger after an update.
-export const VERSION = "0.7.2";
+// 0.7.3  Room names sit on the room's front edge (towards the camera, bottom edge in the top view) instead
+//        of the middle; device buttons are pushed off them.
+export const VERSION = "0.7.3";

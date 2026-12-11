@@ -5,7 +5,7 @@
 import { initLang, initTheme, applyTheme, t, num, tn } from "./i18n.js";
 import * as S from "./settings.js";
 import { VERSION } from "./version.js";
-import { floorVisibility, roomLabelPoint, livingFloors } from "./model/house.js";
+import { floorVisibility, roomFrontPoint, livingFloors } from "./model/house.js";
 import { createMockStore, createHttpStore } from "./data/store.js";
 import { hasWebGL, createScene3D } from "./view/scene3d.js";
 import { createPlan2D } from "./view/plan2d.js";
@@ -236,13 +236,15 @@ async function start() {
     for (const f of livingFloors(app.house)) {
       for (const r of f.rooms) {
         if (!r.name) continue;
-        const [x, y] = roomLabelPoint(r);
         const key = `${f.id}:${r.id}`;
         const val = h("span", { class: "m-roomlabel-val" });
         const el = h("button", { type: "button", class: "m-roomlabel", "data-tint": String(r.tint), "data-interactive": "", "aria-haspopup": "dialog",
           onclick: () => { roomPop = openRoom(app, key, el, getSum, showDetails); } }, h("span", {}, t(r.name)), val);
         labelVals.set(key, { el, val });
-        items.push({ key: `room:${key}`, kind: "room", floor: f.id, world: [x, f.elevation + 0.05, y], occlude: false, el });
+        // on the room's front edge (towards the camera), clear of the device buttons inside
+        const at = new Map();
+        const world = (v) => { const d = v.front || [0, 1], k = d.join(); if (!at.has(k)) { const [x, y] = roomFrontPoint(r.polygon, d); at.set(k, [x, f.elevation + 0.05, y]); } return at.get(k); };
+        items.push({ key: `room:${key}`, kind: "room", floor: f.id, world, occlude: false, el });
       }
     }
     return items;
