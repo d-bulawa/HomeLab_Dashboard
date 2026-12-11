@@ -1,0 +1,31 @@
+{
+ "id": "bds-z11-western",
+ "name": "BDS Z 11 · Western",
+ "distance": "Western",
+ "source": "BDS Sporthandbuch Teil Z (Zielscheiben), version of the BVA approval of 27.06.2025, ed. 30.06.2025, page Z-11 gives only the white inner disc (200 mm) and the sheet (340 × 340 mm). Scoring as hit / miss and the dark surround are NOT checked (assumed from the drawing; Teil W W5 scores falling steel by time)",
+ "verified": false,
+ "rings": [
+  {
+   "value": 1,
+   "d": 200
+  }
+ ],
+ "black": {
+  "d": 340,
+  "inner": 200,
+  "rings": "outside = miss"
+ },
+ "face": "inverse",
+ "scoring": "touch-higher",
+ "scoringSource": "Hit = the hole touches the white disc (assumed)",
+ "gauges": {},
+ "gaugeSource": "Bullet diameter (unverified)",
+ "tenths": false,
+ "sheet": {
+  "w": 340,
+  "h": 340,
+  "cx": 170.0,
+  "cy": 170.0,
+  "note": "Sheet 340 × 340 mm (Teil Z); centre assumed in the middle"
+ }
+}

@@ -13,7 +13,7 @@
 export function ringsOf(type) {
   return [...type.rings].map((x) => ({ value: x.value, r: x.d / 2 })).sort((a, b) => a.r - b.r);
 }
-export const outerRadius = (type) => Math.max(...type.rings.map((x) => x.d)) / 2;
+export const outerRadius = (type) => Math.max(...type.rings.map((x) => x.d), type.black?.d || 0) / 2;
 
 /**
  * Score of one hit at (x, y) mm with a gauge (hole) diameter in mm.
@@ -25,6 +25,7 @@ export function scoreHit(type, { x, y }, gauge) {
   const edge = dist - gauge / 2;                              // nearest point of the hole to the centre
   const hit = rings.find((g) => edge <= g.r + 1e-9);
   if (!hit) return { ring: 0, decimal: 0, inner: false, dist };
+  if (type.tenths === false) return { ring: hit.value, decimal: hit.value, inner: false, dist };   // zone targets (speed, plates): no tenths
   const i = rings.indexOf(hit);
   const inner = type.innerTen != null && hit.value === rings[0].value && edge <= type.innerTen / 2 + 1e-9;
   let decimal;
