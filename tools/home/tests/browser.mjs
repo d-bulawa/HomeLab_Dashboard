@@ -16,7 +16,8 @@ const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/jav
 
 // a house file made here from the sample house (never a real floor plan): the ground floor as a shell
 import { SAMPLE_HOUSE } from "../js/model/sample-house.js";
-const SHELL_HOUSE = Buffer.from(JSON.stringify({ ...SAMPLE_HOUSE, floors: SAMPLE_HOUSE.floors.map((f) => f.id === "gf" ? { ...f, shell: true } : f) }));
+// wrapped like home-api's stored house.json, which Load House File must accept too
+const SHELL_HOUSE = Buffer.from(JSON.stringify({ version: 1, savedBy: "test", house: { ...SAMPLE_HOUSE, floors: SAMPLE_HOUSE.floors.map((f) => f.id === "gf" ? { ...f, shell: true } : f) } }));
 const server = http.createServer((req, res) => {
   const p = path.join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname));
   if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); res.end(); return; }

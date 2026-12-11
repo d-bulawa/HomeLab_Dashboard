@@ -17,4 +17,5 @@
 // 0.7.0  No floor plan editor any more (Place Devices only; house file load/save stays); cutaway: front
 //        outer walls cut to 0.9 m on the top floor; floor coverings wood/tile/stone with patterns; warmer
 //        light; the roof sits on the highest floor that has one (attic underneath).
-export const VERSION = "0.7.0";
+// 0.7.1  Load House File also takes home-api's house.json (the house inside { version, house }).
+export const VERSION = "0.7.1";

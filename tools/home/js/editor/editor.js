@@ -181,7 +181,8 @@ export function mountEditor(app, host) {
     input.value = "";
     try {
       const raw = JSON.parse(await file.text());
-      const next = normalizeHouse(raw);
+      // a plain house, or home-api's stored house.json ({ version, savedAt, savedBy, house })
+      const next = normalizeHouse(raw && raw.house && Array.isArray(raw.house.floors) ? raw.house : raw);
       if (!next.floors.length) throw new Error("no floors");
       floorId = (next.floors.find((x) => !x.shell) || next.floors[0]).id;
       fitted = false; sel = null;
