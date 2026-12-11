@@ -35,6 +35,10 @@ button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-vis
 .hm-layer { position: absolute; inset: 0; z-index: 1; isolation: isolate; overflow: hidden; pointer-events: none; border-radius: var(--radius-xl); }
 .hm-layer > * { pointer-events: auto; }
 .hm-layer > .m-roomlabel:not([data-interactive]) { pointer-events: none; }
+/* leader lines from the room names around the house to their rooms */
+.hm-layer > .hm-leaders { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
+.hm-leaders line { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 2 3; }
+.hm-leaders circle { fill: var(--text-2); }
 
 .hm-panelhost { position: absolute; left: var(--space-5); top: var(--space-5); z-index: 3; }
 .hm-floorpanel { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }

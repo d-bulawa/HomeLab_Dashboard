@@ -5,7 +5,10 @@
 import { initLang, initTheme, applyTheme, t, num, tn } from "./i18n.js";
 import * as S from "./settings.js";
 import { VERSION } from "./version.js";
-import { floorVisibility, roomFrontPoint, livingFloors } from "./model/house.js";
+
+/** metres between the outer walls and the room names around the house (the views fit this much more) */
+export const LABEL_MARGIN = 1.1;
+import { floorVisibility, roomOutsidePoint, floorBounds, livingFloors } from "./model/house.js";
 import { createMockStore, createHttpStore } from "./data/store.js";
 import { hasWebGL, createScene3D } from "./view/scene3d.js";
 import { createPlan2D } from "./view/plan2d.js";
@@ -234,6 +237,10 @@ async function start() {
     const items = [];
     labelVals.clear();
     for (const f of livingFloors(app.house)) {
+      const box = floorBounds(f), z = f.elevation + 0.05;
+      // the floor's box from floor to wall top: the overlay keeps every name outside its projection
+      const zt = f.elevation + f.wallHeight;
+      const ring = [z, zt].flatMap((y) => [[box.minX, y, box.minY], [box.maxX, y, box.minY], [box.maxX, y, box.maxY], [box.minX, y, box.maxY]]);
       for (const r of f.rooms) {
         if (!r.name) continue;
         const key = `${f.id}:${r.id}`;
@@ -241,10 +248,9 @@ async function start() {
         const el = h("button", { type: "button", class: "m-roomlabel", "data-tint": String(r.tint), "data-interactive": "", "aria-haspopup": "dialog",
           onclick: () => { roomPop = openRoom(app, key, el, getSum, showDetails); } }, h("span", {}, t(r.name)), val);
         labelVals.set(key, { el, val });
-        // on the room's front edge (towards the camera), clear of the device buttons inside
-        const at = new Map();
-        const world = (v) => { const d = v.front || [0, 1], k = d.join(); if (!at.has(k)) { const [x, y] = roomFrontPoint(r.polygon, d); at.set(k, [x, f.elevation + 0.05, y]); } return at.get(k); };
-        items.push({ key: `room:${key}`, kind: "room", floor: f.id, world, occlude: false, el });
+        // outside the floor, all around it, with a leader line to the room (clear of the device buttons)
+        const { at, room } = roomOutsidePoint(r.polygon, box, LABEL_MARGIN);
+        items.push({ key: `room:${key}`, kind: "room", floor: f.id, world: [at[0], f.elevation + 0.05, at[1]], target: [room[0], f.elevation + 0.05, room[1]], ring, occlude: false, el });
       }
     }
     return items;

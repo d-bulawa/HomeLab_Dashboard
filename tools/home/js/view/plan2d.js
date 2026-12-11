@@ -52,7 +52,7 @@ export function createPlan2D(host, { onFrame } = {}) {
 
   function frame() {
     const width = host.clientWidth, height = host.clientHeight;
-    onFrame?.({ front: [0, 1],
+    onFrame?.({
       mode: "top", width, height,
       // world [x, height, planY] → screen; only the shown floor is "visible"
       project: ([x, y, z]) => ({ x: view.ox + x * view.scale, y: view.oy + z * view.scale, depth: 0,
@@ -62,7 +62,8 @@ export function createPlan2D(host, { onFrame } = {}) {
 
   function reset() {
     if (!floor) return draw();
-    view = fitView(floorBounds(floor), host.clientWidth, host.clientHeight, 32);
+    const b = floorBounds(floor), r = 1.6;   // room names around the house (see scene3d NAME_RING)
+    view = fitView({ ...b, minX: b.minX - r, minY: b.minY - r, maxX: b.maxX + r, maxY: b.maxY + r, w: b.w + 2 * r, h: b.h + 2 * r }, host.clientWidth, host.clientHeight, 32);
     draw();
   }
   function zoom(f, cx = host.clientWidth / 2, cy = host.clientHeight / 2) {

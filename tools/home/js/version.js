@@ -21,4 +21,5 @@
 // 0.7.2  The editor module is loaded with ?v= so a cached old editor cannot linger after an update.
 // 0.7.3  Room names sit on the room's front edge (towards the camera, bottom edge in the top view) instead
 //        of the middle; device buttons are pushed off them.
-export const VERSION = "0.7.3";
+// 0.7.4  Room names all around the house, outside the walls, with a dotted leader line to the room.
+export const VERSION = "0.7.4";

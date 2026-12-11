@@ -16,6 +16,8 @@ export const MAX_PIXEL_RATIO = 1.75;
 // cutaway: outer walls that face the camera are cut to this height on the top shown floor (a doll's
 // house look: the rooms stay visible, the back walls keep their full height)
 export const CUT_H = 0.9;
+// room names sit this far outside the house (main.js LABEL_MARGIN plus half a label); the view fits it
+export const NAME_RING = 1.6;
 export const ISO_TILT = 50 * Math.PI / 180;            // 3/4 view from above: steeper than true isometric (35.26°), so walls hide less of the rooms
 const TURN_MS = 420, SLAB = 0.18;
 export const toWorld = (floor, [x, y], z = 0) => [x, floor.elevation + z, y];
@@ -92,7 +94,7 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     camera.updateMatrixWorld();
     const m = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const width = host.clientWidth, height = host.clientHeight, el = m.elements;
-    onFrame?.({ mode, width, height, front: frontDir(), project: (w) => project(w, el, width, height) });
+    onFrame?.({ mode, width, height, project: (w) => project(w, el, width, height) });
   }
 
   function makeControls() {
@@ -321,7 +323,8 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     const hb = houseBounds(house, ids.length ? ids : null);
     const lo = shown.length ? Math.min(...shown.map((f) => f.elevation)) : 0;
     const hi = shown.length ? Math.max(...shown.map((f) => f.elevation + f.wallHeight)) : 3;
-    fitBox = { ...hb, lo, hi };
+    // room names sit around the house (LABEL_MARGIN in main.js): fit that ring too
+    fitBox = { ...hb, w: hb.w + 2 * NAME_RING, h: hb.h + 2 * NAME_RING, lo, hi };
     // ground shadow catcher and the sun's shadow box follow the house
     const size = Math.max(hb.w, hb.h, 4) * 3;
     ground.scale.set(size, size, 1);
@@ -341,8 +344,6 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     requestRender();
   }
 
-  /** plan direction towards the camera for the current quarter (top view: down the screen) */
-  const frontDir = () => mode === "top" ? [0, 1] : [Math.sin(azimuth(quarter)), Math.cos(azimuth(quarter))];
   const azimuth = (q) => Math.PI / 4 + q * (Math.PI / 2);
   /** camera direction (from the target) for an azimuth; the top view looks straight down */
   function dirFor(az) {

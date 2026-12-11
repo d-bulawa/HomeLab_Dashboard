@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as G from "../js/model/geometry.js";
-import { normalizeHouse, floorVisibility, floorBounds, houseBounds, roomAt, roomFrontPoint } from "../js/model/house.js";
+import { normalizeHouse, floorVisibility, floorBounds, houseBounds, roomAt, roomOutsidePoint } from "../js/model/house.js";
 import { SAMPLE_HOUSE } from "../js/model/sample-house.js";
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
@@ -163,12 +163,16 @@ test("wallLoop: outline of a shell floor, null for inner walls", async () => {
   assert.equal(wallLoop({ walls: sq.slice(0, 3) }), null);
 });
 
-test("roomFrontPoint: middle of the edge towards the viewer; L-shaped rooms take the longest front edge", () => {
-  const sq = [[0, 0], [4, 0], [4, 3], [0, 3]];
-  assert.deepEqual(roomFrontPoint(sq, [0, 1]), [2, 3]);                 // top view: bottom edge
-  const s = Math.SQRT1_2;
-  assert.deepEqual(roomFrontPoint(sq, [s, s]), [4, 1.5]);               // seen from the south-east: the east edge (5.5·s) beats the south edge (5·s)
-  assert.deepEqual(roomFrontPoint(sq, [-s, -s]), [0, 1.5]);
-  const L = [[0, 0], [2, 0], [2, 2], [5, 2], [5, 4], [0, 4]];
-  assert.deepEqual(roomFrontPoint(L, [0, 1]), [2.5, 4]);
+test("roomOutsidePoint: names go outside the floor along the ray from its centre", () => {
+  const box = { cx: 5, cy: 4, w: 10, h: 8, minX: 0, maxX: 10, minY: 0, maxY: 8 };
+  const r = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const west = roomOutsidePoint(r(0, 2, 2, 6), box, 1);                 // room on the west side
+  assert.deepEqual(west.room, [1, 4]);
+  assert.ok(Math.abs(west.at[0] - -1) < 1e-9 && Math.abs(west.at[1] - 4) < 1e-9, JSON.stringify(west.at));
+  const south = roomOutsidePoint(r(3, 6, 7, 8), box, 1);                // room on the south side
+  assert.ok(Math.abs(south.at[1] - 9) < 1e-9 && Math.abs(south.at[0] - 5) < 1e-9, JSON.stringify(south.at));
+  const mid = roomOutsidePoint(r(4, 3, 6, 5), box, 1);                  // in the middle: below the floor
+  assert.ok(mid.at[1] > 8 && Math.abs(mid.at[0] - 5) < 1e-9, JSON.stringify(mid.at));
+  const ne = roomOutsidePoint(r(8, 0, 10, 2), box, 1).at;               // corner room: outside both edges' line
+  assert.ok(ne[0] > 10 || ne[1] < 0, JSON.stringify(ne));
 });
