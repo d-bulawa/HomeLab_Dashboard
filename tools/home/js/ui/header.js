@@ -14,7 +14,7 @@ export function mountHeader(app, root) {
   const viewSeg = seg([["top", t("Top View")], ["3d", "3D"], ["list", t("List")]], app.state.list ? "list" : app.state.mode, (v) => app.setMode(v), t("View"));
   viewSeg.classList.add("hm-viewseg");
   const reset = iconButton("reset", t("Reset View"), () => app.resetView(), { cls: "hm-reset" });
-  const edit = iconButton("edit", t("Edit Plan"), () => app.toggleEditor(), { cls: "hm-editbtn" });
+  const edit = iconButton("edit", t("Place Devices"), () => app.toggleEditor(), { cls: "hm-editbtn" });
   // link to Home Assistant itself (same window, like every link between the tools and services)
   const haLink = h("a", { class: "m-circle hm-halink", "aria-label": t("Open Home Assistant"), title: t("Open Home Assistant") }, icon("house", { cls: "" }));
 

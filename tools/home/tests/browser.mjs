@@ -8,34 +8,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
-import zlib from "node:zlib";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const shots = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : null;
 const { chromium } = createRequire(import.meta.url)(path.join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright"));
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".wasm": "application/wasm" };
 
-// test files made here (never a real floor plan): a grey PNG, a one-page PDF with a line, a DXF with a wall
-function png(w, h) {
-  const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
-  const crc = (b) => { let c = 0xffffffff; for (const x of b) c = crcT[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-  const chunk = (type, data) => { const l = Buffer.alloc(4); l.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 0;
-  const raw = Buffer.alloc((w + 1) * h, 200); for (let y = 0; y < h; y++) raw[y * (w + 1)] = 0;
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
-}
-function pdf() {
-  const content = "2 w 72 72 m 500 72 l S";
-  const objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 420] /Contents 4 0 R >>", `<< /Length ${content.length} >>\nstream\n${content}\nendstream`];
-  let out = "%PDF-1.4\n"; const offs = [];
-  objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
-  const xref = out.length;
-  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("") + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return Buffer.from(out, "latin1");
-}
-const DXF = ["0", "SECTION", "2", "HEADER", "9", "$INSUNITS", "70", "4", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES",
-  "0", "LINE", "10", "0", "20", "0", "11", "4000", "21", "0", "0", "LINE", "10", "0", "20", "-300", "11", "4000", "21", "-300", "0", "ENDSEC", "0", "EOF"].join("\n");
+// a house file made here from the sample house (never a real floor plan): the ground floor as a shell
+import { SAMPLE_HOUSE } from "../js/model/sample-house.js";
+const SHELL_HOUSE = Buffer.from(JSON.stringify({ ...SAMPLE_HOUSE, floors: SAMPLE_HOUSE.floors.map((f) => f.id === "gf" ? { ...f, shell: true } : f) }));
 const server = http.createServer((req, res) => {
   const p = path.join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname));
   if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); res.end(); return; }
@@ -142,94 +123,25 @@ try {
     await shot(page, "phone-3d");
     await ctx.close();
   }
-  // 4. editor: draw walls, door, room; undo/redo; picture + calibrate; PDF page at 1:50; DXF proposal; save
+  // 4. device placement mode: no plan tools; a house file replaces the plan (undoable), save, shell floor
   {
     const { page, ctx, errors } = await open();
     await page.click(".hm-editbtn");
     await page.waitForSelector(".hm-edsvg");
     await page.waitForTimeout(200);
-    const box = await page.$eval(".hm-edsvg", (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
-    const at = (fx, fy) => [box.x + box.w * fx, box.y + box.h * fy];
-    const floor0 = () => page.evaluate(() => { const f = window.__hm.app.house.floors[0]; return { walls: f.walls.length, openings: f.openings.length, rooms: f.rooms.length, plan: f.plan }; });
-    const start = await floor0();
-    await page.click('.hm-edtools .m-chip:has-text("Wall")');
-    for (const [fx, fy] of [[0.3, 0.35], [0.5, 0.35], [0.5, 0.55]]) await page.mouse.click(...at(fx, fy));
-    await page.keyboard.press("Enter");
-    check((await floor0()).walls === start.walls + 2, "wall tool adds a chain of two walls");
-    await page.click('.hm-edtools .m-chip:has-text("Door")');
-    await page.mouse.click(...at(0.4, 0.35));
-    check((await floor0()).openings === start.openings + 1, "door tool puts a door on the wall");
-    check(await page.$(".hm-edside .m-seg") !== null, "the new door is selected (kind switch shown)");
-    await page.click('.hm-edtools [aria-label="Undo"]');
-    await page.click('.hm-edtools [aria-label="Undo"]');
-    check((await floor0()).walls === start.walls && (await floor0()).openings === start.openings, "undo twice removes door and walls");
-    await page.click('.hm-edtools [aria-label="Redo"]');
-    check((await floor0()).walls === start.walls + 2, "redo brings the walls back");
-    await page.click('.hm-edtools .m-chip:has-text("Room")');
-    for (const [fx, fy] of [[0.3, 0.37], [0.48, 0.37], [0.48, 0.53]]) await page.mouse.click(...at(fx, fy));
-    await page.mouse.click(...at(0.3, 0.37));
-    check((await floor0()).rooms === start.rooms + 1, "room tool closes the room on the first corner");
-    await page.fill(".hm-edside input[type=text]", "Pantry");
-    await page.keyboard.press("Enter");
-    check(await page.evaluate(() => window.__hm.app.house.floors[0].rooms.some((r) => r.name === "Pantry")), "room is named");
-    await page.keyboard.press("Escape");
-    // plan picture, then calibrate two points 5 m apart
-    await page.click('.hm-edtools .m-chip:has-text("Select")');
-    await page.focus(".hm-edcanvas");
-    await page.keyboard.press("Escape");
-    await page.setInputFiles('.hm-edside input[type=file][accept*="pdf"]', { name: "plan.png", mimeType: "image/png", buffer: png(400, 300) });
-    await page.waitForFunction(() => !!window.__hm.app.house.floors[0].plan);
-    check(await page.$eval(".hm-edside .m-chip, .hm-edtools .m-chip[aria-pressed=true]", (e) => e.textContent.includes("Calibrate")), "a picture without scale opens Calibrate");
-    await page.mouse.click(...at(0.2, 0.5)); await page.mouse.click(...at(0.6, 0.5));
-    const before = (await floor0()).plan.scale;
-    await page.fill('.hm-edside input[type=number]', "5");
-    await page.click('.hm-edside button:has-text("Apply")');
-    const p1 = await page.evaluate(() => window.__hm.app.house.floors[0].plan);
-    check(p1.scale !== before, `calibrate changes the scale (${before.toFixed(5)} → ${p1.scale.toFixed(5)} m/px)`);
+    const chips = await page.$$eval(".hm-edtools .m-chip", (e) => e.map((x) => x.textContent.trim()));
+    check(chips.join(",") === "Select,Device", `only Select and Device, no plan tools (${chips.join(", ")})`);
     await shot(page, "editor-desktop");
-    // PDF page at 1:50 on a new floor
-    await page.click('.hm-edbottom button:has-text("Add Floor")');
-    const pdfInput = '.hm-edside input[type=file][accept*="pdf"]';
-    await page.setInputFiles(pdfInput, { name: "test.pdf", mimeType: "application/pdf", buffer: pdf() });
-    await page.waitForSelector('.hm-edpdf', { timeout: 10000 });
-    await page.click('.hm-edpdf button:has-text("Use This Page")');
-    await page.waitForFunction(() => window.__hm.app.house.floors.some((f) => f.plan?.ratio === 50), null, { timeout: 15000 });
-    const pp = await page.evaluate(() => window.__hm.app.house.floors.find((f) => f.plan?.ratio === 50).plan);
-    // 595 pt wide at 1:50 = 595 / 72 * 25.4 mm * 50 = 10.49 m
-    check(Math.abs(pp.width * pp.scale - 10.495) < 0.02, `PDF page at 1:50 is ${(pp.width * pp.scale).toFixed(2)} m wide (expected 10.50)`);
-    // DXF proposal
-    await page.setInputFiles('.hm-edside input[type=file][accept*="dxf"]', { name: "plan.dxf", mimeType: "application/dxf", buffer: Buffer.from(DXF) });
-    await page.waitForSelector('.hm-edside button:has-text("Add These Walls")');
-    check(await page.$$eval(".hm-edproposal", (e) => e.length) === 1, "DXF double line becomes one proposed wall");
-    await page.click('.hm-edside button:has-text("Add These Walls")');
-    const fw = await page.evaluate(() => window.__hm.app.house.floors.find((f) => f.plan?.ratio === 50).walls);
-    check(fw.length === 1 && Math.abs(fw[0].thickness - 0.3) < 1e-9, "proposal accepted: one wall 30 cm thick");
+    await page.setInputFiles('.hm-edside input[type=file]', { name: "house.json", mimeType: "application/json", buffer: SHELL_HOUSE });
+    await page.waitForFunction(() => window.__hm.app.house.floors.some((f) => f.shell));
+    check(true, "house file loaded");
+    check(await page.$('.hm-edbottom button:has-text("Ground Floor")') === null, "the shell floor is not in the editor's floor row");
+    await page.click('.hm-edtools [aria-label="Undo"]');
+    check(await page.evaluate(() => !window.__hm.app.house.floors.some((f) => f.shell)), "undo brings the old plan back");
+    await page.click('.hm-edtools [aria-label="Redo"]');
     await page.click('.hm-edtools button:has-text("Save")');
     await page.waitForSelector('.hm-edtools button:has-text("Saved")');
     check(true, "save to the (mock) backend");
-    await page.click('.hm-edtools button:has-text("Done")');
-    await page.waitForSelector(".hm-view[data-renderer]");
-    check(await page.$$eval("[data-floor]", (e) => e.length) === 5, "viewer shows the new floor in the floor choice");
-    check(errors.length === 0, `no console errors ${errors.join(" | ")}`);
-    await ctx.close();
-  }
-  // 5. editor on a phone (layout only)
-  {
-    const { page, ctx, errors } = await open("", { width: 390, height: 844 }, "dark");
-    await page.click(".hm-editbtn");
-    await page.waitForSelector(".hm-edsvg");
-    await page.waitForTimeout(200);
-    await shot(page, "editor-phone-dark");
-    check(errors.length === 0, `phone editor without errors ${errors.join(" | ")}`);
-    await ctx.close();
-  }
-  // 6. shell floor: the ground floor as a neutral shell, not in the floor choice, no room names
-  {
-    const { page, ctx, errors } = await open();
-    await page.click(".hm-editbtn");
-    await page.waitForSelector(".hm-edsvg");
-    await page.click('.hm-edbottom button:has-text("Ground Floor")');
-    await page.click('.hm-edside button:has-text("Shell Only")');
     await page.click('.hm-edtools button:has-text("Done")');
     await page.waitForSelector(".hm-view[data-renderer]");
     check(await page.$('[data-floor="gf"]') === null, "shell floor is not in the floor choice");
@@ -237,6 +149,16 @@ try {
     check(!labels.includes("Kitchen") && labels.includes("Bedroom"), `shell floor has no room names; upper floor chosen (${labels.join(", ")})`);
     await shot(page, "desktop-shell");
     check(errors.length === 0, `no console errors ${errors.join(" | ")}`);
+    await ctx.close();
+  }
+  // 5. device placement on a phone (layout only)
+  {
+    const { page, ctx, errors } = await open("", { width: 390, height: 844 }, "dark");
+    await page.click(".hm-editbtn");
+    await page.waitForSelector(".hm-edsvg");
+    await page.waitForTimeout(200);
+    await shot(page, "editor-phone-dark");
+    check(errors.length === 0, `phone editor without errors ${errors.join(" | ")}`);
     await ctx.close();
   }
   // 7. devices (mock HA): live state, tap, rejection, details for critical ones, problems, failure modes

@@ -35,13 +35,17 @@ export function palette() {
       warm: mix(floor, css("--accent-from"), dark ? 0.4 : 0.38), hot: mix(floor, css("--accent-deep"), dark ? 0.55 : 0.5),
     },
     glow: css("--accent-from"),
+    // floor coverings (rooms with a "floor"): the material colour, the room tint only as a hint in it
+    floorings: { wood: css("--plan-wood"), tile: css("--plan-tile"), stone: css("--plan-stone") },
   };
 }
 
 /** Floor colour of a room: its tint, or its temperature band in the temperature view (neutral without a
  * value); rooms with a light on glow. */
 export function roomColor(c, room, shade, tempMode) {
-  let col = tempMode ? (shade?.level ? c.temp[shade.level] : c.floor) : room.tint ? c.tints[room.tint - 1] : c.floor;
+  const plain = room.tint ? c.tints[room.tint - 1] : c.floor;
+  const base = room.floor && c.floorings?.[room.floor] ? (room.tint ? mix(c.floorings[room.floor], plain, 0.25) : c.floorings[room.floor]) : plain;
+  let col = tempMode ? (shade?.level ? c.temp[shade.level] : c.floor) : base;
   if (shade?.glow) col = mix(col, c.glow, 0.3);
   return col;
 }

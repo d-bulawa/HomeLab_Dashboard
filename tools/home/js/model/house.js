@@ -5,7 +5,7 @@
 //              the outer walls as context, e.g. a floor of the house that is not ours: no rooms, no devices),
 //              wallHeight, walls: [{ id, a: [x, y], b: [x, y], thickness, height? }],
 //              openings: [{ id, wall, kind: "door" | "window" | "passage", offset, width, height, sill }],
-//              rooms: [{ id, name, polygon: [[x, y], …], tint (0 none, 1–7 chart colour) }],
+//              rooms: [{ id, name, polygon: [[x, y], …], tint (0 none, 1–7 chart colour), floor? wood|tile|stone }],
 //              roof?: { kind: "gable", axis: "x" | "y", rise, overhang },
 //              plan?: { file, name, width, height (px), scale (m/px), origin: [x, y] (plan metres of the
 //                       picture's top-left corner), rotation (rad), opacity, ratio?, renderScale? } }],
@@ -29,6 +29,9 @@ export const OPENING_DEFAULTS = {
 };
 
 /** Defaults, types and dangling references fixed; never throws on user data. */
+/** Floor coverings a room can have (3D texture and colour from --plan-wood|tile|stone). */
+export const FLOORINGS = ["wood", "tile", "stone"];
+
 export function normalizeHouse(raw) {
   const src = raw && typeof raw === "object" ? raw : {};
   const floors = (Array.isArray(src.floors) ? src.floors : []).map((f, i) => normalizeFloor(f, i));
@@ -67,7 +70,7 @@ function normalizeFloor(f, i) {
     })
     .filter(Boolean);
   const rooms = (Array.isArray(f?.rooms) ? f.rooms : [])
-    .map((r, j) => ({ id: String(r?.id || `r${j + 1}`), name: String(r?.name || ""), polygon: (Array.isArray(r?.polygon) ? r.polygon : []).map(pt).filter(Boolean), tint: Math.max(0, Math.min(7, Math.round(num(r?.tint, 0)))) }))
+    .map((r, j) => ({ id: String(r?.id || `r${j + 1}`), name: String(r?.name || ""), polygon: (Array.isArray(r?.polygon) ? r.polygon : []).map(pt).filter(Boolean), tint: Math.max(0, Math.min(7, Math.round(num(r?.tint, 0)))), ...(FLOORINGS.includes(r?.floor) ? { floor: r.floor } : {}) }))
     .filter((r) => r.polygon.length >= 3 && area(r.polygon) > 0.05);
   const roof = f?.roof && f.roof.kind === "gable"
     ? { kind: "gable", axis: f.roof.axis === "y" ? "y" : "x", rise: Math.max(0.2, num(f.roof.rise, 2.5)), overhang: Math.max(0, num(f.roof.overhang, 0.3)) }

@@ -8,11 +8,14 @@
 
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { OrbitControls } from "../../vendor/three/OrbitControls.min.js";
-import { wallFrame, cutWall, bounds, project } from "../model/geometry.js";
+import { wallFrame, cutWall, bounds, project, pointInPolygon } from "../model/geometry.js";
 import { wallHeightOf, openingsOf, houseBounds, wallLoop } from "../model/house.js";
 import { palette, roomColor } from "./colors.js";
 
 export const MAX_PIXEL_RATIO = 1.75;
+// cutaway: outer walls that face the camera are cut to this height on the top shown floor (a doll's
+// house look: the rooms stay visible, the back walls keep their full height)
+export const CUT_H = 0.9;
 export const ISO_TILT = 50 * Math.PI / 180;            // 3/4 view from above: steeper than true isometric (35.26°), so walls hide less of the rooms
 const TURN_MS = 420, SLAB = 0.18;
 export const toWorld = (floor, [x, y], z = 0) => [x, floor.elevation + z, y];
@@ -46,14 +49,15 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
 
   const scene = new THREE.Scene();
   // soft daylight: sky fill plus one sun that casts soft shadows (follows the house, not the camera)
-  const hemi = new THREE.HemisphereLight(0xffffff, 0xc9c4bd, 2.4);   // lint-ok light colours, not UI colours
+  const hemi = new THREE.HemisphereLight(0xfffaf3, 0xe2d8cc, 2.5);   // lint-ok warm daylight (light colours, not UI colours)
   const sun = new THREE.DirectionalLight(0xfff6ea, 1.25);            // lint-ok
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.radius = 4;
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
-  scene.add(hemi, sun, sun.target);
+  const fill = new THREE.AmbientLight(0xfff4e6, 0.45);                // lint-ok lifts the wall sides
+  scene.add(hemi, fill, sun, sun.target);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.13 }));
   ground.rotateX(-Math.PI / 2);
   ground.receiveShadow = true;
@@ -114,7 +118,27 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
   }
 
   /** One merged, vertex-coloured mesh for all wall boxes of a floor (few draw calls). */
-  function wallMesh(floor, ghost) {
+  /** Outer walls of a floor whose outside faces the camera (they get cut down in the cutaway). */
+  function frontWalls(floor) {
+    const az = azimuth(quarter), cam = [Math.sin(az), Math.cos(az)];
+    const areas = floor.rooms.length ? floor.rooms.map((r) => r.polygon) : [wallLoop(floor)].filter(Boolean);
+    const inside = (pt) => areas.some((poly) => pointInPolygon(pt, poly));
+    const out = new Set();
+    for (const w of floor.walls) {
+      const { length, dir } = wallFrame(w);
+      if (length < 0.05) continue;
+      const nrm = [-dir[1], dir[0]], mid = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], d = w.thickness / 2 + 0.15;
+      const pIn = inside([mid[0] + nrm[0] * d, mid[1] + nrm[1] * d]), mIn = inside([mid[0] - nrm[0] * d, mid[1] - nrm[1] * d]);
+      if (pIn === mIn) continue;                       // inner wall (or outside both)
+      const outward = pIn ? [-nrm[0], -nrm[1]] : nrm;
+      if (outward[0] * cam[0] + outward[1] * cam[1] > 0.2) out.add(w.id);
+    }
+    return out;
+  }
+
+  const patterns = {};
+
+  function wallMesh(floor, ghost, cut = null) {
     const pos = [], nor = [], col = [];
     // a shell floor (not lived in) is one neutral colour, without the dark cut on top
     const side = new THREE.Color(floor.shell ? colors.shell : colors.wall), top = new THREE.Color(floor.shell ? colors.shell : colors.wallTop);
@@ -124,7 +148,7 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     const nm = new THREE.Matrix3();
     for (const wall of floor.walls) {
       const { length, dir, angle } = wallFrame(wall);
-      const H = wallHeightOf(floor, wall), T = wall.thickness;
+      const H = cut?.has(wall.id) ? Math.min(CUT_H, wallHeightOf(floor, wall)) : wallHeightOf(floor, wall), T = wall.thickness;
       for (const b of cutWall(length, H, openingsOf(floor, wall.id))) {
         // close corners: the end boxes reach half a thickness past the wall's end points
         const from = b.from <= 1e-6 ? -T / 2 : b.from, to = b.to >= length - 1e-6 ? length + T / 2 : b.to;
@@ -155,10 +179,10 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     return mesh;
   }
 
-  function glassMesh(floor) {
+  function glassMesh(floor, cut = null) {
     const geos = [];
     for (const o of floor.openings) {
-      if (o.kind !== "window") continue;
+      if (o.kind !== "window" || cut?.has(o.wall)) continue;
       const wall = floor.walls.find((w) => w.id === o.wall);
       const { dir, angle } = wallFrame(wall);
       const g = new THREE.BoxGeometry(o.width, o.height, 0.03);
@@ -174,13 +198,13 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
 
   function floorMeshes(floor, ghost) {
     const out = [];
-    const mat = (color) => new THREE.MeshLambertMaterial({ color, transparent: ghost, opacity: ghost ? 0.12 : 1, depthWrite: !ghost });
+    const mat = (color, kind) => new THREE.MeshLambertMaterial({ color, map: !ghost && kind ? pattern(kind) : null, transparent: ghost, opacity: ghost ? 0.12 : 1, depthWrite: !ghost });
     // a thick slab: the room polygons (they tile the floor) or, without rooms, the outline of the walls
-    const slab = (poly, color) => {
+    const slab = (poly, color, kind = null) => {
       const g = new THREE.ExtrudeGeometry(new THREE.Shape(poly.map(([x, y]) => new THREE.Vector2(x, y))), { depth: SLAB, bevelEnabled: false });
       g.rotateX(Math.PI / 2);              // shape xy → world xz (plan y → +z), extruded downwards
       g.translate(0, floor.elevation + 0.002, 0);
-      const m = new THREE.Mesh(g, mat(color));
+      const m = new THREE.Mesh(g, mat(color, kind));
       m.castShadow = !ghost;
       return m;
     };
@@ -193,13 +217,56 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     }
     for (const r of rooms) {
       const color = roomColor(colors, r, shades.get(`${floor.id}:${r.id}`), tempMode);
-      const mesh = slab(r.polygon, color);
+      const mesh = slab(r.polygon, color, r.floor);
       mesh.userData.room = r.id;
       mesh.userData.key = `${floor.id}:${r.id}`;
       mesh.userData.r = r;
       out.push(mesh);
     }
     return out;
+  }
+
+  /** Grey pattern of a floor covering (multiplied with the room colour), one texture per kind, kept for
+   * the life of the view: planks for wood, square tiles for tile, large slabs for stone. 256 px = SIZE m. */
+  function pattern(kind) {
+    if (patterns[kind]) return patterns[kind];
+    const SIZE = { wood: 1.2, tile: 0.6, stone: 1.2 }[kind] || 1;
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const x = c.getContext("2d");
+    x.fillStyle = "#fff";                                            // lint-ok neutral base of a grey mask
+    x.fillRect(0, 0, 256, 256);
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const shade = (a) => `rgba(0,0,0,${a})`;                         // lint-ok mask shades, not UI colours
+    if (kind === "wood") {
+      const rows = 8, hgt = 256 / rows;                              // planks 15 cm wide
+      for (let r = 0; r < rows; r++) {
+        let at = -rnd() * 256;
+        while (at < 256) {
+          const len = 140 + rnd() * 120;
+          x.fillStyle = shade(rnd() * 0.07);
+          x.fillRect(at, r * hgt, len, hgt);
+          x.fillStyle = shade(0.16);
+          x.fillRect(at, r * hgt, 1.5, hgt);                         // end joint
+          at += len;
+        }
+        x.fillStyle = shade(0.2);
+        x.fillRect(0, r * hgt, 256, 1.5);                            // long joint
+      }
+    } else {
+      const n = kind === "tile" ? 2 : 3;
+      const step = 256 / n;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { x.fillStyle = shade(rnd() * (kind === "tile" ? 0.03 : 0.06)); x.fillRect(i * step, j * step, step, step); }
+      x.fillStyle = shade(kind === "tile" ? 0.18 : 0.12);
+      for (let i = 0; i < n; i++) { x.fillRect(i * step, 0, 2, 256); x.fillRect(0, i * step, 256, 2); }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1 / SIZE, 1 / SIZE);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return (patterns[kind] = tex);
   }
 
   function roofMesh(floor) {
@@ -233,6 +300,9 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     solids = [];
     if (!house) return;
     const shown = [];
+    // the cutaway applies to the top solid floor in 3D, unless the roof closes the house
+    const solidTop = [...house.floors].reverse().find((f) => (vis.get(f.id) || "solid") === "solid");
+    const roofOn = showRoof && !!roofFloor();
     for (const f of house.floors) {
       const how = vis.get(f.id) || "solid";
       if (how === "hidden") continue;
@@ -240,10 +310,11 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
       const g = new THREE.Group();
       g.name = f.id;
       for (const m of floorMeshes(f, ghost)) g.add(m);
-      const walls = wallMesh(f, ghost);
+      const cut = !ghost && mode === "3d" && !roofOn && f === solidTop && !f.shell ? frontWalls(f) : null;
+      const walls = wallMesh(f, ghost, cut);
       g.add(walls);
-      if (!ghost) { solids.push(walls); const glass = glassMesh(f); if (glass) g.add(glass); shown.push(f); }
-      if (showRoof && f.roof && !ghost && f === topSolid()) g.add(roofMesh(f));
+      if (!ghost) { solids.push(walls); const glass = glassMesh(f, cut); if (glass) g.add(glass); shown.push(f); }
+      if (showRoof && f.roof && !ghost && f === roofFloor()) g.add(roofMesh(f));
       houseGroup.add(g);
     }
     const ids = shown.map((f) => f.id);
@@ -261,7 +332,8 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     Object.assign(sun.shadow.camera, { left: -r * 1.3, right: r * 1.3, top: r * 1.3, bottom: -r * 1.3, near: 0.5, far: r * 5 });
     sun.shadow.camera.updateProjectionMatrix();
   }
-  const topSolid = () => [...house.floors].reverse().find((f) => (vis.get(f.id) || "solid") === "solid") || null;
+  // the roof sits on the highest solid floor that has one; a floor above it (an attic) stays under it
+  const roofFloor = () => [...house.floors].reverse().find((f) => f.roof && (vis.get(f.id) || "solid") === "solid") || null;
 
   // ── camera ──
   function resize() {
@@ -319,6 +391,7 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
   function setMode(m) {
     mode = m === "top" ? "top" : "3d";
     makeControls();
+    build();          // the cutaway exists only in 3D
     reset();
   }
 
@@ -330,11 +403,13 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     const to = from + (dir > 0 ? 1 : -1) * (Math.PI / 2);
     cancelAnimationFrame(turnAnim);
     const target = controls.target.clone();
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { placeCamera(target, to); controls.update(); requestRender(); return; }
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { build(); placeCamera(target, to); controls.update(); requestRender(); return; }
     host.toggleAttribute("data-moving", true);
     const t0 = performance.now();
+    let rebuilt = false;
     const step = (now) => {
       const k = Math.min(1, (now - t0) / TURN_MS), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      if (k >= 0.5 && !rebuilt) { rebuilt = true; build(); }   // the cutaway follows the new front
       placeCamera(target, from + (to - from) * e);
       renderNow();
       if (k < 1) turnAnim = requestAnimationFrame(step);
@@ -401,7 +476,7 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     get mode() { return mode; },
     get info() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, pixelRatio: renderer.getPixelRatio() }; },
     loseContext() { renderer.getContext().getExtension("WEBGL_lose_context")?.loseContext(); },
-    dispose() { ro.disconnect(); controls?.dispose(); disposeGroup(houseGroup); renderer.dispose(); canvas.remove(); },
+    dispose() { ro.disconnect(); controls?.dispose(); disposeGroup(houseGroup); Object.values(patterns).forEach((p) => p.dispose()); renderer.dispose(); canvas.remove(); },
   };
 }
 

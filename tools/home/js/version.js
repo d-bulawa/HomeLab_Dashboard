@@ -14,4 +14,7 @@
 // 0.6.0  Isometric 3/4 view (orthographic, 50° from above) that turns in 90° steps to all four sides
 //        instead of free orbit; light style with thick floor slabs and soft ground shadows; device
 //        buttons that project onto the same spot are pushed apart; house file load/save in the editor.
-export const VERSION = "0.6.0";
+// 0.7.0  No floor plan editor any more (Place Devices only; house file load/save stays); cutaway: front
+//        outer walls cut to 0.9 m on the top floor; floor coverings wood/tile/stone with patterns; warmer
+//        light; the roof sits on the highest floor that has one (attic underneath).
+export const VERSION = "0.7.0";

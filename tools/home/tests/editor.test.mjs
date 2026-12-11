@@ -1,8 +1,7 @@
-// Editor logic: snapping, walls, corners, openings, rooms, floors, history, PDF scale, DXF/SVG import.
+// Editor logic: snapping, walls, corners, openings, rooms, floors, history, PDF scale (the plan editor UI is gone since 0.7.0; the ops stay for house files and tests).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as E from "../js/editor/ops.js";
-import { parseDXF, parseSVG, pathSegments, proposeWalls, placeAt, guessUnits } from "../js/editor/import.js";
 import { normalizeHouse } from "../js/model/house.js";
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
@@ -95,44 +94,6 @@ test("history: undo, redo, branch drops the future", () => {
 test("scaleFromRatio: a PDF page at 1:50 rendered at 2 px per point", () => {
   // 1 pt = 0.3528 mm on paper; at 1:50 that is 17.64 mm in reality; 2 px per pt → 8.82 mm per px
   near(E.scaleFromRatio(2, 50), 0.00881944, 1e-7);
-});
-
-const DXF = ["0", "SECTION", "2", "HEADER", "9", "$INSUNITS", "70", "4", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES",
-  "0", "LINE", "8", "WALL", "10", "0", "20", "0", "11", "5000", "21", "0",
-  "0", "LWPOLYLINE", "90", "3", "70", "1", "10", "0", "20", "0", "10", "1000", "20", "0", "10", "1000", "20", "1000",
-  "0", "POLYLINE", "70", "0", "0", "VERTEX", "10", "0", "20", "0", "0", "VERTEX", "10", "0", "20", "2000", "0", "SEQEND",
-  "0", "ENDSEC", "0", "EOF"].join("\n");
-
-test("parseDXF: LINE, closed LWPOLYLINE, POLYLINE/VERTEX, units, y flipped", () => {
-  const { segments, unitsToMetres } = parseDXF(DXF);
-  assert.equal(unitsToMetres, 0.001);
-  assert.equal(segments.length, 1 + 3 + 1);
-  assert.deepEqual(segments[0], [[0, 0], [5000, 0]]);
-  assert.deepEqual(segments[3], [[1000, -1000], [0, 0]]);
-  assert.deepEqual(segments[4], [[0, 0], [0, -2000]]);
-  assert.equal(guessUnits([[[0, 0], [12000, 0]]]), 0.001);
-  assert.equal(guessUnits([[[0, 0], [12, 0]]]), 1);
-});
-
-test("parseSVG and path segments", () => {
-  const { segments } = parseSVG(`<svg><!-- <line x1="9" y1="9" x2="9" y2="9"/> --><line x1="0" y1="0" x2="10" y2="0"/>
-    <rect x="0" y="0" width="4" height="2"/><polyline points="0,0 1,1 2,0"/><path d="M0 0 h5 v5 l-5 0 z M10 10 C 1 2 3 4 20 20 L 30 20"/></svg>`);
-  assert.equal(segments.length, 1 + 4 + 2 + 5);
-  assert.deepEqual(pathSegments("m1 1 l2 0 0 2"), [[[1, 1], [3, 1]], [[3, 1], [3, 3]]]);
-});
-
-test("proposeWalls: parallel line pairs become one wall with their distance as thickness", () => {
-  const segs = [
-    [[0, 0], [500, 0]], [[0, 30], [500, 30]],          // 30 cm apart (cm units)
-    [[0, 0], [500, 0]],                                // duplicate
-    [[600, 0], [600, 400]],                            // single line
-    [[700, 0], [710, 0]],                              // 10 cm: dropped as too short
-  ];
-  const walls = proposeWalls(segs, 0.01);
-  assert.equal(walls.length, 2);
-  assert.deepEqual(walls[0], { a: [0, 0.15], b: [5, 0.15], thickness: 0.3 });
-  assert.equal(walls[1].thickness, 0.12);
-  assert.deepEqual(placeAt(walls, 1, 1)[0].a, [1, 1.15]);
 });
 
 test("devices: add, update, move, delete, deviceAt", async () => {

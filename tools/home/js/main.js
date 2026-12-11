@@ -5,7 +5,7 @@
 import { initLang, initTheme, applyTheme, t, num, tn } from "./i18n.js";
 import * as S from "./settings.js";
 import { VERSION } from "./version.js";
-import { normalizeHouse, floorVisibility, roomLabelPoint, livingFloors } from "./model/house.js";
+import { floorVisibility, roomLabelPoint, livingFloors } from "./model/house.js";
 import { createMockStore, createHttpStore } from "./data/store.js";
 import { hasWebGL, createScene3D } from "./view/scene3d.js";
 import { createPlan2D } from "./view/plan2d.js";
@@ -15,7 +15,6 @@ import { closePopover, toast } from "./ui/popover.js";
 import { mountHeader } from "./ui/header.js";
 import { floorPanel } from "./ui/floors.js";
 import { openProfile } from "./ui/profile.js";
-import { addFloor } from "./editor/ops.js";
 import { SAMPLE_HOUSE } from "./model/sample-house.js";
 import { createHaClient } from "./ha/client.js";
 import { createMockHa, mockDevices, stressDevices } from "./ha/mock.js";
@@ -300,7 +299,6 @@ async function start() {
         h("button", { type: "button", class: "m-btn", onclick: () => openProfile(app, document.querySelector(".m-avatar")) }, t("Connection Settings")));
     }
     if (state.editing) {
-      if (!app.house.floors.length) app.setHouse(normalizeHouse(addFloor(app.house, t("New Floor")).house), { dirty: true });
       import("./editor/editor.js").then(({ mountEditor }) => { if (state.editing) { editor = mountEditor(app, main); window.__hm = { editor, app }; } });
       return;
     }
