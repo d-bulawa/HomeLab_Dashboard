@@ -299,7 +299,8 @@ async function start() {
         h("button", { type: "button", class: "m-btn", onclick: () => openProfile(app, document.querySelector(".m-avatar")) }, t("Connection Settings")));
     }
     if (state.editing) {
-      import("./editor/editor.js").then(({ mountEditor }) => { if (state.editing) { editor = mountEditor(app, main); window.__hm = { editor, app }; } });
+      // versioned, so the browser cannot keep an old editor from its cache after an update
+      import(`./editor/editor.js?v=${VERSION}`).then(({ mountEditor }) => { if (state.editing) { editor = mountEditor(app, main); window.__hm = { editor, app }; } });
       return;
     }
     if (!app.house.floors.length) {

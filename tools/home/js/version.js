@@ -18,4 +18,5 @@
 //        outer walls cut to 0.9 m on the top floor; floor coverings wood/tile/stone with patterns; warmer
 //        light; the roof sits on the highest floor that has one (attic underneath).
 // 0.7.1  Load House File also takes home-api's house.json (the house inside { version, house }).
-export const VERSION = "0.7.1";
+// 0.7.2  The editor module is loaded with ?v= so a cached old editor cannot linger after an update.
+export const VERSION = "0.7.2";
