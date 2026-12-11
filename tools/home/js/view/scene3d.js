@@ -405,21 +405,32 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     quarter = (quarter + (dir > 0 ? 1 : 3)) % 4;
     const to = from + (dir > 0 ? 1 : -1) * (Math.PI / 2);
     cancelAnimationFrame(turnAnim);
-    const target = controls.target.clone();
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { build(); placeCamera(target, to); controls.update(); requestRender(); return; }
+    // pivot: the centre of the building (Dennis), not the point in the middle of the screen. A panned view
+    // keeps its offset, turned with the house, so the building stays where it is on screen.
+    const b = fitBox || { cx: 0, cy: 0 };
+    const start = controls.target.clone();
+    const pivot = new THREE.Vector3(b.cx, start.y, b.cy);
+    const offset = start.clone().sub(pivot);
+    const Y = new THREE.Vector3(0, 1, 0);
+    const targetAt = (az) => pivot.clone().add(offset.clone().applyAxisAngle(Y, az - from));
+    const finish = () => { controls.target.copy(targetAt(to)); placeCamera(controls.target, to); controls.update(); requestRender(); };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { build(); finish(); return; }
     host.toggleAttribute("data-moving", true);
     const t0 = performance.now();
     let rebuilt = false;
     const step = (now) => {
       const k = Math.min(1, (now - t0) / TURN_MS), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       if (k >= 0.5 && !rebuilt) { rebuilt = true; build(); }   // the cutaway follows the new front
-      placeCamera(target, from + (to - from) * e);
+      const az = from + (to - from) * e;
+      controls.target.copy(targetAt(az));
+      placeCamera(controls.target, az);
       renderNow();
       if (k < 1) turnAnim = requestAnimationFrame(step);
-      else { host.toggleAttribute("data-moving", false); controls.update(); requestRender(); }
+      else { host.toggleAttribute("data-moving", false); finish(); }
     };
     turnAnim = requestAnimationFrame(step);
   }
+
 
   /** Keyboard: left/right turn the iso view by 90° (3D), arrows pan (top view, or with Shift), +/- zoom. */
   function key(e) {
@@ -469,6 +480,8 @@ export function createScene3D(host, { onFrame, onLost } = {}) {
     },
     setMode, reset, key, zoom, turn, occluded, requestRender,
     get quarter() { return quarter; },
+    /** screen position of the building centre at floor level (tests: the turn pivot stays put) */
+    get centreOnScreen() { const b = fitBox || { cx: 0, cy: 0, lo: 0 }; ortho.updateMatrixWorld(); const v = new THREE.Vector3(b.cx, controls.target.y, b.cy).project(ortho); return [Math.round((v.x + 1) / 2 * host.clientWidth), Math.round((1 - v.y) / 2 * host.clientHeight)]; },
     /** room floors: lights on glow, temperature bands in the temperature view (recoloured in place) */
     shade(next, temp) {
       shades = next; tempMode = temp;

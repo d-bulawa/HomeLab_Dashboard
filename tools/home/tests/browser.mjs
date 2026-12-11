@@ -67,6 +67,16 @@ try {
     await page.click(".hm-turn button:last-child");
     await page.waitForTimeout(600);
     check(await page.evaluate(() => window.__hm.view.quarter) === 0, "the Turn Right button turns back");
+    // the turn pivots on the building centre: after panning, the centre keeps its place on screen
+    for (const k of ["ArrowRight", "ArrowRight", "ArrowUp"]) await page.keyboard.press(`Shift+${k}`);
+    await page.waitForTimeout(100);
+    const c0 = await page.evaluate(() => window.__hm.view.centreOnScreen);
+    await page.click(".hm-turn button:last-child");
+    await page.waitForTimeout(600);
+    const c1 = await page.evaluate(() => window.__hm.view.centreOnScreen);
+    check(Math.abs(c0[0] - c1[0]) <= 2 && Math.abs(c0[1] - c1[1]) <= 2, `turning a panned view keeps the building centre in place (${c0} → ${c1})`);
+    await page.click(".hm-turn button:first-child");
+    await page.waitForTimeout(600);
     await page.keyboard.press("+");
     // timing: 30 camera steps, each a render plus overlay update
     const ms = await page.evaluate(async () => {

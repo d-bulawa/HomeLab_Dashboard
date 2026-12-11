@@ -22,4 +22,6 @@
 // 0.7.3  Room names sit on the room's front edge (towards the camera, bottom edge in the top view) instead
 //        of the middle; device buttons are pushed off them.
 // 0.7.4  Room names all around the house, outside the walls, with a dotted leader line to the room.
-export const VERSION = "0.7.4";
+// 0.7.5  Turning pivots on the centre of the building, not on the middle of the screen (a panned view
+//        keeps the building where it is).
+export const VERSION = "0.7.5";
