@@ -47,3 +47,24 @@ test("devices land in rooms by position; facts per room", () => {
   assert.equal(none.rooms.find((x) => x.key === "gf:living").devices.length, 6);
   assert.equal(none.lightsOn, 0);
 });
+
+test("sloped ceilings: knee on the line, rising into the room, only beside the segment", async () => {
+  const { ceilingAt } = await import("../js/model/house.js");
+  const h = normalizeHouse({ floors: [{ id: "f", wallHeight: 2.5, walls: [{ a: [0, 0], b: [6, 0] }],
+    rooms: [{ id: "r", polygon: [[0, 0], [6, 0], [6, 4], [0, 4]] }],
+    slopes: [{ a: [0, 0], b: [4, 0], knee: 1, pitch: 45 }], roof: { kind: "gable", eave: 1, box: [0, 0, 6, 4] } }] });
+  const f = h.floors[0];
+  assert.equal(f.slopes.length, 1);
+  assert.equal(f.slopes[0].side, -1);                       // the room lies south (y down) of a→b
+  assert.ok(Math.abs(ceilingAt(f, 2, 0) - 1) < 1e-9);
+  assert.ok(Math.abs(ceilingAt(f, 2, 0.5) - 1.5) < 1e-9);
+  assert.equal(ceilingAt(f, 2, 3), 2.5);                    // capped by the wall height
+  assert.equal(ceilingAt(f, 2, -0.3), 1);                   // outside the line: knee height
+  assert.equal(ceilingAt(f, 5, 0.5), 2.5);                  // beside the segment: no slope (a dormer)
+  assert.deepEqual(f.roof.box, [0, 0, 6, 4]);
+  assert.equal(f.roof.eave, 1);
+  // the same line drawn the other way round rises into the same room
+  const g = normalizeHouse({ floors: [{ id: "g", wallHeight: 2.5, rooms: [{ id: "r", polygon: [[0, 0], [6, 0], [6, 4], [0, 4]] }],
+    slopes: [{ a: [4, 0], b: [0, 0], knee: 1, pitch: 45 }] }] }).floors[0];
+  assert.ok(Math.abs(ceilingAt(g, 2, 0.5) - 1.5) < 1e-9);
+});

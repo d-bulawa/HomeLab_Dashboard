@@ -9,7 +9,7 @@
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { OrbitControls } from "../../vendor/three/OrbitControls.min.js";
 import { wallFrame, cutWall, bounds, project, pointInPolygon } from "../model/geometry.js";
-import { wallHeightOf, openingsOf, houseBounds, wallLoop, roomAt } from "../model/house.js";
+import { wallHeightOf, openingsOf, houseBounds, wallLoop, roomAt, ceilingAt } from "../model/house.js";
 import { palette, roomColor } from "./colors.js";
 import { MOOD_LIGHT } from "./moods.js";
 import { furnitureGroup } from "./furniture.js";
@@ -18,6 +18,7 @@ export const MAX_PIXEL_RATIO = 1.75;
 // cutaway: outer walls that face the camera are cut to this height on the top shown floor (a doll's
 // house look: the rooms stay visible, the back walls keep their full height)
 export const CUT_H = 0.9;
+const SLOPE_STEP = 0.2;   // m: wall pieces under a sloped ceiling
 // room names sit this far outside the house (main.js LABEL_MARGIN plus half a label); the view fits it
 export const NAME_RING = 1.6;
 // the start view fills the screen with the floor plus this much room for the names (labels may reach a bit further)
@@ -159,6 +160,7 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), v = new THREE.Vector3(), n = new THREE.Vector3();
     const nm = new THREE.Matrix3();
     const painted = ghost || floor.shell ? [] : floor.rooms.filter((r) => r.wallColor);
+    let lowered = 0;
     const paints = new Map(), paint = (hex) => paints.get(hex) || paints.set(hex, new THREE.Color(hex)).get(hex);
     for (const wall of floor.walls) {
       const { length, dir, angle } = wallFrame(wall);
@@ -169,12 +171,17 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
         const rx = x - wall.a[0], ry = y - wall.a[1], along = rx * dir[0] + ry * dir[1], off = Math.abs(rx * -dir[1] + ry * dir[0]);
         if (off <= T && along > 0.01 && along < length - 0.01) cuts.push(along);
       }
+      // sloped ceilings: the wall's top follows the ceiling, so the wall is cut into short pieces
+      const sloped = floor.slopes?.length > 0;
+      const ceil = (along) => ceilingAt(floor, wall.a[0] + dir[0] * along, wall.a[1] + dir[1] * along);
+      if (sloped) for (let k = SLOPE_STEP; k < length; k += SLOPE_STEP) cuts.push(k);
       const boxes = cutWall(length, H, openingsOf(floor, wall.id)).flatMap((b) => {
         const at = [...new Set(cuts.filter((c) => c > b.from + 0.01 && c < b.to - 0.01))].sort((x, y) => x - y);
         if (!at.length) return [b];
         const edges = [b.from, ...at, b.to];
-        return edges.slice(1).map((to, k) => ({ ...b, from: edges[k], to }));
-      });
+        // inner joints get no end faces (they would flicker against the neighbour's)
+        return edges.slice(1).map((to, k) => ({ ...b, from: edges[k], to, joinFrom: k > 0, joinTo: k < edges.length - 2 }));
+      }).filter((b) => !sloped || Math.max(ceil(b.from), ceil(b.to), ceil((b.from + b.to) / 2)) > b.bottom + 0.02);
       for (const b of boxes) {
         // close corners: the end boxes reach half a thickness past the wall's end points
         const from = b.from <= 1e-6 ? -T / 2 : b.from, to = b.to >= length - 1e-6 ? length + T / 2 : b.to;   // (split pieces keep their exact ends)
@@ -186,8 +193,19 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
         m.compose(p, q, s);
         nm.getNormalMatrix(m);
         for (let i = 0; i < bp.count; i += 3) {
+          const lx = bn.getX(i);
+          if ((lx > 0.9 && b.joinTo) || (lx < -0.9 && b.joinFrom)) continue;
           // one triangle: a side face takes the paint of the room it faces (room.wallColor), if any
-          const tri = [0, 1, 2].map((k) => v.fromBufferAttribute(bp, i + k).applyMatrix4(m).clone());
+          const tri = [0, 1, 2].map((k) => {
+            const w = v.fromBufferAttribute(bp, i + k).applyMatrix4(m).clone();
+            // under a slope the top corners drop to the ceiling there (never below the piece's bottom)
+            if (sloped && w.y > floor.elevation + b.top - 1e-4) {
+              const y = floor.elevation + Math.max(b.bottom + 0.02, Math.min(b.top, ceilingAt(floor, w.x, w.z)));
+              if (y < w.y - 0.05) lowered++;
+              w.y = y;
+            }
+            return w;
+          });
           n.fromBufferAttribute(bn, i).applyMatrix3(nm).normalize();
           let c = n.y > 0.9 && b.top >= H - 1e-6 ? top : side;
           if (painted.length && Math.abs(n.y) < 0.5) {
@@ -207,6 +225,7 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: ghost, opacity: ghost ? 0.16 : 1, depthWrite: !ghost });
     const mesh = new THREE.Mesh(g, mat);
     mesh.userData.floor = floor.id;
+    mesh.userData.lowered = lowered;
     mesh.castShadow = !ghost;   // shadows fall on the ground only: inside, they would grey out the room colours
     return mesh;
   }
@@ -217,9 +236,12 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
       if (o.kind !== "window" || cut?.has(o.wall)) continue;
       const wall = floor.walls.find((w) => w.id === o.wall);
       const { dir, angle } = wallFrame(wall);
-      const g = new THREE.BoxGeometry(o.width, o.height, 0.03);
+      const cx = wall.a[0] + dir[0] * o.offset, cz = wall.a[1] + dir[1] * o.offset;
+      const top = Math.min(o.sill + o.height, ceilingAt(floor, cx, cz) - 0.02);   // a window under a slope ends at the ceiling
+      if (top < o.sill + 0.1) continue;
+      const g = new THREE.BoxGeometry(o.width, top - o.sill, 0.03);
       g.rotateY(-angle);
-      g.translate(wall.a[0] + dir[0] * o.offset, floor.elevation + o.sill + o.height / 2, wall.a[1] + dir[1] * o.offset);
+      g.translate(cx, floor.elevation + (o.sill + top) / 2, cz);
       geos.push(g.toNonIndexed());
       g.dispose();
     }
@@ -305,8 +327,8 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
 
   function roofMesh(floor) {
     const r = floor.roof;
-    const b = bounds(floor.walls.flatMap((w) => [w.a, w.b]));
-    const o = r.overhang, y0 = floor.elevation + floor.wallHeight, y1 = y0 + r.rise;
+    const b = r.box ? bounds([r.box.slice(0, 2), r.box.slice(2)]) : bounds(floor.walls.flatMap((w) => [w.a, w.b]));
+    const o = r.overhang, y0 = floor.elevation + (r.eave ?? floor.wallHeight), y1 = y0 + r.rise;
     let x0 = b.minX - o, x1 = b.maxX + o, z0 = b.minY - o, z1 = b.maxY + o;
     // ridge along x: eaves at z0/z1, ridge at the middle; along y: swap the roles
     const V = r.axis === "x"
@@ -676,6 +698,8 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
     get lampCount() { return lampGroup.children.length / 2; },
     /** pieces of furniture drawn (tests) */
     get furnitureCount() { let n = 0; houseGroup.traverse((o) => { n += o.userData.furnitureCount || 0; }); return n; },
+    /** wall corners lowered by a sloped ceiling on a floor (tests) */
+    sloped(id) { return houseGroup.getObjectByName(id)?.children.find((c) => c.userData.floor === id)?.userData.lowered ?? null; },
     /** the button columns changed size: the start view (if still untouched) fills the new free area */
     refill() { if (fitted && !host.hasAttribute("data-moving")) reset(); },
     get quarter() { return quarter; },

@@ -37,4 +37,7 @@
 //        top, drawers, wardrobe, monitor, rug, radiator, plant, printer, box), merged into one mesh per
 //        floor; rooms may carry wallColor (paint of their side of the walls) and floorColor. The sample
 //        house is furnished; Dennis's office is furnished privately from his photos.
-export const VERSION = "0.10.0";
+// 0.11.0 Sloped ceilings (floor.slopes: knee height and pitch along a line): wall tops follow the
+//        ceiling, so knee walls are low and gable and inner walls come out pointed; windows under a slope
+//        end at the ceiling. Roof with eave height and eave rectangle. Sample attic has knee walls.
+export const VERSION = "0.11.0";

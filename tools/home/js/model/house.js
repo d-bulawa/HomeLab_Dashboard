@@ -9,7 +9,11 @@
 //                        wallColor? "#rrggbb" (paint of the room's side of its walls), floorColor? "#rrggbb" }],
 //              furniture?: [{ id, kind (FURNITURE), at: [x, y] (centre), w, d, h (m), rot (deg), z (m above the
 //                             floor), color? "#rrggbb", accent? "#rrggbb", label? }],
-//              roof?: { kind: "gable", axis: "x" | "y", rise, overhang },
+//              roof?: { kind: "gable", axis: "x" | "y", rise, overhang, eave? (m above the floor, default
+//                       wallHeight), box? [x0, y0, x1, y1] (eave rectangle, default the walls' bounds) },
+//              slopes?: [{ a: [x, y], b: [x, y], knee (m), pitch (deg) }] sloped ceilings under a roof: the
+//                       ceiling is knee high on the line a–b and rises at pitch into the room next to it
+//                       (only beside the segment a–b); see ceilingAt.
 //              plan?: { file, name, width, height (px), scale (m/px), origin: [x, y] (plan metres of the
 //                       picture's top-left corner), rotation (rad), opacity, ratio?, renderScale? } }],
 //   devices: [{ id, entity, floor, at: [x, y], z (m above the floor), icon, label }],
@@ -17,7 +21,7 @@
 // }
 // Plan metres, x right, y down. Openings: offset = centre in metres from the wall's point a.
 
-import { wallFrame, clampOpening, bounds, labelPoint, area } from "./geometry.js";
+import { wallFrame, clampOpening, bounds, labelPoint, area, pointInPolygon } from "./geometry.js";
 
 export const MODEL_VERSION = 1;
 const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -95,15 +99,45 @@ function normalizeFloor(f, i) {
       ...(hex(r?.wallColor) ? { wallColor: hex(r.wallColor) } : {}), ...(hex(r?.floorColor) ? { floorColor: hex(r.floorColor) } : {}) }))
     .filter((r) => r.polygon.length >= 3 && area(r.polygon) > 0.05);
   const roof = f?.roof && f.roof.kind === "gable"
-    ? { kind: "gable", axis: f.roof.axis === "y" ? "y" : "x", rise: Math.max(0.2, num(f.roof.rise, 2.5)), overhang: Math.max(0, num(f.roof.overhang, 0.3)) }
+    ? { kind: "gable", axis: f.roof.axis === "y" ? "y" : "x", rise: Math.max(0.2, num(f.roof.rise, 2.5)), overhang: Math.max(0, num(f.roof.overhang, 0.3)),
+        eave: f.roof.eave == null ? null : Math.max(0, num(f.roof.eave, wallHeight)),
+        box: Array.isArray(f.roof.box) && f.roof.box.length === 4 && f.roof.box.every((v) => Number.isFinite(Number(v))) ? f.roof.box.map(Number) : null }
     : null;
+  const slopes = f?.shell === true ? [] : normalizeSlopes(f?.slopes, rooms);
   const pl = f?.plan;
   const plan = pl && typeof pl === "object" && pl.file
     ? { file: String(pl.file), name: String(pl.name || ""), width: num(pl.width, 0), height: num(pl.height, 0), scale: Math.max(1e-5, num(pl.scale, 0.01)),
         origin: pt(pl.origin) || [0, 0], rotation: num(pl.rotation, 0), opacity: Math.max(0.05, Math.min(1, num(pl.opacity, 0.6))),
         ratio: pl.ratio == null ? null : num(pl.ratio, null), renderScale: pl.renderScale == null ? null : num(pl.renderScale, null) }
     : null;
-  return { id: String(f?.id || `f${i + 1}`), name: String(f?.name || `Floor ${i + 1}`), elevation: num(f?.elevation, i * height), height, wallHeight, shell: f?.shell === true, walls, openings, rooms, roof, plan, furniture: f?.shell === true ? [] : normalizeFurniture(f?.furniture) };
+  return { id: String(f?.id || `f${i + 1}`), name: String(f?.name || `Floor ${i + 1}`), elevation: num(f?.elevation, i * height), height, wallHeight, shell: f?.shell === true, walls, openings, rooms, roof, slopes, plan, furniture: f?.shell === true ? [] : normalizeFurniture(f?.furniture) };
+}
+
+// a slope rises towards the side of its line that lies in a room (side 1: left of a→b in plan, -1: right)
+function normalizeSlopes(list, rooms) {
+  return (Array.isArray(list) ? list : []).map((s) => {
+    const a = pt(s?.a), b = pt(s?.b);
+    if (!a || !b) return null;
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (L < 0.05) return null;
+    const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], left = [u[1], -u[0]];
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const inRoom = (k) => rooms.some((r) => pointInPolygon([mid[0] + left[0] * k, mid[1] + left[1] * k], r.polygon));
+    return { a, b, knee: Math.max(0.2, num(s?.knee, 1)), pitch: Math.max(5, Math.min(80, num(s?.pitch, 45))), side: inRoom(0.3) || !inRoom(-0.3) ? 1 : -1 };
+  }).filter(Boolean);
+}
+
+/** Ceiling height (m above the floor) at plan point [x, y]: wallHeight, lowered by the floor's slopes. */
+export function ceilingAt(floor, x, y) {
+  let h = floor.wallHeight;
+  for (const s of floor.slopes || []) {
+    const L = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), ux = (s.b[0] - s.a[0]) / L, uy = (s.b[1] - s.a[1]) / L;
+    const rx = x - s.a[0], ry = y - s.a[1], t = rx * ux + ry * uy;
+    if (t < -0.01 || t > L + 0.01) continue;
+    const d = (rx * uy - ry * ux) * s.side;               // distance into the room (left normal = [uy, -ux])
+    h = Math.min(h, s.knee + Math.max(0, d) * Math.tan((s.pitch * Math.PI) / 180));
+  }
+  return h;
 }
 
 /** Floors one can pick and place devices on (not the shell floors). */

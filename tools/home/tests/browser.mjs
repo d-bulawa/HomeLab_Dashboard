@@ -439,6 +439,10 @@ try {
     check(await page.evaluate(() => localStorage.getItem("hm-mood")) === null || await page.evaluate(() => localStorage.getItem("hm-mood")) === "", "Auto clears the stored mood");
     const fu = await page.evaluate(() => window.__hm.view.furnitureCount);
     check(fu >= 15, `the ground floor is furnished (${fu} pieces)`);
+    await page.click('[data-floor="at"]');
+    await page.waitForTimeout(400);
+    const low = await page.evaluate(() => [window.__hm.view.sloped("at"), window.__hm.view.sloped("uf")]);
+    check(low[0] > 20 && low[1] === 0, `the attic's walls follow its sloped ceiling (${low.join(" / ")} corners lowered)`);
     check(errors.length === 0, `moods without errors ${errors.join(" | ")}`);
     await ctx.close();
   }

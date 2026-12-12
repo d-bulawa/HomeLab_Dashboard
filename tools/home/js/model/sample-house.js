@@ -99,11 +99,13 @@ export const SAMPLE_HOUSE = {
       ],
     },
     {
-      id: "at", name: "Attic", elevation: 5.7, height: 3.2, wallHeight: 1.0,
+      id: "at", name: "Attic", elevation: 5.7, height: 3.2, wallHeight: 2.9,
       walls: outer(),
       openings: [W("w", 4.5, 0.9, 0.2, 0.7), W("e", 4.5, 0.9, 0.2, 0.7)],
       rooms: [{ id: "attic", name: "Attic", polygon: R(0, 0, 11, 9), tint: 0 }],
-      roof: { kind: "gable", axis: "x", rise: 3.0, overhang: 0.45 },
+      roof: { kind: "gable", axis: "x", rise: 3.0, eave: 1.0, overhang: 0.45 },
+      // knee walls of 1 m along the eaves, the ceiling follows the roof (gable walls come out pointed)
+      slopes: [{ a: [0, 0], b: [11, 0], knee: 1.0, pitch: 34 }, { a: [0, 9], b: [11, 9], knee: 1.0, pitch: 34 }],
     },
   ],
   devices: [],
