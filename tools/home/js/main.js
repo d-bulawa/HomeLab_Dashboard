@@ -61,6 +61,7 @@ const LOAD_ERRORS = {
 async function start() {
   initLang();
   initTheme();
+  noPageZoom();
   document.body.append(h("div", { class: "hm-verbadge", "aria-hidden": "true", title: `Mace Home ${VERSION}` }, `v${VERSION}`));
   const config = await loadConfig();
   const mock = MOCK_PARAM || config.demo === true;
@@ -399,7 +400,9 @@ async function start() {
     moodBox = h("div", { class: "m-seg hm-moodbar", role: "group", "aria-label": t("Light Mood") },
       ...["auto", ...MOODS].map((m) => h("button", { type: "button", dataset: { mood: m }, title: t(MOOD_NAMES[m]), "aria-label": t(MOOD_NAMES[m]), "aria-pressed": String(m === state.moodChoice), onclick: () => app.setMood(m) },
         icon(MOOD_ICON[m], { cls: "" }), h("span", { class: "hm-moodname" }, t(MOOD_NAMES[m])))));
-    clear(main, h("div", { class: "hm-stage" }, viewHost, layer, panelHost, turnBox, zoom, moodBox));
+    const stage = h("div", { class: "hm-stage" }, viewHost, layer, panelHost, turnBox, zoom, moodBox);
+    pinchInStage(stage, viewHost, () => view);
+    clear(main, stage);
     overlay = createOverlay(layer, { occluded: (w) => view?.occluded(w) ?? false, isMoving: () => viewHost.hasAttribute("data-moving"), grouping: !NO_GROUPS });
     overlay.set([...roomLabels(), ...devices.items(app.house, new Map(livingFloors(app.house).map((f) => [f.id, f])))]);
     if (FORCE_FLAT || !hasWebGL()) fallBack("none"); else makeView(false);
@@ -418,3 +421,26 @@ async function start() {
 }
 
 start();
+
+// Phones (Dennis 0.11.1: a pinch on the plan often zoomed the whole page instead). iOS Safari ignores
+// user-scalable=no, so: no browser pinch or double-tap zoom anywhere in the tool (the list keeps its
+// one-finger scroll), and a pinch that starts on a button or room name over the plan zooms the plan.
+function noPageZoom() {
+  for (const ev of "gesturestart gesturechange gestureend".split(" ")) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+  document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+}
+function pinchInStage(stage, viewHost, getView) {
+  let last = 0;
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  // the canvas handles its own pinch (OrbitControls / plan2d); this one only when a finger is on an overlay
+  const own = (e) => e.touches.length === 2 && [...e.touches].some((t) => !viewHost.contains(t.target));
+  stage.addEventListener("touchstart", (e) => { last = own(e) ? dist(e.touches) : 0; }, { passive: true });
+  stage.addEventListener("touchmove", (e) => {
+    if (e.touches.length > 1) e.preventDefault();
+    if (!own(e)) { last = 0; return; }
+    const d = dist(e.touches);
+    if (last && d > 0) getView()?.zoom?.(d / last);
+    last = d;
+  }, { passive: false });
+  stage.addEventListener("touchend", () => { last = 0; }, { passive: true });
+}

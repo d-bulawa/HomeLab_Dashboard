@@ -40,4 +40,6 @@
 // 0.11.0 Sloped ceilings (floor.slopes: knee height and pitch along a line): wall tops follow the
 //        ceiling, so knee walls are low and gable and inner walls come out pointed; windows under a slope
 //        end at the ceiling. Roof with eave height and eave rectangle. Sample attic has knee walls.
-export const VERSION = "0.11.0";
+// 0.11.1 Phones: the page itself no longer zooms (pinch, double tap); a pinch that starts on a device
+//        button or room name zooms the plan.
+export const VERSION = "0.11.1";

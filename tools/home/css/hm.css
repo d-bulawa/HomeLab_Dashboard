@@ -2,7 +2,7 @@
    Only design-system tokens (tools/design/tokens.css); light and dark come from them.
    Red (--alert) only for real warnings, errors and alarms. */
 
-html, body { height: 100%; }
+html, body { height: 100%; touch-action: manipulation; }   /* no double-tap zoom on phones */
 body { margin: 0; overflow: hidden; }
 * { -webkit-tap-highlight-color: transparent; }
 button { font-family: var(--font-sans); }
@@ -33,7 +33,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-vis
 .hm-view[data-moving] .hm-canvas { cursor: grabbing; }
 .hm-plan2d { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
 .hm-layer { position: absolute; inset: 0; z-index: 1; isolation: isolate; overflow: hidden; pointer-events: none; border-radius: var(--radius-xl); }
-.hm-layer > * { pointer-events: auto; }
+.hm-layer > * { pointer-events: auto; touch-action: none; }
 .hm-layer > .m-roomlabel:not([data-interactive]) { pointer-events: none; }
 /* leader lines from the room names around the house to their rooms */
 .hm-layer > .hm-leaders { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
