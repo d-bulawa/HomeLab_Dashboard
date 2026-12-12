@@ -52,6 +52,7 @@ function normalizeFurniture(list) {
     if (hex(x?.color)) o.color = hex(x.color);
     if (hex(x?.accent)) o.accent = hex(x.accent);
     if (Number.isFinite(Number(x?.glass))) o.glass = Math.max(0, Math.min(o.h, Number(x.glass)));   // cabinet: glass part on top (m)
+    if ([-1, 1, 2].includes(Number(x?.rail))) o.rail = Number(x.rail);   // stairs: handrail on local −x (-1), +x (1) or both (2)
     if (x?.label) o.label = String(x.label);
     return o;
   }).filter(Boolean);

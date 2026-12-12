@@ -142,6 +142,14 @@ export function furnitureGroup(floor) {
           M.multiplyMatrices(P, new THREE.Matrix4().compose(new THREE.Vector3(sx * (w / 2 - 0.03), h / 2 - 0.08, 0), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), ang), new THREE.Vector3(1, 1, 1)));
           add(new THREE.BoxGeometry(0.05, 0.24, len), acc);
         }
+        // handrail rising with the stair on its open side(s), white balusters on every tread
+        const white = mat(DEF.railing[0]);
+        for (const sx of f.rail === 2 ? [-1, 1] : f.rail ? [f.rail] : []) {
+          const x = sx * (w / 2 - 0.03);
+          M.multiplyMatrices(P, new THREE.Matrix4().compose(new THREE.Vector3(x, h / 2 + 0.9, 0), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), ang), new THREE.Vector3(1, 1, 1)));
+          add(new THREE.BoxGeometry(0.06, 0.06, len), white);
+          for (let i = 0; i < n; i++) box(x, (i + 1) * rise + 0.45, d / 2 - (i + 0.5) * run, 0.03, 0.9, 0.03, white);
+        }
         break;
       }
       case "railing": {                    // handrail on balusters; w = length, h = height
