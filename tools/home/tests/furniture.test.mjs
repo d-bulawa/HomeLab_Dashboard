@@ -19,12 +19,23 @@ test("furniture and room colours survive normalizing; bad entries are dropped", 
   assert.equal(f.furniture[1].glass, 1.9, "glass part at most the cabinet's height");
 });
 
-test("a shell floor has no furniture; the sample house is furnished with known kinds", () => {
-  const h = normalizeHouse({ floors: [{ id: "s", shell: true, walls: [], furniture: [{ kind: "desk", at: [0, 0] }] }] });
-  assert.deepEqual(h.floors[0].furniture, []);
+test("a shell floor keeps its outdoor pieces (0.15.0); the sample house is furnished with known kinds", () => {
+  const h = normalizeHouse({ floors: [{ id: "s", shell: true, walls: [], furniture: [{ kind: "tree", at: [0, 0], w: 3, h: 6.5 }, { kind: "archdoor", at: [1, 0] }, { kind: "rocket", at: [0, 0] }] }] });
+  assert.deepEqual(h.floors[0].furniture.map((f) => f.kind), ["tree", "archdoor"]);
+  assert.equal(h.floors[0].furniture[0].h, 6.5);
   const s = normalizeHouse(SAMPLE_HOUSE);
   const all = s.floors.flatMap((f) => f.furniture);
   assert.ok(all.length >= 20);
   assert.ok(all.every((x) => FURNITURE.includes(x.kind)));
   assert.equal(s.floors[0].rooms.find((r) => r.id === "office").wallColor, "#3e4146");
+});
+
+test("roof parts: hip and flat bodies under the main roof, bad ones dropped", () => {
+  const h = normalizeHouse({ floors: [{ id: "a", walls: [], roof: { kind: "gable", parts: [
+    { kind: "hip", axis: "y", box: [0, 0, 4, 6], eave: 4.6, rise: 2.3 }, { kind: "flat", box: [0, 0, 2, 2], eave: 2.75, rise: 1 },
+    { kind: "dome", box: [0, 0, 1, 1] }, { kind: "hip", box: [0, 0] }] } }] });
+  const parts = h.floors[0].roof.parts;
+  assert.equal(parts.length, 2);
+  assert.deepEqual(parts[0], { kind: "hip", axis: "y", box: [0, 0, 4, 6], eave: 4.6, rise: 2.3, overhang: 0.3 });
+  assert.equal(parts[1].rise, 0);
 });

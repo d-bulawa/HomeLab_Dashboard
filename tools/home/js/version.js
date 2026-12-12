@@ -49,4 +49,8 @@
 //        cutaway) and floorlamp (arc lamp with shades).
 // 0.14.0 Furniture kinds panel (flat board on a wall, e.g. tiles or a mirror; ends at the cut like
 //        plaster), toilet (cistern at local -z) and basin (rim at h, tap at the back).
-export const VERSION = "0.14.0";
+// 0.15.0 Outside and ground floor (Dennis): shell floors keep furniture (outdoor pieces) and get a
+//        closed flat top, their walls in the wall colour (a smooth facade); roof.parts (hip, flat,
+//        gable bodies below the main roof); kinds tree, carport, bin, paving, lawn, archdoor, fence;
+//        stair balusters end under the rail, newel posts at both ends.
+export const VERSION = "0.15.0";

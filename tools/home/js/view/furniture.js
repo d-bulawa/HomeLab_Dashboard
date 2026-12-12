@@ -31,6 +31,13 @@ const DEF = {
   panel: ["#1f1f22", "#1f1f22"],        // lint-ok flat wall cladding (tiles, mirror)
   toilet: ["#f4f4f2", "#e6e6e3"],       // lint-ok ceramic
   basin: ["#f4f4f2", "#c9cfd2"],        // lint-ok ceramic, chrome
+  tree: ["#5f8a4a", "#6b5038"],         // lint-ok leaves, bark
+  carport: ["#9a6a3c", "#9a6a3c"],      // lint-ok stained wood
+  bin: ["#5a3d2b", "#2a2a2c"],          // lint-ok body, lid
+  paving: ["#6e6a66", "#5d5955"],       // lint-ok concrete pavers
+  lawn: ["#7f9e5a", "#64844a"],         // lint-ok grass
+  archdoor: ["#14524a", "#ece6da"],     // lint-ok green door, light stone surround
+  fence: ["#3f8a55", "#3f8a55"],        // lint-ok green bars
 };
 const GLASS = 0xbcd3dc;                 // lint-ok
 
@@ -165,7 +172,11 @@ export function furnitureGroup(floor, { cut = null, cutH = 0.9 } = {}) {
           const x = sx * (w / 2 - 0.03);
           M.multiplyMatrices(P, new THREE.Matrix4().compose(new THREE.Vector3(x, h / 2 + 0.9, 0), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), ang), new THREE.Vector3(1, 1, 1)));
           add(new THREE.BoxGeometry(0.06, 0.06, len), white);
-          for (let i = 0; i < n; i++) box(x, (i + 1) * rise + 0.45, d / 2 - (i + 0.5) * run, 0.03, 0.9, 0.03, white);
+          // balusters end under the rail (rail centre at 0.9 + rise·(i + ½) above tread i's middle)
+          const bh = 0.87 - rise / 2;
+          for (let i = 0; i < n; i++) box(x, (i + 1) * rise + bh / 2, d / 2 - (i + 0.5) * run, 0.03, bh, 0.03, white);
+          box(x, 0.47, d / 2 - 0.04, 0.08, 0.94, 0.08, white);           // newel post where the stair starts
+          box(x, h + 0.47, -d / 2 + 0.04, 0.08, 0.94, 0.08, white);       // and at the top
         }
         break;
       }
@@ -220,6 +231,91 @@ export function furnitureGroup(floor, { cut = null, cutH = 0.9 } = {}) {
         box(0, h - 0.03, 0, w, 0.06, Math.max(0.07, d), col);
         box(0, 0.04, 0, w, 0.04, 0.05, col);
         for (let i = 0; i <= n; i++) box(-w / 2 + Math.min(w - 0.02, Math.max(0.02, i * w / n)), h / 2, 0, i === 0 || i === n ? 0.08 : 0.03, h, i === 0 || i === n ? 0.08 : 0.03, col);
+        break;
+      }
+      case "tree": {                       // deciduous tree: trunk and a crown of leafy blocks; w = crown width, h = height
+        const R = w / 2, cy = h - R * 0.95;
+        box(0, cy / 2, 0, Math.max(0.12, w * 0.07), cy, Math.max(0.12, w * 0.07), acc);
+        const light = mat("#" + col.clone().lerp(mat("#c9d98a"), 0.25).getHexString());   // lint-ok sunlit leaves
+        box(0, cy, 0, R * 1.3, R * 1.2, R * 1.3, col);
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4 + 0.3, r = R * (i % 2 ? 0.55 : 0.45), s = R * (i % 2 ? 0.8 : 0.95);
+          box(Math.cos(a) * r, cy + (i % 3 - 1) * R * 0.3, Math.sin(a) * r, s, s * 0.9, s, i % 2 ? light : col);
+        }
+        box(0, cy + R * 0.55, 0, R * 0.9, R * 0.6, R * 0.9, light);
+        break;
+      }
+      case "carport": {                    // pergola: four posts, two beams, rafters, a lattice side at local +x
+        const t = 0.12;
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(sx * (w / 2 - t / 2), h / 2, sz * (d / 2 - t / 2), t, h, t, col);
+        for (const sx of [-1, 1]) box(sx * (w / 2 - t / 2), h - 0.1, 0, 0.08, 0.2, d + 0.3, acc);
+        const n = Math.max(2, Math.round(d / 0.5));
+        for (let i = 0; i <= n; i++) box(0, h + 0.06, -d / 2 + i * d / n, w + 0.3, 0.12, 0.05, acc);
+        const lx = w / 2 - t / 2, top = h - 0.25, step = 0.18;
+        for (let zz = -d / 2 + step; zz < d / 2 - 0.05; zz += step) box(lx, 0.1 + (top - 0.1) / 2, zz, 0.03, top - 0.1, 0.03, col);
+        for (let yy = 0.1 + step; yy < top; yy += step) box(lx, yy, 0, 0.03, 0.03, d - t, col);
+        break;
+      }
+      case "bin": {                        // wheelie bin: body, lid (accent), two wheels at the back (−z)
+        box(0, (h - 0.05) / 2 + 0.03, 0, w, h - 0.08, d, col);
+        box(0, h - 0.025, 0.01, w + 0.03, 0.05, d + 0.04, acc);
+        for (const sx of [-1, 1]) box(sx * (w / 2 - 0.05), 0.1, -d / 2 + 0.06, 0.05, 0.2, 0.2, mat("#1c1c1e"));   // lint-ok rubber
+        break;
+      }
+      case "paving": case "lawn": {        // ground cover: w × d of pavers (40 × 20 cm, running bond) or grass patches
+        const paver = f.kind === "paving", cw = paver ? 0.4 : 0.5, cd = paver ? 0.2 : 0.5, th = Math.max(0.01, h);
+        const hash = (i, j) => { const v = Math.sin(i * 91.7 + j * 47.3 + f.at[0] * 13.1 + f.at[1] * 7.7) * 43758.5453; return v - Math.floor(v); };
+        const tmp = new THREE.Color();
+        const nz = Math.max(1, Math.round(d / cd));
+        for (let j = 0; j < nz; j++) {
+          const off = paver && j % 2 ? cw / 2 : 0, z0 = -d / 2 + j * d / nz, dz = d / nz;
+          for (let x0 = -w / 2 - off; x0 < w / 2 - 0.001; x0 += cw) {
+            const a = Math.max(-w / 2, x0), b = Math.min(w / 2, x0 + cw);
+            if (b - a < 0.01) continue;
+            tmp.copy(col).lerp(acc, hash(Math.round(x0 * 10), j) * (paver ? 1 : 0.5));
+            box((a + b) / 2, th / 2, z0 + dz / 2, b - a - (paver ? 0.012 : 0), th, dz - (paver ? 0.012 : 0), mat("#" + tmp.getHexString()));
+          }
+        }
+        if (paver) box(0, th * 0.3, 0, w, th * 0.6, d, mat("#3e3b38"));            // lint-ok joints
+        break;
+      }
+      case "archdoor": {                   // double door with a round arch, on a wall's outside face (front +z): w, h incl. arch
+        const r = w / 2, sh = h - r, n = 16, dw = w / n;
+        const strips = (rad, y0, z, dz, c, into) => {          // vertical strips that fill rectangle + arch
+          for (let i = 0; i < n; i++) {
+            const x = -w / 2 + (i + 0.5) * dw, xr = x * rad / r, top = sh + Math.sqrt(Math.max(0, rad * rad - xr * xr));
+            M.multiplyMatrices(P, new THREE.Matrix4().makeTranslation(xr, (y0 + top) / 2, z));
+            add(new THREE.BoxGeometry(dw * rad / r + 0.002, top - y0, dz), c, into);
+          }
+        };
+        strips(r + 0.12, 0, -0.01, d, acc);                   // light stone surround
+        strips(r, 0, 0.005, d, col);                          // the two leaves
+        box(0, h / 2, d / 2 + 0.012, 0.025, h - 0.05, 0.01, mat("#0b3a34"));      // lint-ok meeting stile
+        // glazed upper part with white bars, in each leaf
+        const gy = sh - 0.25, white = mat("#f1efe9");         // lint-ok
+        for (const sx of [-1, 1]) {
+          const cx = sx * r / 2, gw = r - 0.2;
+          for (let i = 0; i < 6; i++) {
+            const x = cx - gw / 2 + (i + 0.5) * gw / 6, ax = Math.abs(x);
+            const top = sh + Math.sqrt(Math.max(0, (r - 0.1) ** 2 - ax * ax)) - 0.06;
+            if (top - gy < 0.05) continue;
+            M.multiplyMatrices(P, new THREE.Matrix4().makeTranslation(x, (gy + top) / 2, d / 2 + 0.012));
+            add(new THREE.BoxGeometry(gw / 6, top - gy, 0.01), glassCol);
+          }
+          box(cx, (gy + sh + r * 0.7) / 2, d / 2 + 0.02, 0.02, sh + r * 0.7 - gy, 0.012, white);
+          for (const yy of [gy + 0.25, gy + 0.5]) box(cx, yy, d / 2 + 0.02, gw, 0.02, 0.012, white);
+        }
+        box(r * 0.12, 1.05, d / 2 + 0.04, 0.03, 0.16, 0.04, mat("#c9cdd0"));    // lint-ok handle
+        box(-r / 2, 1.1, d / 2 + 0.02, 0.32, 0.05, 0.012, mat("#c9cdd0"));      // lint-ok letter slot
+        break;
+      }
+      case "fence": {                      // garden fence: top and bottom rails, bars every 12 cm, posts every 2 m
+        box(0, h - 0.03, 0, w, 0.05, 0.04, col);
+        box(0, 0.12, 0, w, 0.04, 0.04, col);
+        const n = Math.max(2, Math.round(w / 0.12));
+        for (let i = 0; i <= n; i++) box(-w / 2 + i * w / n, h / 2, 0, 0.02, h, 0.02, col);
+        const np = Math.max(1, Math.round(w / 2));
+        for (let i = 0; i <= np; i++) box(-w / 2 + i * w / np, (h + 0.08) / 2, 0, 0.06, h + 0.08, 0.06, acc);
         break;
       }
       case "radiator": {

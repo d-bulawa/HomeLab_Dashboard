@@ -2,7 +2,8 @@
 // {
 //   v: 1, name,
 //   floors: [{ id, name, elevation (m above ground, top of the floor), height (floor to floor), shell (only
-//              the outer walls as context, e.g. a floor of the house that is not ours: no rooms, no devices),
+//              the outer walls as context, e.g. a floor of the house that is not ours: no rooms, no devices;
+//              its furniture is what stands outside, e.g. a tree or a carport),
 //              wallHeight, walls: [{ id, a: [x, y], b: [x, y], thickness, height? }],
 //              openings: [{ id, wall, kind: "door" | "window" | "passage", offset, width, height, sill }],
 //              rooms: [{ id, name, polygon: [[x, y], …], tint (0 none, 1–7 chart colour), floor? wood|boards|tile|stone,
@@ -10,7 +11,8 @@
 //              furniture?: [{ id, kind (FURNITURE), at: [x, y] (centre), w, d, h (m), rot (deg), z (m above the
 //                             floor), color? "#rrggbb", accent? "#rrggbb", label? }],
 //              roof?: { kind: "gable", axis: "x" | "y", rise, overhang, eave? (m above the floor, default
-//                       wallHeight), box? [x0, y0, x1, y1] (eave rectangle, default the walls' bounds) },
+//                       wallHeight), box? [x0, y0, x1, y1] (eave rectangle, default the walls' bounds),
+//                       parts?: [{ kind: gable|hip|flat, axis, box, eave (m above ground), rise, overhang }] },
 //              slopes?: [{ a: [x, y], b: [x, y], knee (m), pitch (deg) }] sloped ceilings under a roof: the
 //                       ceiling is knee high on the line a–b and rises at pitch into the room next to it
 //                       (only beside the segment a–b); see ceilingAt.
@@ -40,14 +42,14 @@ export const OPENING_DEFAULTS = {
 export const FLOORINGS = ["wood", "boards", "tile", "stone"];   // boards: long floorboards without end joints
 
 /** Furniture kinds drawn by view/furniture.js (simple shapes from code, like the Andon reference). */
-export const FURNITURE = ["box", "desk", "table", "chair", "sofa", "bed", "shelf", "cabinet", "drawers", "wardrobe", "monitor", "rug", "radiator", "plant", "printer", "stairs", "railing", "plaster", "floorlamp", "panel", "toilet", "basin"];
+export const FURNITURE = ["box", "desk", "table", "chair", "sofa", "bed", "shelf", "cabinet", "drawers", "wardrobe", "monitor", "rug", "radiator", "plant", "printer", "stairs", "railing", "plaster", "floorlamp", "panel", "toilet", "basin", "tree", "carport", "bin", "paving", "lawn", "archdoor", "fence"];
 const hex = (v) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null);
 function normalizeFurniture(list) {
   return (Array.isArray(list) ? list : []).map((x, i) => {
     const at = pt(x?.at);
     if (!at || !FURNITURE.includes(x?.kind)) return null;
     const o = { id: String(x?.id || `fu${i + 1}`), kind: x.kind, at,
-      w: Math.max(0.02, Math.min(12, num(x?.w, 0.6))), d: Math.max(0.01, Math.min(12, num(x?.d, 0.6))), h: Math.max(0.005, Math.min(4, num(x?.h, 0.75))),
+      w: Math.max(0.02, Math.min(12, num(x?.w, 0.6))), d: Math.max(0.01, Math.min(12, num(x?.d, 0.6))), h: Math.max(0.005, Math.min(12, num(x?.h, 0.75))),
       rot: num(x?.rot, 0), z: Math.max(0, Math.min(4, num(x?.z, 0))) };
     if (hex(x?.color)) o.color = hex(x.color);
     if (hex(x?.accent)) o.accent = hex(x.accent);
@@ -55,6 +57,17 @@ function normalizeFurniture(list) {
     if ([-1, 1, 2].includes(Number(x?.rail))) o.rail = Number(x.rail);   // stairs: handrail on local −x (-1), +x (1) or both (2)
     if (x?.label) o.label = String(x.label);
     return o;
+  }).filter(Boolean);
+}
+
+const boxOf = (b) => (Array.isArray(b) && b.length === 4 && b.every((v) => Number.isFinite(Number(v))) ? b.map(Number) : null);
+// more roof bodies under the main roof (a hipped roof on a lower wing, a flat roof on an annex); eave in
+// metres above the ground, box required
+function roofParts(list) {
+  return (Array.isArray(list) ? list : []).map((p) => {
+    const box = boxOf(p?.box);
+    if (!box || !["gable", "hip", "flat"].includes(p?.kind)) return null;
+    return { kind: p.kind, axis: p.axis === "y" ? "y" : "x", box, eave: num(p.eave, 3), rise: p.kind === "flat" ? 0 : Math.max(0.1, num(p.rise, 1.5)), overhang: Math.max(0, num(p.overhang, 0.3)) };
   }).filter(Boolean);
 }
 
@@ -102,7 +115,7 @@ function normalizeFloor(f, i) {
   const roof = f?.roof && f.roof.kind === "gable"
     ? { kind: "gable", axis: f.roof.axis === "y" ? "y" : "x", rise: Math.max(0.2, num(f.roof.rise, 2.5)), overhang: Math.max(0, num(f.roof.overhang, 0.3)),
         eave: f.roof.eave == null ? null : Math.max(0, num(f.roof.eave, wallHeight)),
-        box: Array.isArray(f.roof.box) && f.roof.box.length === 4 && f.roof.box.every((v) => Number.isFinite(Number(v))) ? f.roof.box.map(Number) : null }
+        box: boxOf(f.roof.box), parts: roofParts(f.roof.parts) }
     : null;
   const slopes = f?.shell === true ? [] : normalizeSlopes(f?.slopes, rooms);
   const pl = f?.plan;
@@ -111,7 +124,7 @@ function normalizeFloor(f, i) {
         origin: pt(pl.origin) || [0, 0], rotation: num(pl.rotation, 0), opacity: Math.max(0.05, Math.min(1, num(pl.opacity, 0.6))),
         ratio: pl.ratio == null ? null : num(pl.ratio, null), renderScale: pl.renderScale == null ? null : num(pl.renderScale, null) }
     : null;
-  return { id: String(f?.id || `f${i + 1}`), name: String(f?.name || `Floor ${i + 1}`), elevation: num(f?.elevation, i * height), height, wallHeight, shell: f?.shell === true, walls, openings, rooms, roof, slopes, plan, furniture: f?.shell === true ? [] : normalizeFurniture(f?.furniture) };
+  return { id: String(f?.id || `f${i + 1}`), name: String(f?.name || `Floor ${i + 1}`), elevation: num(f?.elevation, i * height), height, wallHeight, shell: f?.shell === true, walls, openings, rooms, roof, slopes, plan, furniture: normalizeFurniture(f?.furniture) };
 }
 
 // a slope rises towards the side of its line that lies in a room (side 1: left of a→b in plan, -1: right)

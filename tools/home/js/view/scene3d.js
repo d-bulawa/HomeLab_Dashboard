@@ -153,8 +153,8 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
 
   function wallMesh(floor, ghost, cut = null) {
     const pos = [], nor = [], col = [];
-    // a shell floor (not lived in) is one neutral colour, without the dark cut on top
-    const side = new THREE.Color(floor.shell ? colors.shell : colors.wall), top = new THREE.Color(floor.shell ? colors.shell : colors.wallTop);
+    // a shell floor (not lived in) is the plain outside of the house: wall colour, no dark cut on top
+    const side = new THREE.Color(colors.wall), top = new THREE.Color(floor.shell ? colors.wall : colors.wallTop);
     const box = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
     const bp = box.getAttribute("position"), bn = box.getAttribute("normal");
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), v = new THREE.Vector3(), n = new THREE.Vector3();
@@ -256,10 +256,10 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
     const out = [];
     const mat = (color, kind) => new THREE.MeshLambertMaterial({ color, map: !ghost && kind ? pattern(kind) : null, transparent: ghost, opacity: ghost ? 0.12 : 1, depthWrite: !ghost });
     // a thick slab: the room polygons (they tile the floor) or, without rooms, the outline of the walls
-    const slab = (poly, color, kind = null) => {
+    const slab = (poly, color, kind = null, top = floor.elevation + 0.002) => {
       const g = new THREE.ExtrudeGeometry(new THREE.Shape(poly.map(([x, y]) => new THREE.Vector2(x, y))), { depth: SLAB, bevelEnabled: false });
       g.rotateX(Math.PI / 2);              // shape xy → world xz (plan y → +z), extruded downwards
-      g.translate(0, floor.elevation + 0.002, 0);
+      g.translate(0, top, 0);
       const m = new THREE.Mesh(g, mat(color, kind));
       m.castShadow = !ghost;
       return m;
@@ -269,6 +269,8 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
       const loop = wallLoop(floor);
       const b = bounds([...floor.walls.flatMap((w) => [w.a, w.b])]);
       if (loop) out.push(slab(loop, floor.shell ? colors.shell : colors.floor));
+      // a shell floor is closed on top (flat roof of a wing that has no floor above it)
+      if (loop && floor.shell && !ghost) out.push(slab(loop, colors.roof, null, floor.elevation + floor.wallHeight + 0.002));
       else if (b.w && b.h) out.push(slab([[b.minX, b.minY], [b.maxX, b.minY], [b.maxX, b.maxY], [b.minX, b.maxY]], colors.floor));
     }
     for (const r of rooms) {
@@ -336,24 +338,43 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
     return (patterns[kind] = tex);
   }
 
+  // one roof body: gable (ridge along axis, gable ends inside the wall line), hip (four slopes, ridge
+  // shortened by half the depth) or flat (a 15 cm slab); b = eave rectangle without overhang, y0 = eave
+  function roofBody(tri, kind, axis, b, o, y0, rise) {
+    const quad = (a, b2, c, d) => tri.push(...a, ...b2, ...c, ...a, ...c, ...d);
+    const x0 = b.minX - o, x1 = b.maxX + o, z0 = b.minY - o, z1 = b.maxY + o;
+    if (kind === "flat") {
+      const y1 = y0 + 0.15;
+      quad([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]);
+      quad([x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]);
+      quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]);
+      quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]);
+      quad([x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]);
+      return;
+    }
+    const y1 = y0 + rise;
+    // work in (u along the ridge, v across), then map to world x/z
+    const [u0, u1, v0, v1] = axis === "x" ? [x0, x1, z0, z1] : [z0, z1, x0, x1];
+    const P = (u, y, v) => (axis === "x" ? [u, y, v] : [v, y, u]);
+    const vm = (v0 + v1) / 2, inset = kind === "hip" ? Math.min((v1 - v0) / 2, (u1 - u0) / 2) : 0;
+    const ra = P(u0 + inset, y1, vm), rb = P(u1 - inset, y1, vm);
+    quad(P(u0, y0, v0), P(u1, y0, v0), rb, ra);
+    quad(P(u0, y0, v1), ra, rb, P(u1, y0, v1));
+    if (kind === "hip") {
+      tri.push(...P(u0, y0, v0), ...ra, ...P(u0, y0, v1));
+      tri.push(...P(u1, y0, v0), ...P(u1, y0, v1), ...rb);
+    } else {
+      const [w0, w1, s0, s1] = axis === "x" ? [b.minX, b.maxX, b.minY, b.maxY] : [b.minY, b.maxY, b.minX, b.maxX];
+      for (const w of [w0, w1]) tri.push(...P(w, y0, s0), ...P(w, y0, s1), ...P(w, y1, (s0 + s1) / 2));
+    }
+  }
+
   function roofMesh(floor) {
     const r = floor.roof;
     const b = r.box ? bounds([r.box.slice(0, 2), r.box.slice(2)]) : bounds(floor.walls.flatMap((w) => [w.a, w.b]));
-    const o = r.overhang, y0 = floor.elevation + (r.eave ?? floor.wallHeight), y1 = y0 + r.rise;
-    let x0 = b.minX - o, x1 = b.maxX + o, z0 = b.minY - o, z1 = b.maxY + o;
-    // ridge along x: eaves at z0/z1, ridge at the middle; along y: swap the roles
-    const V = r.axis === "x"
-      ? { e1a: [x0, y0, z0], e1b: [x1, y0, z0], ra: [x0, y1, (z0 + z1) / 2], rb: [x1, y1, (z0 + z1) / 2], e2a: [x0, y0, z1], e2b: [x1, y0, z1] }
-      : { e1a: [x0, y0, z0], e1b: [x0, y0, z1], ra: [(x0 + x1) / 2, y1, z0], rb: [(x0 + x1) / 2, y1, z1], e2a: [x1, y0, z0], e2b: [x1, y0, z1] };
     const tri = [];
-    const quad = (a, b2, c, d) => tri.push(...a, ...b2, ...c, ...a, ...c, ...d);
-    quad(V.e1a, V.e1b, V.rb, V.ra);
-    quad(V.e2a, V.ra, V.rb, V.e2b);
-    // gable ends (inside the walls' line, no overhang)
-    const g = r.axis === "x"
-      ? [[[b.minX, y0, b.minY], [b.minX, y0, b.maxY], [b.minX, y1, (b.minY + b.maxY) / 2]], [[b.maxX, y0, b.minY], [b.maxX, y0, b.maxY], [b.maxX, y1, (b.minY + b.maxY) / 2]]]
-      : [[[b.minX, y0, b.minY], [b.maxX, y0, b.minY], [(b.minX + b.maxX) / 2, y1, b.minY]], [[b.minX, y0, b.maxY], [b.maxX, y0, b.maxY], [(b.minX + b.maxX) / 2, y1, b.maxY]]];
-    for (const t of g) tri.push(...t.flat());
+    roofBody(tri, "gable", r.axis, b, r.overhang, floor.elevation + (r.eave ?? floor.wallHeight), r.rise);
+    for (const p of r.parts || []) roofBody(tri, p.kind, p.axis, bounds([p.box.slice(0, 2), p.box.slice(2)]), p.overhang, p.eave, p.rise);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(tri, 3));
     geo.computeVertexNormals();
