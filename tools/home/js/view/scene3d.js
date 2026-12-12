@@ -286,7 +286,7 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
    * the life of the view: planks for wood, square tiles for tile, large slabs for stone. 256 px = SIZE m. */
   function pattern(kind) {
     if (patterns[kind]) return patterns[kind];
-    const SIZE = { wood: 1.2, tile: 0.6, stone: 1.2 }[kind] || 1;
+    const SIZE = { wood: 1.2, boards: 1.32, tile: 0.6, stone: 1.2 }[kind] || 1;
     const c = document.createElement("canvas");
     c.width = c.height = 256;
     const x = c.getContext("2d");
@@ -309,6 +309,17 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
         }
         x.fillStyle = shade(0.2);
         x.fillRect(0, r * hgt, 256, 1.5);                            // long joint
+      }
+    } else if (kind === "boards") {
+      // old floorboards (Dennis's photo): 22 cm wide, running through the room, grain and knots
+      const rows = 6, hgt = 256 / rows;
+      for (let r = 0; r < rows; r++) {
+        x.fillStyle = shade(rnd() * 0.08);
+        x.fillRect(0, r * hgt, 256, hgt);
+        for (let k = 0; k < 7; k++) { x.fillStyle = shade(0.03 + rnd() * 0.04); x.fillRect(rnd() * 256, r * hgt + 3 + rnd() * (hgt - 6), 40 + rnd() * 120, 1); }
+        for (let k = 0; k < 2; k++) { x.fillStyle = shade(0.22); x.beginPath(); x.ellipse(rnd() * 256, r * hgt + 6 + rnd() * (hgt - 12), 2.5, 1.6, 0, 0, Math.PI * 2); x.fill(); }
+        x.fillStyle = shade(0.3);
+        x.fillRect(0, r * hgt, 256, 2);                              // gap between boards
       }
     } else {
       const n = kind === "tile" ? 2 : 3;

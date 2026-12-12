@@ -5,7 +5,7 @@
 //              the outer walls as context, e.g. a floor of the house that is not ours: no rooms, no devices),
 //              wallHeight, walls: [{ id, a: [x, y], b: [x, y], thickness, height? }],
 //              openings: [{ id, wall, kind: "door" | "window" | "passage", offset, width, height, sill }],
-//              rooms: [{ id, name, polygon: [[x, y], …], tint (0 none, 1–7 chart colour), floor? wood|tile|stone,
+//              rooms: [{ id, name, polygon: [[x, y], …], tint (0 none, 1–7 chart colour), floor? wood|boards|tile|stone,
 //                        wallColor? "#rrggbb" (paint of the room's side of its walls), floorColor? "#rrggbb" }],
 //              furniture?: [{ id, kind (FURNITURE), at: [x, y] (centre), w, d, h (m), rot (deg), z (m above the
 //                             floor), color? "#rrggbb", accent? "#rrggbb", label? }],
@@ -37,10 +37,10 @@ export const OPENING_DEFAULTS = {
 
 /** Defaults, types and dangling references fixed; never throws on user data. */
 /** Floor coverings a room can have (3D texture and colour from --plan-wood|tile|stone). */
-export const FLOORINGS = ["wood", "tile", "stone"];
+export const FLOORINGS = ["wood", "boards", "tile", "stone"];   // boards: long floorboards without end joints
 
 /** Furniture kinds drawn by view/furniture.js (simple shapes from code, like the Andon reference). */
-export const FURNITURE = ["box", "desk", "table", "chair", "sofa", "bed", "shelf", "cabinet", "drawers", "wardrobe", "monitor", "rug", "radiator", "plant", "printer"];
+export const FURNITURE = ["box", "desk", "table", "chair", "sofa", "bed", "shelf", "cabinet", "drawers", "wardrobe", "monitor", "rug", "radiator", "plant", "printer", "stairs", "railing"];
 const hex = (v) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null);
 function normalizeFurniture(list) {
   return (Array.isArray(list) ? list : []).map((x, i) => {

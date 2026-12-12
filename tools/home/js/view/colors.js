@@ -36,7 +36,7 @@ export function palette() {
     },
     glow: css("--accent-from"),
     // floor coverings (rooms with a "floor"): the material colour, the room tint only as a hint in it
-    floorings: { wood: css("--plan-wood"), tile: css("--plan-tile"), stone: css("--plan-stone") },
+    floorings: { wood: css("--plan-wood"), boards: css("--plan-wood"), tile: css("--plan-tile"), stone: css("--plan-stone") },
   };
 }
 

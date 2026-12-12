@@ -42,4 +42,6 @@
 //        end at the ceiling. Roof with eave height and eave rectangle. Sample attic has knee walls.
 // 0.11.1 Phones: the page itself no longer zooms (pinch, double tap); a pinch that starts on a device
 //        button or room name zooms the plan.
-export const VERSION = "0.11.1";
+// 0.12.0 Flooring "boards" (long old floorboards, 22 cm, knots, no end joints); furniture kinds stairs
+//        (open treads on stringers) and railing (handrail on balusters). Sample hall has a staircase.
+export const VERSION = "0.12.0";

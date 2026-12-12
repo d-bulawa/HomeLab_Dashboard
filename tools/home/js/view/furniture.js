@@ -24,6 +24,8 @@ const DEF = {
   radiator: ["#f2f2f0", "#f2f2f0"],     // lint-ok
   plant: ["#4f7a45", "#b9a58c"],        // lint-ok leaves, pot
   printer: ["#2b2c30", "#111113"],      // lint-ok
+  stairs: ["#e2e0da", "#cfccc4"],       // lint-ok painted treads, stringers
+  railing: ["#f3f2ee", "#f3f2ee"],      // lint-ok white banister
 };
 const GLASS = 0xbcd3dc;                 // lint-ok
 
@@ -132,6 +134,23 @@ export function furnitureGroup(floor) {
         break;
       }
       case "rug": box(0, h / 2, 0, w, h, d, col); break;
+      case "stairs": {                     // open treads rising from the front (local +z) to the back; d = run, h = rise
+        const n = Math.max(2, Math.round(h / 0.19)), run = d / n, rise = h / n;
+        for (let i = 0; i < n; i++) box(0, (i + 1) * rise - 0.025, d / 2 - (i + 0.5) * run, w - 0.08, 0.05, run + 0.02, col);
+        const len = Math.hypot(d, h), ang = Math.atan2(h, d);
+        for (const sx of [-1, 1]) {        // stringers along both sides
+          M.multiplyMatrices(P, new THREE.Matrix4().compose(new THREE.Vector3(sx * (w / 2 - 0.03), h / 2 - 0.08, 0), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), ang), new THREE.Vector3(1, 1, 1)));
+          add(new THREE.BoxGeometry(0.05, 0.24, len), acc);
+        }
+        break;
+      }
+      case "railing": {                    // handrail on balusters; w = length, h = height
+        const n = Math.max(2, Math.round(w / 0.13));
+        box(0, h - 0.03, 0, w, 0.06, Math.max(0.07, d), col);
+        box(0, 0.04, 0, w, 0.04, 0.05, col);
+        for (let i = 0; i <= n; i++) box(-w / 2 + Math.min(w - 0.02, Math.max(0.02, i * w / n)), h / 2, 0, i === 0 || i === n ? 0.08 : 0.03, h, i === 0 || i === n ? 0.08 : 0.03, col);
+        break;
+      }
       case "radiator": {
         const n = Math.max(2, Math.round(w / 0.065));
         for (let i = 0; i < n; i++) box(-w / 2 + (i + 0.5) * w / n, 0.1 + (h - 0.1) / 2, 0, w / n * 0.7, h - 0.1, d, col);

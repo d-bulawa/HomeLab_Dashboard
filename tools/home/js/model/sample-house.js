@@ -43,6 +43,9 @@ export const SAMPLE_HOUSE = {
       ],
       // made-up furniture (rot: degrees clockwise seen from above; a sofa's or chair's back is at its +y side)
       furniture: [
+        // staircase up from the hall, banister on its open side
+        { kind: "stairs", at: [4.6, 7.45], w: 0.95, d: 2.8, h: 2.4 },
+        { kind: "railing", at: [5.12, 7.45], w: 2.8, d: 0.06, h: 0.95, rot: 90 },
         { kind: "rug", at: [3.2, 2.6], w: 2.6, d: 1.9, h: 0.012 },
         { kind: "sofa", at: [3.2, 3.9], w: 2.4, d: 0.95, h: 0.82 },
         { kind: "table", at: [3.2, 2.5], w: 1.1, d: 0.6, h: 0.4 },
