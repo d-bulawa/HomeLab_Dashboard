@@ -382,7 +382,7 @@ export function createScene3D(host, { onFrame, onLost, insets } = {}) {
       const walls = wallMesh(f, ghost, cut);
       g.add(walls);
       if (!ghost) { solids.push(walls); const glass = glassMesh(f, cut); if (glass) g.add(glass); shown.push(f); }
-      if (!ghost && f.furniture?.length) { const fu = furnitureGroup(f); fu.position.y = f.elevation; g.add(fu); }
+      if (!ghost && f.furniture?.length) { const fu = furnitureGroup(f, { cut, cutH: CUT_H }); fu.position.y = f.elevation; g.add(fu); }
       if (showRoof && f.roof && !ghost && f === roofFloor()) g.add(roofMesh(f));
       houseGroup.add(g);
     }

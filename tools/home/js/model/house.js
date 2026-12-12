@@ -40,7 +40,7 @@ export const OPENING_DEFAULTS = {
 export const FLOORINGS = ["wood", "boards", "tile", "stone"];   // boards: long floorboards without end joints
 
 /** Furniture kinds drawn by view/furniture.js (simple shapes from code, like the Andon reference). */
-export const FURNITURE = ["box", "desk", "table", "chair", "sofa", "bed", "shelf", "cabinet", "drawers", "wardrobe", "monitor", "rug", "radiator", "plant", "printer", "stairs", "railing"];
+export const FURNITURE = ["box", "desk", "table", "chair", "sofa", "bed", "shelf", "cabinet", "drawers", "wardrobe", "monitor", "rug", "radiator", "plant", "printer", "stairs", "railing", "plaster", "floorlamp"];
 const hex = (v) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null);
 function normalizeFurniture(list) {
   return (Array.isArray(list) ? list : []).map((x, i) => {

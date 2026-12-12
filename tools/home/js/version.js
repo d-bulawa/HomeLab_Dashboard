@@ -45,4 +45,6 @@
 // 0.12.0 Flooring "boards" (long old floorboards, 22 cm, knots, no end joints); furniture kinds stairs
 //        (open treads on stringers) and railing (handrail on balusters). Sample hall has a staircase.
 // 0.12.1 Stairs may carry a handrail that rises with them (rail: -1 | 1 | 2 = local −x, +x, both).
-export const VERSION = "0.12.1";
+// 0.13.0 Furniture kinds plaster (patchy bare plaster panel on a wall, ends with the wall in the
+//        cutaway) and floorlamp (arc lamp with shades).
+export const VERSION = "0.13.0";

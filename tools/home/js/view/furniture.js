@@ -26,11 +26,25 @@ const DEF = {
   printer: ["#2b2c30", "#111113"],      // lint-ok
   stairs: ["#e2e0da", "#cfccc4"],       // lint-ok painted treads, stringers
   railing: ["#f3f2ee", "#f3f2ee"],      // lint-ok white banister
+  plaster: ["#dcc7a8", "#d49a84"],      // lint-ok old bare plaster: beige with pink patches
+  floorlamp: ["#1c1c1e", "#b8935a"],    // lint-ok black, brass inside the shades
 };
 const GLASS = 0xbcd3dc;                 // lint-ok
 
+// the wall closest to a point (a panel on a wall), within 0.4 m
+function wallUnder(floor, [px, py]) {
+  let best = null, bd = 0.4;
+  for (const w of floor.walls) {
+    const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], L2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((px - w.a[0]) * dx + (py - w.a[1]) * dy) / L2));
+    const d = Math.hypot(px - w.a[0] - t * dx, py - w.a[1] - t * dy);
+    if (d < bd) { bd = d; best = w; }
+  }
+  return best;
+}
+
 /** Group with every piece of furniture of a floor (y = 0 at the floor's surface; caller sets elevation). */
-export function furnitureGroup(floor) {
+export function furnitureGroup(floor, { cut = null, cutH = 0.9 } = {}) {
   const g = new THREE.Group();
   const solid = { pos: [], nor: [], col: [] }, clear = { pos: [], nor: [], col: [] };
   const colors = new Map();
@@ -149,6 +163,39 @@ export function furnitureGroup(floor) {
           M.multiplyMatrices(P, new THREE.Matrix4().compose(new THREE.Vector3(x, h / 2 + 0.9, 0), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), ang), new THREE.Vector3(1, 1, 1)));
           add(new THREE.BoxGeometry(0.06, 0.06, len), white);
           for (let i = 0; i < n; i++) box(x, (i + 1) * rise + 0.45, d / 2 - (i + 0.5) * run, 0.03, 0.9, 0.03, white);
+        }
+        break;
+      }
+      case "plaster": {                    // patchy bare plaster on a wall: w × h panel (local x/y), z = bottom edge
+        // the cutaway lowers the wall it hangs on: the panel ends there too
+        const hw = cut?.size ? wallUnder(floor, f.at) : null;
+        const top = hw && cut.has(hw.id) ? Math.min(h, cutH - (f.z || 0)) : h;
+        if (top <= 0.02) break;
+        const cell = 0.06, nx = Math.max(1, Math.round(w / cell)), ny = Math.max(1, Math.round(top / cell));
+        const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7 + (f.at[0] + f.at[1]) * 17.3) * 43758.5453; return s - Math.floor(s); };
+        const noise = (x, y) => {           // value noise, smooth between lattice points
+          const i = Math.floor(x), j = Math.floor(y), u = x - i, v2 = y - j, s = (t) => t * t * (3 - 2 * t);
+          const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), e = hash(i + 1, j + 1);
+          return a + (b - a) * s(u) + (c - a) * s(v2) + (a - b - c + e) * s(u) * s(v2);
+        };
+        const pale = mat("#efe8dc"), tmp = new THREE.Color();      // lint-ok whitish lime spots
+        for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+          const x = (i + 0.5) * cell, y = (j + 0.5) * cell;
+          const n = noise(x * 2.2, y * 2.2) * 0.65 + noise(x * 7, y * 7) * 0.35;
+          tmp.copy(col).lerp(acc, Math.max(0, Math.min(1, (n - 0.45) * 2.6)));
+          if (noise(x * 5 + 40, y * 5) > 0.78) tmp.lerp(pale, 0.7);
+          box(-w / 2 + x, y, 0, cell + 0.001, cell + 0.001, Math.max(0.005, d), mat("#" + tmp.getHexString()));
+        }
+        break;
+      }
+      case "floorlamp": {                  // arc lamp: pole and a cluster of shades (w = spread)
+        box(0, 0.015, 0, 0.3, 0.03, 0.3, col);
+        box(0, h * 0.35, 0, 0.03, h * 0.7, 0.03, col);
+        const shades = [[-0.5, 0.78], [0.45, 0.85], [-0.15, 0.95], [0.25, 1.0], [-0.4, 0.9]];
+        for (const [sx, sy] of shades) {
+          box(sx * w / 2, h * sy - 0.1, 0, 0.02, 0.2, 0.02, col);
+          box(sx * w / 2, h * sy, 0, 0.17, 0.13, 0.17, col);
+          box(sx * w / 2, h * sy - 0.066, 0, 0.13, 0.004, 0.13, acc);
         }
         break;
       }
