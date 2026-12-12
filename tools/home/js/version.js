@@ -57,4 +57,6 @@
 //        (cabinet, shelf, box, drawer) placed in the editor ("Place Pins"), filled in a pin popover with
 //        categorised items and quantities, saved at once (retried on a conflict); list with a search over
 //        every item. model/storage.js, ui/storage.js.
-export const VERSION = "0.16.0";
+// 0.16.1 Furniture kinds loftbed (posts, rails, mattress, ladder at −x on the front) and cubeshelf
+//        (cube grid with bins in the accent colour), for Dennis's kids room.
+export const VERSION = "0.16.1";

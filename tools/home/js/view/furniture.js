@@ -38,6 +38,8 @@ const DEF = {
   lawn: ["#7f9e5a", "#64844a"],         // lint-ok grass
   archdoor: ["#14524a", "#ece6da"],     // lint-ok green door, light stone surround
   fence: ["#3f8a55", "#3f8a55"],        // lint-ok green bars
+  loftbed: ["#f1f0ec", "#f7f7f5"],      // lint-ok white painted pine, mattress
+  cubeshelf: ["#f3f3f1", "#1d1d20"],    // lint-ok white cube shelf, black bins
 };
 const GLASS = 0xbcd3dc;                 // lint-ok
 
@@ -316,6 +318,35 @@ export function furnitureGroup(floor, { cut = null, cutH = 0.9 } = {}) {
         for (let i = 0; i <= n; i++) box(-w / 2 + i * w / n, h / 2, 0, 0.02, h, 0.02, col);
         const np = Math.max(1, Math.round(w / 2));
         for (let i = 0; i <= np; i++) box(-w / 2 + i * w / np, (h + 0.08) / 2, 0, 0.06, h + 0.08, 0.06, acc);
+        break;
+      }
+      case "loftbed": {                    // loft bed: w = length (local x), d = width, h = top of the rails; ladder at −x on the front (+z)
+        const t = 0.07, top = h - 0.36;
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(sx * (w / 2 - t / 2), h / 2, sz * (d / 2 - t / 2), t, h, t, col);
+        box(0, top - 0.06, 0, w - 0.02, 0.04, d - 0.02, col);                   // slatted base
+        box(0, top + 0.04, 0, w - 2 * t, 0.16, d - 2 * t, acc);                // mattress
+        for (const sz of [-1, 1]) {
+          box(0, top - 0.03, sz * (d / 2 - 0.02), w, 0.14, 0.035, col);         // side boards
+          box(sz > 0 ? 0.25 : 0, h - 0.05, sz * (d / 2 - 0.02), sz > 0 ? w - 0.5 : w, 0.08, 0.035, col);   // guard rail (gap at the ladder)
+        }
+        for (const sx of [-1, 1]) for (const y of [top + 0.15, h - 0.05]) box(sx * (w / 2 - 0.02), y, 0, 0.035, 0.08, d, col);
+        box(0, 0.75, -d / 2 + 0.02, w - 2 * t, 0.1, 0.03, col);                 // back brace
+        // ladder: two stringers from the platform's front edge down to the floor 45 cm out, rungs every 28 cm
+        const lx = -w / 2 + 0.3, run = 0.45, len = Math.hypot(top, run), ang = Math.atan2(run, top);
+        for (const sx of [-1, 1]) {
+          M.multiplyMatrices(P, new THREE.Matrix4().compose(new THREE.Vector3(lx + sx * 0.2, top / 2, d / 2 + run / 2), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), ang), new THREE.Vector3(1, 1, 1)));
+          add(new THREE.BoxGeometry(0.05, len, 0.07), col);
+        }
+        for (let y = 0.28; y < top - 0.1; y += 0.28) box(lx, y, d / 2 + run * (1 - y / top), 0.4, 0.03, 0.09, col);
+        break;
+      }
+      case "cubeshelf": {                  // cube shelf (33 cm cells, 1.5 cm boards) with bins (accent) in every cell
+        const t = 0.016, cx = Math.max(1, Math.round(w / 0.375)), cy = Math.max(1, Math.round(h / 0.375));
+        box(0, h / 2, -d / 2 + 0.004, w, h, 0.008, col);
+        for (let r = 0; r <= cy; r++) box(0, Math.min(h - t / 2, Math.max(t / 2, r * h / cy)), 0, w, t, d, col);
+        for (let c = 0; c <= cx; c++) box(-w / 2 + Math.min(w - t / 2, Math.max(t / 2, c * w / cx)), h / 2, 0, t, h, d, col);
+        if (!(f.accent && f.accent === f.color)) for (let r = 0; r < cy; r++) for (let c = 0; c < cx; c++)
+          box(-w / 2 + (c + 0.5) * w / cx, (r + 0.5) * h / cy, 0.02, w / cx - 0.05, h / cy - 0.05, d - 0.06, acc);
         break;
       }
       case "radiator": {
