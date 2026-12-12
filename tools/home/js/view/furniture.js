@@ -28,6 +28,9 @@ const DEF = {
   railing: ["#f3f2ee", "#f3f2ee"],      // lint-ok white banister
   plaster: ["#dcc7a8", "#d49a84"],      // lint-ok old bare plaster: beige with pink patches
   floorlamp: ["#1c1c1e", "#b8935a"],    // lint-ok black, brass inside the shades
+  panel: ["#1f1f22", "#1f1f22"],        // lint-ok flat wall cladding (tiles, mirror)
+  toilet: ["#f4f4f2", "#e6e6e3"],       // lint-ok ceramic
+  basin: ["#f4f4f2", "#c9cfd2"],        // lint-ok ceramic, chrome
 };
 const GLASS = 0xbcd3dc;                 // lint-ok
 
@@ -166,11 +169,12 @@ export function furnitureGroup(floor, { cut = null, cutH = 0.9 } = {}) {
         }
         break;
       }
-      case "plaster": {                    // patchy bare plaster on a wall: w × h panel (local x/y), z = bottom edge
+      case "panel": case "plaster": {      // flat cladding / patchy bare plaster on a wall: w × h (local x/y), z = bottom edge
         // the cutaway lowers the wall it hangs on: the panel ends there too
         const hw = cut?.size ? wallUnder(floor, f.at) : null;
         const top = hw && cut.has(hw.id) ? Math.min(h, cutH - (f.z || 0)) : h;
         if (top <= 0.02) break;
+        if (f.kind === "panel") { box(0, top / 2, 0, w, top, Math.max(0.005, d), col); break; }
         const cell = 0.06, nx = Math.max(1, Math.round(w / cell)), ny = Math.max(1, Math.round(top / cell));
         const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7 + (f.at[0] + f.at[1]) * 17.3) * 43758.5453; return s - Math.floor(s); };
         const noise = (x, y) => {           // value noise, smooth between lattice points
@@ -197,6 +201,18 @@ export function furnitureGroup(floor, { cut = null, cutH = 0.9 } = {}) {
           box(sx * w / 2, h * sy, 0, 0.17, 0.13, 0.17, col);
           box(sx * w / 2, h * sy - 0.066, 0, 0.13, 0.004, 0.13, acc);
         }
+        break;
+      }
+      case "toilet": {                     // cistern against the wall (local −z), bowl towards +z
+        box(0, 0.6, -d / 2 + 0.09, w, 0.4, 0.18, col);
+        box(0, 0.2, 0.05, w * 0.6, 0.4, d - 0.25, col);
+        box(0, 0.41, 0.05, w * 0.85, 0.03, d - 0.22, acc);
+        break;
+      }
+      case "basin": {                      // wall-hung basin; h = rim height, tap at the back
+        box(0, h - 0.08, 0, w, 0.16, d, col);
+        box(0, h + 0.06, -d / 2 + 0.06, 0.04, 0.12, 0.04, acc);
+        box(0, (h - 0.16) / 2, -d / 2 + 0.06, 0.06, h - 0.16, 0.06, mat("#d8d8d6"));   // lint-ok waste pipe
         break;
       }
       case "railing": {                    // handrail on balusters; w = length, h = height

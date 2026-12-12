@@ -47,4 +47,6 @@
 // 0.12.1 Stairs may carry a handrail that rises with them (rail: -1 | 1 | 2 = local −x, +x, both).
 // 0.13.0 Furniture kinds plaster (patchy bare plaster panel on a wall, ends with the wall in the
 //        cutaway) and floorlamp (arc lamp with shades).
-export const VERSION = "0.13.0";
+// 0.14.0 Furniture kinds panel (flat board on a wall, e.g. tiles or a mirror; ends at the cut like
+//        plaster), toilet (cistern at local -z) and basin (rim at h, tap at the back).
+export const VERSION = "0.14.0";
