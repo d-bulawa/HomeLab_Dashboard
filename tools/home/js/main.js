@@ -18,7 +18,7 @@ import { closePopover, toast } from "./ui/popover.js";
 import { mountHeader } from "./ui/header.js";
 import { floorPanel } from "./ui/floors.js";
 import { openProfile } from "./ui/profile.js";
-import { SAMPLE_HOUSE } from "./model/sample-house.js";
+import { SAMPLE_HOUSE, SAMPLE_STORAGE } from "./model/sample-house.js";
 import { createHaClient } from "./ha/client.js";
 import { createMockHa, mockDevices, stressDevices } from "./ha/mock.js";
 import { createDeviceLayer } from "./ha/devices.js";
@@ -27,6 +27,8 @@ import { summaries } from "./model/rooms.js";
 import { openRoom, renderList, roomFacts } from "./ui/rooms.js";
 import { MOODS, MOOD_NAMES, currentMood, lampColor, lampLevel } from "./view/moods.js";
 import { kindOf } from "./ha/entities.js";
+import { normalizeHouse } from "./model/house.js";
+import { createStorageLayer, openStorage, renderStorageList } from "./ui/storage.js";
 
 const params = new URLSearchParams(location.search);
 const MOCK_PARAM = params.get("mock") === "1";
@@ -74,6 +76,7 @@ async function start() {
     showAbove: false,
     editing: false,
     list: S.get("view") === "list",          // the accessible list instead of the plan
+    layer: S.get("layer") === "storage" ? "storage" : "devices",   // what the pins on the plan are (0.16.0)
     tempMode: S.get("temp") === "1",          // room floors coloured by temperature
     moodChoice: ["auto", ...MOODS].includes(S.get("mood")) ? S.get("mood") : "auto",   // light mood of the 3D view
   };
@@ -94,6 +97,30 @@ async function start() {
       S.set("view", m);
       if (m === "list" || state.list) { state.list = m === "list"; if (m !== "list") state.mode = m; mount(); return; }
       state.mode = m; view?.setMode(m); renderPanel(); headerRef?.render();
+    },
+    /** Devices or Storage (0.16.0); list: also switch the list on or off */
+    setLayer(l, { list } = {}) {
+      state.layer = l === "storage" ? "storage" : "devices";
+      S.set("layer", state.layer === "storage" ? "storage" : "");
+      if (list !== undefined && list !== state.list) { state.list = list; S.set("view", list ? "list" : state.mode); mount(); return; }
+      if (state.list) { mount(); return; }
+      setOverlay(); headerRef?.render(); renderPanel();
+    },
+    /** A storage change (add/remove an item, quantities): applied at once and saved; on a conflict the
+     * same change is applied to the newer stored house and saved again. */
+    async editStorage(fn, opts = {}) {
+      const before = app.house;
+      app.house = normalizeHouse(fn(app.house));
+      storageChanged(opts);
+      const summary = [{ summary: "Edited storage" }];
+      try { app.version = await app.store.save(app.house, app.version, summary); }
+      catch (err) {
+        if (err.code === "conflict") {
+          try { app.house = normalizeHouse(fn(err.house)); app.version = await app.store.save(app.house, err.version, summary); }
+          catch (err2) { app.house = err2.house || err.house; app.version = err2.version || err.version; toast(t("The plan was changed elsewhere. Your change was not saved; please try again."), { error: true }); }
+        } else { app.house = before; toast(t(LOAD_ERRORS[err.code] || LOAD_ERRORS.error), { error: true }); }
+        storageChanged(opts);
+      }
     },
     setFloor(id) { state.floor = id; S.set("floor", id); applyHouse(true); renderPanel(); focusFloor(id); },
     setOption(k, v) {
@@ -131,7 +158,7 @@ async function start() {
   };
 
   function makeStore() {
-    if (mock) return createMockStore({ seed: { ...SAMPLE_HOUSE, devices: [...mockDevices(), ...stressDevices(STRESS)] } });
+    if (mock) return createMockStore({ seed: { ...SAMPLE_HOUSE, devices: [...mockDevices(), ...stressDevices(STRESS)], storage: SAMPLE_STORAGE } });
     return createHttpStore({ base: S.get("api") || config.homeApi || "/home-api", token: S.get("token") || "" });
   }
   async function load() {
@@ -143,7 +170,34 @@ async function start() {
     mount();
   }
 
-  let details = null;
+  let details = null, storePop = null, storeQuery = "";
+  const storage = createStorageLayer({ onOpen: (id, el) => { storePop = openStorage(app, id, el); } });
+  function storageChanged(opts = {}) {
+    storePop?.update(opts);
+    if (state.layer !== "storage") return;
+    if (listHost) renderStorage();
+    else if (overlay) { overlay.set([...roomLabels(), ...layerItems()]); updateRooms(); if (lastFrame) onFrame(lastFrame); }
+  }
+  function renderStorage() {
+    if (!listHost) return;
+    const k = document.activeElement?.dataset?.key, y = listHost.scrollTop;
+    const pos = document.activeElement?.selectionStart;
+    listHost.replaceChildren(renderStorageList(app, { query: storeQuery, onQuery: (q) => { storeQuery = q; renderStorage(); }, onOpen: (id, el) => { storePop = openStorage(app, id, el); } }));
+    listHost.scrollTop = y;
+    const el = k && listHost.querySelector(`[data-key="${CSS.escape(k)}"]`);
+    if (el) { el.focus({ preventScroll: true }); if (k === "search" && pos != null) el.setSelectionRange(pos, pos); }
+  }
+  /** the pins of the chosen layer for the overlay */
+  function layerItems() {
+    const floors = new Map(livingFloors(app.house).map((f) => [f.id, f]));
+    return state.layer === "storage" ? storage.items(app.house, floors) : devices.items(app.house, floors);
+  }
+  function setOverlay() {
+    if (!overlay || !app.house) return;
+    overlay.set([...roomLabels(), ...layerItems()]);
+    updateRooms();
+    if (lastFrame) onFrame(lastFrame);
+  }
   const devices = createDeviceLayer({
     getHa: () => app.ha, getNames: () => app.haNames, fmt: app.fmt,
     onDetails: (dev, el) => { showDetails(dev, el); },
@@ -201,7 +255,7 @@ async function start() {
     const solid = house.floors.filter((f) => v.get(f.id) === "solid");
     const top = solid[solid.length - 1]?.id;
     const roofOn = !!view?.canvas && state.roof && state.mode !== "top" && solid.some((f) => f.roof);
-    return (it) => v.get(it.floor) === "solid" && (it.kind !== "room" && it.kind !== "device" && it.kind !== "cluster" || (it.floor === top && !roofOn));
+    return (it) => v.get(it.floor) === "solid" && (it.kind !== "room" && it.kind !== "device" && it.kind !== "cluster" && it.kind !== "storage" || (it.floor === top && !roofOn));
   }
 
   // ── rooms: summaries, shading, label values, status chips, room popover, list view ──
@@ -249,12 +303,13 @@ async function start() {
     if (statusHost) {
       const chips = [];
       // they sit in the left button column under the floor toggles (Dennis), not over the plan
-      if (x.windowsOpen) chips.push(h("button", { type: "button", class: "m-chip hm-statuschip", "data-level": "warn", onclick: () => app.setMode("list") }, icon("window", { cls: "" }), tn(x.windowsOpen, "{n} Window Open", "{n} Windows Open")));
-      if (x.lightsOn) chips.push(h("button", { type: "button", class: "m-chip hm-statuschip", onclick: () => app.setMode("list") }, icon("light", { cls: "" }), tn(x.lightsOn, "{n} Light On", "{n} Lights On")));
+      if (x.windowsOpen) chips.push(h("button", { type: "button", class: "m-chip hm-statuschip", "data-level": "warn", onclick: () => app.setLayer("devices", { list: true }) }, icon("window", { cls: "" }), tn(x.windowsOpen, "{n} Window Open", "{n} Windows Open")));
+      if (x.lightsOn) chips.push(h("button", { type: "button", class: "m-chip hm-statuschip", onclick: () => app.setLayer("devices", { list: true }) }, icon("light", { cls: "" }), tn(x.lightsOn, "{n} Light On", "{n} Lights On")));
       statusHost.replaceChildren(...chips);
     }
     roomPop?.update();
-    if (listHost) {
+    if (listHost && state.layer === "storage") renderStorage();
+    else if (listHost) {
       const k = document.activeElement?.dataset?.key;
       const y = listHost.scrollTop;
       listHost.replaceChildren(renderList(app, x, showDetails));
@@ -404,7 +459,7 @@ async function start() {
     pinchInStage(stage, viewHost, () => view);
     clear(main, stage);
     overlay = createOverlay(layer, { occluded: (w) => view?.occluded(w) ?? false, isMoving: () => viewHost.hasAttribute("data-moving"), grouping: !NO_GROUPS });
-    overlay.set([...roomLabels(), ...devices.items(app.house, new Map(livingFloors(app.house).map((f) => [f.id, f])))]);
+    overlay.set([...roomLabels(), ...layerItems()]);
     if (FORCE_FLAT || !hasWebGL()) fallBack("none"); else makeView(false);
     renderPanel();
     headerRef.render();

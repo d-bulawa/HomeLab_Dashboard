@@ -53,4 +53,8 @@
 //        closed flat top, their walls in the wall colour (a smooth facade); roof.parts (hip, flat,
 //        gable bodies below the main roof); kinds tree, carport, bin, paving, lawn, archdoor, fence;
 //        stair balusters end under the rail, newel posts at both ends.
-export const VERSION = "0.15.0";
+// 0.16.0 Storage layer (Dennis): header switches Top View/3D, List button, Devices/Storage; storage pins
+//        (cabinet, shelf, box, drawer) placed in the editor ("Place Pins"), filled in a pin popover with
+//        categorised items and quantities, saved at once (retried on a conflict); list with a search over
+//        every item. model/storage.js, ui/storage.js.
+export const VERSION = "0.16.0";

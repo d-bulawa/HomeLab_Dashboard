@@ -1,4 +1,4 @@
-// Device placement (2D, SVG): the house plan is fixed (Dennis, 2026-12-11: no floor plan editor; the
+// Pin placement (2D, SVG; 0.16.0 also storage pins): the house plan is fixed (Dennis, 2026-12-11: no floor plan editor; the
 // house comes from the backend as it is), so this only places Home Assistant devices on it: pick an
 // entity, tap where the device is, drag to move, label, icon, height, remove. Undo/redo, save to the
 // backend. A house file can still be loaded or saved (a prepared plan, a backup). All edits go through
@@ -10,13 +10,15 @@ import { toast } from "../ui/popover.js";
 import { wallFrame, labelPoint, bounds, fitView } from "../model/geometry.js";
 import { normalizeHouse } from "../model/house.js";
 import * as E from "./ops.js";
+import { STORAGE_KINDS, addPin, updatePin, deletePin } from "../model/storage.js";
 import { ICONS, ICON_NAMES, PLACEABLE, domainOf, kindOf, defaultIcon, entityName, groupByArea, roomForArea } from "../ha/entities.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const s = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v); return e; };
-const TOOLS = [["select", "Select", "cursor"], ["device", "Device", "device"]];
+const TOOLS = [["select", "Select", "cursor"], ["device", "Device", "device"], ["storage", "Storage", "box"]];
 const HINT = {
-  select: "Tap a device to edit it, drag it to move it. Drag empty space to pan.",
+  select: "Tap a pin to edit it, drag it to move it. Drag empty space to pan.",
+  storage: "Tap on the plan where the cupboard, shelf or box is.",
   device: "Pick a Home Assistant entity in the list, then tap where the device is.",
   devicePlace: "Tap on the plan where {name} is.",
 };
@@ -101,6 +103,19 @@ export function mountEditor(app, host) {
       if (isSel) { const tx = s("text", { y: r * 2.2, class: "hm-edroomname", "font-size": 11 / view.scale }); tx.textContent = devName(d); dg.append(tx); }
       g.append(dg);
     }
+    for (const p of cur().storage || []) {
+      if (p.floor !== f.id) continue;
+      const isSel = sel?.type === "storage" && sel.id === p.id;
+      const r = 11 / view.scale;
+      const pg = s("g", { class: "hm-eddev hm-edstore", "data-sel": isSel ? "" : null, transform: `translate(${p.at[0]} ${p.at[1]})` });
+      pg.append(s("rect", { x: -r, y: -r, width: 2 * r, height: 2 * r, rx: r * 0.3, class: "hm-eddevdot" }));
+      const ic = icon(STORAGE_KINDS[p.kind]?.icon || "box", { cls: "hm-eddevico" });
+      ic.setAttribute("x", -r * 0.62); ic.setAttribute("y", -r * 0.62); ic.setAttribute("width", r * 1.24); ic.setAttribute("height", r * 1.24);
+      pg.append(ic);
+      if (isSel) { const tx = s("text", { y: r * 2.2, class: "hm-edroomname", "font-size": 11 / view.scale }); tx.textContent = p.name || t(STORAGE_KINDS[p.kind].name); pg.append(tx); }
+      g.append(pg);
+    }
+    if (hover && tool === "storage") g.append(s("circle", { cx: hover.p[0], cy: hover.p[1], r: 5 / view.scale, class: "hm-edsnap", "data-kind": "free" }));
     if (hover && tool === "device" && pick) g.append(s("circle", { cx: hover.p[0], cy: hover.p[1], r: 5 / view.scale, class: "hm-edsnap", "data-kind": hover.kind }));
   }
 
@@ -157,6 +172,8 @@ export function mountEditor(app, host) {
     const f = floor();
     if (!f) { clear(side, title(t("No Floor Yet")), h("p", { class: "m-hint" }, t("The house has no floors. Load a house file."))); return; }
     if (sel?.type === "device") { const d = cur().devices.find((x) => x.id === sel.id); if (d) return clear(side, devicePanel(f, d)); }
+    if (sel?.type === "storage") { const p = (cur().storage || []).find((x) => x.id === sel.id); if (p) return clear(side, storagePanel(f, p)); }
+    if (tool === "storage") return clear(side, title(t("Storage")), h("p", { class: "m-hint" }, t(HINT.storage)));
     if (tool === "device") return clear(side, entityPanel(f));
     clear(side, overviewPanel(f));
   }
@@ -164,10 +181,12 @@ export function mountEditor(app, host) {
   function overviewPanel(f) {
     const houseFile = h("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: (e) => importHouse(e.target.files[0], e.target) });
     const n = cur().devices.filter((d) => d.floor === f.id).length;
+    const ns = (cur().storage || []).filter((p) => p.floor === f.id).length;
     return [
-      title(t("Place Devices")),
+      title(t("Place Pins")),
       h("p", { class: "m-hint" }, t("{n} devices on {floor}.", { n, floor: t(f.name) })),
-      btn(t("Add Device"), () => setTool("device"), ""),
+      h("p", { class: "m-hint" }, t("{n} storage places on {floor}.", { n: ns, floor: t(f.name) })),
+      h("div", { class: "hm-edrow" }, btn(t("Add Device"), () => setTool("device"), ""), btn(t("Add Storage"), () => setTool("storage"))),
       h("div", { class: "m-sep" }),
       h("div", { class: "m-section-title" }, t("House File")),
       h("p", { class: "m-hint" }, t("The whole house (all floors, rooms and devices) as a file: to keep a copy or to load a prepared plan. Loading replaces the plan; Undo brings it back.")),
@@ -274,11 +293,40 @@ export function mountEditor(app, host) {
     ];
   }
 
+  function storagePanel(f, p) {
+    const up = (patch) => commit(updatePin(hist.current, p.id, patch), { keepSel: true });
+    const n = p.items.length;
+    return [
+      title(t("Storage")),
+      text(t("Name"), p.name, (v) => up({ name: v }), { placeholder: t(STORAGE_KINDS[p.kind].name) }),
+      h("label", { class: "m-field" }, h("span", { class: "m-label" }, t("Kind")),
+        h("select", { class: "m-select", onchange: (e) => up({ kind: e.target.value }) },
+          Object.entries(STORAGE_KINDS).map(([k, v]) => h("option", { value: k, selected: p.kind === k || null }, t(v.name))))),
+      num(t("Height Above Floor"), p.z, (v) => v != null && up({ z: v }), { step: 0.1 }),
+      h("p", { class: "m-hint" }, t("Drag the pin on the plan to move it. Fill it in the Storage layer.")),
+      dangerBtn(t("Remove Storage"), n ? t("Remove it and its {n} items? Tap Again", { n }) : t("Remove? Tap Again"), () => commit(deletePin(hist.current, p.id))),
+    ];
+  }
+
+  function placeStorage(p) {
+    const r = addPin(hist.current, floorId, p, { kind: "cabinet", z: 1 });
+    hover = null;
+    commit(r.house); sel = { type: "storage", id: r.id }; tool = "select"; canvas.dataset.tool = tool; tools(); panel(); draw();
+  }
+
   // ── pointer input ──
   const pointers = new Map();
   let press = null, pinch = null;
 
-  const hit = (p) => { const f = floor(); const dv = f && E.deviceAt(cur(), f.id, p, tol(13)); return dv ? { type: "device", id: dv.id } : null; };
+  const hit = (p) => {
+    const f = floor();
+    if (!f) return null;
+    const dv = E.deviceAt(cur(), f.id, p, tol(13));
+    if (dv) return { type: "device", id: dv.id };
+    let best = null, bd = tol(13);
+    for (const q of cur().storage || []) if (q.floor === f.id) { const d = Math.hypot(q.at[0] - p[0], q.at[1] - p[1]); if (d <= bd) { bd = d; best = q; } }
+    return best ? { type: "storage", id: best.id } : null;
+  };
 
   svg.addEventListener("pointerdown", (e) => {
     canvas.focus({ preventScroll: true, focusVisible: false });
@@ -290,7 +338,7 @@ export function mountEditor(app, host) {
     if (e.button === 1 || e.button === 2) { press.drag = { kind: "pan" }; return; }
     if (tool === "select") {
       const hh = hit(p);
-      if (hh) { sel = hh; press.drag = { kind: "device", id: hh.id, target: hh }; panel(); draw(); }
+      if (hh) { sel = hh; press.drag = { kind: hh.type, id: hh.id, target: hh }; panel(); draw(); }
       else press.drag = { kind: "pan", target: null };
     }
   });
@@ -310,9 +358,11 @@ export function mountEditor(app, host) {
       if (press.moved && press.drag) {
         if (press.drag.kind === "pan") { view.ox += e.movementX; view.oy += e.movementY; draw(); return; }
         if (press.drag.kind === "device") { preview = E.updateDevice(hist.current, press.drag.id, { at: E.snapGrid(p, GRID) }); draw(); return; }
+        if (press.drag.kind === "storage") { preview = updatePin(hist.current, press.drag.id, { at: E.snapGrid(p, GRID) }); draw(); return; }
       }
     }
     if (tool === "device") { hover = pick ? { p, kind: "free" } : null; draw(); }
+    if (tool === "storage") { hover = { p, kind: "free" }; draw(); }
   });
 
   const end = (e) => {
@@ -321,7 +371,7 @@ export function mountEditor(app, host) {
     const pr = press;
     press = null;
     if (!pr) return;
-    if (pr.moved) { if (pr.drag?.kind === "device" && preview) commit(preview, { keepSel: true }); return; }
+    if (pr.moved) { if ((pr.drag?.kind === "device" || pr.drag?.kind === "storage") && preview) commit(preview, { keepSel: true }); return; }
     if (e.type === "pointercancel") return;
     click(pr.p, pr.drag?.target);
   };
@@ -340,6 +390,7 @@ export function mountEditor(app, host) {
     if (!floor()) return;
     if (tool === "select") { const hh = target === undefined ? hit(p) : target; sel = hh; panel(); draw(); return; }
     if (tool === "device") { if (pick) placeDevice(p); else toast(t("Pick an entity in the list first.")); }
+    if (tool === "storage") placeStorage(E.snapGrid(p, GRID));
   }
 
   canvas.addEventListener("keydown", (e) => {
@@ -348,7 +399,7 @@ export function mountEditor(app, host) {
     if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (mod && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); return; }
     if (e.key === "Escape") { if (pick) { pick = null; tools(); } else sel = null; hover = null; panel(); draw(); return; }
-    if ((e.key === "Delete" || e.key === "Backspace") && sel) { e.preventDefault(); commit(E.deleteDevice(hist.current, sel.id)); return; }
+    if ((e.key === "Delete" || e.key === "Backspace") && sel) { e.preventDefault(); commit(sel.type === "storage" ? deletePin(hist.current, sel.id) : E.deleteDevice(hist.current, sel.id)); return; }
     const step = 40;
     if (e.key === "ArrowLeft") view.ox += step; else if (e.key === "ArrowRight") view.ox -= step;
     else if (e.key === "ArrowUp") view.oy += step; else if (e.key === "ArrowDown") view.oy -= step;

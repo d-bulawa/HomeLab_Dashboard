@@ -9,6 +9,7 @@ import { DE } from "../js/i18n-de.js";
 import { SAMPLE_HOUSE } from "../js/model/sample-house.js";
 import { WORDS, BINARY_WORDS, ICON_NAMES } from "../js/ha/entities.js";
 import { MOOD_NAMES } from "../js/view/moods.js";
+import { STORAGE_KINDS, CATEGORIES } from "../js/model/storage.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "js");
 const S = String.raw`"((?:[^"\\]|\\.)*)"`;
@@ -30,7 +31,7 @@ function strings() {
     for (const m of src.matchAll(/^\s+\w+: "([^"]+)",$/gm)) out.add(m[1]);
   }
   // state words and icon names (ha/entities.js) reach t() as data
-  for (const w of [...Object.values(WORDS), ...Object.values(BINARY_WORDS).flat(), ...Object.values(ICON_NAMES), ...Object.values(MOOD_NAMES), "Unknown Entity"]) out.add(w);
+  for (const w of [...Object.values(WORDS), ...Object.values(BINARY_WORDS).flat(), ...Object.values(ICON_NAMES), ...Object.values(MOOD_NAMES), ...Object.values(STORAGE_KINDS).map((k) => k.name), ...Object.values(CATEGORIES), "Unknown Entity"]) out.add(w);
   for (const m of fs.readFileSync(path.join(root, "ha/entities.js"), "utf8").matchAll(/label: "(Hold to [^"]+)"/g)) out.add(m[1]);
   out.add(SAMPLE_HOUSE.name);
   for (const f of SAMPLE_HOUSE.floors) { out.add(f.name); for (const r of f.rooms) out.add(r.name); }

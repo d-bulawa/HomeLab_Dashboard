@@ -64,6 +64,11 @@ const PATHS = {
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   external: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  cabinet: '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M12 3v18M10 11v2M14 11v2"/>',
+  shelf: '<path d="M4 3v18M20 3v18M4 9h16M4 15h16M4 21h16"/><path d="M7 9V5.5h2.5V9M13 15v-3.5h2V15"/>',
+  box: '<path d="M3 8l9-4 9 4-9 4-9-4Z"/><path d="M3 8v8l9 4 9-4V8M12 12v8"/>',
+  drawer: '<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 12h16M10 8h4M10 16h4"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="5" cy="6" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="18" r="1"/>',
 };
 
 const NS = "http://www.w3.org/2000/svg";

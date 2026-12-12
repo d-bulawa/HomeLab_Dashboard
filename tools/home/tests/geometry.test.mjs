@@ -125,7 +125,7 @@ test("normalizeHouse: defaults, dangling references and clamped openings", () =>
   assert.deepEqual(f.rooms.map((r) => r.name), ["Y"]);
   assert.deepEqual(h.devices.map((d) => d.entity), ["light.x"]);
   assert.equal(h.devices[0].z, 1.2);
-  assert.deepEqual(normalizeHouse(null), { schema: 1, v: 1, name: "Home", floors: [], devices: [], files: {} });
+  assert.deepEqual(normalizeHouse(null), { schema: 1, v: 1, name: "Home", floors: [], devices: [], storage: [], files: {} });
 });
 
 test("sample house: valid, rooms inside the footprint, every opening kept", () => {

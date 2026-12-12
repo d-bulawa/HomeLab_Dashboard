@@ -112,3 +112,23 @@ export const SAMPLE_HOUSE = {
   ],
   devices: [],
 };
+
+/** Storage pins of the sample house for the demo (0.16.0), invented. */
+export const SAMPLE_STORAGE = [
+  { id: "st-utility", floor: "gf", at: [10.55, 8.55], z: 1.2, name: "Utility Shelf", kind: "shelf", items: [
+    { id: "i1", name: "Cordless drill", category: "tools", qty: 1, note: "Charger in the blue case" },
+    { id: "i2", name: "Screw assortment", category: "tools", qty: 3 },
+    { id: "i3", name: "Light bulbs E27", category: "supplies", qty: 6 },
+    { id: "i4", name: "Extension cord", category: "cables", qty: 2 } ] },
+  { id: "st-hall", floor: "gf", at: [4.35, 8.5], z: 1.4, name: "Hall Wardrobe", kind: "cabinet", items: [
+    { id: "i5", name: "Winter jackets", category: "clothing", qty: 4 },
+    { id: "i6", name: "Umbrellas", category: "household", qty: 3 } ] },
+  { id: "st-bedroom", floor: "uf", at: [0.45, 3.2], z: 1.5, name: "", kind: "cabinet", items: [
+    { id: "i7", name: "Bed linen", category: "linen", qty: 4 },
+    { id: "i8", name: "Passports and certificates", category: "documents", qty: 1 } ] },
+  { id: "st-kids", floor: "uf", at: [8.0, 0.55], z: 0.3, name: "Toy Box", kind: "box", items: [
+    { id: "i9", name: "Building bricks", category: "toys", qty: 1 } ] },
+  { id: "st-attic", floor: "at", at: [3, 4.5], z: 0.3, name: "Christmas Boxes", kind: "box", items: [
+    { id: "i10", name: "Fairy lights", category: "seasonal", qty: 3 },
+    { id: "i11", name: "Tree stand", category: "seasonal", qty: 1 } ] },
+];

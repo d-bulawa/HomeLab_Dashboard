@@ -142,7 +142,7 @@ try {
     await page.waitForSelector(".hm-edsvg");
     await page.waitForTimeout(200);
     const chips = await page.$$eval(".hm-edtools .m-chip", (e) => e.map((x) => x.textContent.trim()));
-    check(chips.join(",") === "Select,Device", `only Select and Device, no plan tools (${chips.join(", ")})`);
+    check(chips.join(",") === "Select,Device,Storage", `only Select, Device and Storage, no plan tools (${chips.join(", ")})`);
     await shot(page, "editor-desktop");
     await page.setInputFiles('.hm-edside input[type=file]', { name: "house.json", mimeType: "application/json", buffer: SHELL_HOUSE });
     await page.waitForFunction(() => window.__hm.app.house.floors.some((f) => f.shell));
@@ -361,7 +361,7 @@ try {
     await page.waitForTimeout(150);
     await shot(page, "desktop-temperature");
     // list view
-    await page.click('.hm-viewseg button[data-v="list"]');
+    await page.click(".hm-listbtn");
     await page.waitForSelector(".hm-list");
     const rooms = await page.$$eval(".hm-lroom", (e) => e.length);
     check(rooms >= 12, `list view shows the rooms (${rooms})`);
@@ -385,7 +385,7 @@ try {
     await page.click('.hm-toggles .m-chip:has-text("Temperature")');
     await page.waitForTimeout(200);
     await shot(page, "phone-2d-temperature-dark");
-    await page.click('.hm-viewseg button[data-v="list"]');
+    await page.click(".hm-listbtn");
     await page.waitForSelector(".hm-list");
     await shot(page, "phone-list-dark");
     check(errors.length === 0, `phone 2D/list without errors ${errors.join(" | ")}`);
@@ -444,6 +444,87 @@ try {
     const low = await page.evaluate(() => [window.__hm.view.sloped("at"), window.__hm.view.sloped("uf")]);
     check(low[0] > 20 && low[1] === 0, `the attic's walls follow its sloped ceiling (${low.join(" / ")} corners lowered)`);
     check(errors.length === 0, `moods without errors ${errors.join(" | ")}`);
+    await ctx.close();
+  }
+  // 15. storage layer (0.16.0): pins instead of devices, a pin's items, add/count/remove, list search, placing in the editor
+  {
+    const { page, ctx, errors } = await open();
+    await page.click('.hm-layerseg button[data-v="storage"]');
+    await page.waitForSelector(".m-device.hm-store");
+    const pins = await page.$$eval(".hm-layer .m-device", (els) => els.filter((e) => !e.hidden && getComputedStyle(e).display !== "none").map((e) => e.classList.contains("hm-store")));
+    check(pins.length === 2 && pins.every(Boolean), `storage layer: only the ground floor's storage pins (${pins.length})`);
+    check(await page.$eval('.hm-store[data-pin="st-utility"]', (e) => e.textContent) === "4", "a pin shows how many things it holds");
+    await page.click('.hm-store[data-pin="st-utility"]');
+    await page.waitForSelector(".hm-storepop");
+    const cats = await page.$$eval(".hm-storepop .hm-scattitle", (e) => e.map((x) => x.textContent));
+    check(cats.join() === "Tools,Cables,Supplies", `items grouped by category in a fixed order (${cats.join()})`);
+    await page.fill('.hm-storepop input[data-key="add-name"]', "Spirit level");
+    await page.selectOption(".hm-storepop .hm-sadd select", "tools");
+    await page.press('.hm-storepop input[data-key="add-name"]', "Enter");
+    await page.waitForFunction(() => document.querySelector(".hm-storepop")?.textContent.includes("Spirit level"));
+    check(await page.evaluate(() => document.activeElement?.dataset.key) === "add-name", "after adding, focus is back in the name field for the next item");
+    check(await page.$eval('.hm-store[data-pin="st-utility"]', (e) => e.textContent) === "5", "the pin's count follows");
+    const saved = await page.evaluate(async () => (await window.__hm.app.store.load()).house.storage.find((p) => p.id === "st-utility").items.length);
+    check(saved === 5, `the new item is saved at once (${saved} items stored)`);
+    await page.click('.hm-storepop .hm-sitem:has-text("Screw assortment") button[aria-label="More"]');
+    await page.waitForFunction(() => document.querySelector('.hm-storepop .hm-sitem:nth-child(n)') && [...document.querySelectorAll(".hm-storepop .hm-sitem")].some((e) => e.textContent.includes("Screw") && e.querySelector(".hm-sqtyn").textContent === "4"));
+    check(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")) === "More", "+ keeps the focus on the button");
+    const del = '.hm-storepop .hm-sitem:has-text("Spirit level") button[aria-label^="Remove"]';
+    await page.click(del);
+    check(await page.$eval('.hm-storepop .hm-sitem:has-text("Spirit level") [data-armed]', () => true).catch(() => false), "remove asks once (armed)");
+    await page.click('.hm-storepop .hm-sitem:has-text("Spirit level") [data-armed]');
+    await page.waitForFunction(() => !document.querySelector(".hm-storepop").textContent.includes("Spirit level"));
+    check(true, "a second tap removes the item");
+    await shot(page, "desktop-storage-pin");
+    await page.keyboard.press("Escape");
+    // list: every pin, and a search over all items
+    await page.click(".hm-listbtn");
+    await page.waitForSelector(".hm-ssearch");
+    check(await page.$$eval(".hm-lroom", (e) => e.length) === 5, "storage list: every pin of every floor");
+    await page.fill(".hm-ssearch", "fairy");
+    await page.waitForTimeout(100);
+    const hits = await page.$$eval(".hm-shits .hm-lrow", (e) => e.map((x) => x.textContent));
+    check(hits.length === 1 && hits[0].includes("Fairy lights (3)") && hits[0].includes("Christmas Boxes"), `search finds the item and where it is (${hits.join(" | ")})`);
+    check(await page.evaluate(() => document.activeElement?.classList.contains("hm-ssearch")), "typing keeps the focus in the search field");
+    await shot(page, "desktop-storage-list");
+    await page.click(".hm-shits .hm-lrow");
+    await page.waitForSelector(".hm-storepop");
+    check((await page.textContent(".hm-storepop .hm-rname")) === "Christmas Boxes", "a hit opens its pin");
+    await page.keyboard.press("Escape");
+    await page.click(".hm-listbtn");
+    await page.waitForSelector(".m-device.hm-store");
+    // devices again
+    await page.click('.hm-layerseg button[data-v="devices"]');
+    await page.waitForTimeout(150);
+    const dv = await page.$$eval(".hm-layer .m-device", (els) => els.filter((e) => !e.hidden).map((e) => e.classList.contains("hm-store")));
+    check(dv.length > 5 && !dv.some(Boolean), "Devices shows the device buttons again, no storage pins");
+    // editor: place a storage pin
+    await page.click(".hm-editbtn");
+    await page.waitForSelector(".hm-edsvg");
+    await page.click('.hm-edtools button:has-text("Storage")');
+    const box = await page.$eval(".hm-edsvg", (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await page.mouse.click(box[0], box[1]);
+    await page.waitForSelector(".hm-edside select");
+    check(await page.evaluate(() => window.__hm.app.house.storage.length) === 6, "the editor places a new storage pin");
+    await page.fill('.hm-edside input[type="text"]', "Test Cupboard");
+    await page.press('.hm-edside input[type="text"]', "Tab");
+    await page.click('.hm-edtools button:has-text("Save")');
+    await page.waitForSelector('.hm-edtools button:has-text("Saved")');
+    await page.click('.hm-edtools button:has-text("Done")');
+    await page.click('.hm-layerseg button[data-v="storage"]');
+    await page.waitForTimeout(200);
+    check(await page.evaluate(() => [...document.querySelectorAll(".hm-store")].some((e) => e.getAttribute("aria-label").startsWith("Test Cupboard"))), "the new pin shows in the storage layer");
+    check(errors.length === 0, `storage without errors ${errors.join(" | ")}`);
+    await ctx.close();
+  }
+  {
+    const { page, ctx, errors } = await open("&gl=0", { width: 390, height: 844 }, "dark");
+    await page.click('.hm-layerseg button[data-v="storage"]');
+    await page.waitForSelector(".m-device.hm-store");
+    await page.click(".hm-store");
+    await page.waitForSelector(".hm-sheet .hm-storepop");
+    await shot(page, "phone-storage-sheet-dark");
+    check(errors.length === 0, `phone storage sheet without errors ${errors.join(" | ")}`);
     await ctx.close();
   }
 } finally {
